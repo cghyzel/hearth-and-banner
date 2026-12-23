@@ -307,7 +307,7 @@ export function whyLost(j: Journey): string {
     else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. The enemy goes for the easiest kill in front. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
     else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
   }
-  const thin = [...new Set(j.line.filter((p) => (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${UNITS[p.type].name} with ${company(j, p.id)!.men} men`))];
+  const thin = [...new Set(j.line.filter((p) => (p.id ?? 0) >= 0 && (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${UNITS[p.type].name} with ${company(j, p.id)!.men} men`))];
   if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner, so refill them before you buy anything else.`);
   const cheapest = Math.min(...j.forHire.map((t) => UNITS[t].price), KIT_COST[0]);
   if (j.silver >= Math.max(30, cheapest)) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);

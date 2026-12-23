@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, fightJourney, finish, income, jobs, lordName, march, might, newCampaign, order, raise, raises, ransom, refillOne,
+import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
   run, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, walls, yearOf, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
@@ -92,23 +92,35 @@ describe("cities", () => {
   });
   it("R-216: crafts wait for their year, their building and a big enough city, then open new companies", () => {
     const d = start(), x = d.cities.london, why = (k: string) => jobs(d, "london").find((j) => j.what === k)!.why; d.silver.england = 5000;
-    x.buildings.push("yard", "smithy", "barracks"); expect(why("powder")).toMatch(/1328/); expect(raises(d, "london")).not.toContain("handgunners");
-    d.turn = 50; expect(why("powder")).toBeNull(); expect(why("cannon")).toMatch(/gunpowder/); expect(why("longbow")).toBeNull();
-    d.crafts.england.push("powder"); expect(raises(d, "london")).toContain("handgunners"); expect(why("cannon")).toMatch(/development 4/);
+    x.buildings.push("yard", "smithy", "barracks"); expect(why("powder")).toMatch(/common use before 1343/); expect(raises(d, "london")).not.toContain("cannon");
+    d.turn = 50; expect(why("powder")).toBeNull(); expect(why("handgun")).toMatch(/gunpowder/); expect(why("longbow")).toBeNull();
+    d.crafts.england.push("powder"); expect(raises(d, "london")).toContain("cannon"); expect(why("handgun")).toMatch(/development 4/);
     for (const k of Object.values(CRAFTS)) expect((k.year - 1138) % 5).toBe(0);
   });
   it("R-217: walls protect, a siege wears both sides down, and cannon count against walls", () => {
     const d = start(), a = led(d, "hild"); expect(defenders(d, "mercia").every((u) => u.armour >= 1)).toBe(true);
-    const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(1);
-    expect(walls(d, "london")).toBe(3); expect(walls(d, "london", true)).toBe(1);
+    const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(0);
+    expect(walls(d, "london")).toBe(2); expect(walls(d, "london", true)).toBe(1);
     calm(d); turn(d); expect(d.cities.mercia.siege).not.toBeNull(); turn(d); expect(d.cities.mercia.siege).toBeNull();
+  });
+});
+
+describe("knowing in time", () => {
+  it("R-243: a siege or a defiant city is in the news", () => {
+    const d = start(); calm(d); const a = led(d, "wymond"); a.at = "lothian"; d.cities.northumbria.siege = { army: a.id, turns: 1, on: 0 }; d.cities.london.unrest = 49; d.cities.london.tax = 2; d.cities.london.held = 3; endTurn(d); run(d);
+    const all = d.news.map((n) => n.title); expect(all).toContain("Durham is besieged"); expect(all).toContain("London is defiant");
+  });
+  it("R-245: a stormed fortress is breached until repaired, and a feast calms a city once a turn", () => {
+    const d = start(); calm(d); d.cities.london.breach = true; expect(walls(d, "london")).toBe(1); d.silver.england = 400; expect(jobs(d, "london").find((j) => j.kind === "fortify")!.cost).toBe(50);
+    startWork(d, "england", "london", "fortify"); d.cities.york.unrest = 60; feast(d, "england", "york"); expect(d.cities.york.unrest).toBe(45); expect(() => feast(d, "england", "york")).toThrow(/One feast/);
+    turn(d); expect(d.cities.london).toMatchObject({ breach: false, fort: 3 }); expect(d.cities.york.feast).toBe(false);
   });
 });
 
 describe("houses", () => {
   it("R-220: an heir takes over with the same face and company", () => {
     const d = start(); calm(d); d.lords.hild.age = 95; turn(d);
-    expect(d.lords.hild.gen).toBe(2); expect(d.lords.hild.age).toBeLessThan(35); expect(lordName(d, "hild")).toBe("Hild Ravensworth II"); expect(led(d, "hild")).toBeTruthy(); expect(d.news.some((n) => n.who === "hild" && /dead/.test(n.title))).toBe(true);
+    expect(d.lords.hild.gen).toBe(2); expect(d.lords.hild.age).toBeLessThan(35); expect(lordName(d, "hild")).toBe("Hild Ravensworth the younger"); expect(led(d, "hild")).toBeTruthy(); expect(d.news.some((n) => n.who === "hild" && /dead/.test(n.title))).toBe(true);
   });
   it("R-221: generals come by capture and oath, never for silver alone", () => {
     const d = start(); for (const p of PROVINCE_IDS) expect(raises(d, p).some((t) => UNITS[t].general)).toBe(false);
@@ -136,7 +148,8 @@ describe("rivals and endings", () => {
     d.silver.england = 500; for (const u of led(d, "voss").companies) u.arms = u.armour = 2; for (const a of armiesAt(d, "york")) a.companies.length = 1; led(d, "aldith").companies.length = 1; expect(() => buyTruce(d, "england", "anjou")).toThrow(/think they can win/);
   });
   it("R-232: enough provinces win, none lose, and 1463 is judged", () => {
-    const d = start(); calm(d); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { d.cities[p].owner = "england"; }); turn(d); expect(d.over).toBe("win");
+    const d = start(); calm(d); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { d.cities[p].owner = "england"; }); for (let i = 0; i < 3; i++) { expect(d.over).toBeNull(); for (const p of PROVINCE_IDS) d.cities[p].unrest = 0; turn(d); } expect(d.over).toBe("win"); playOn(d); for (const p of PROVINCE_IDS) d.cities[p].unrest = 0; turn(d); expect(d.over).toBeNull();
+    const u = start(); calm(u); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { u.cities[p].owner = "england"; }); Object.assign(u.cities[PROVINCE_IDS[0]], { unrest: 78, held: 3 }); turn(u); expect(u.hold).toBe(0); expect(u.news.some((n) => /So close/.test(n.title))).toBe(true);
     const l = start(); for (const p of citiesOf(l, "england")) l.cities[p].owner = "scotland"; endTurn(l); run(l); expect(l.over).toBe("loss");
     const j = start(); calm(j); j.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; j.turn = (END_YEAR - 1138) / 5 - 1; turn(j); expect(j.over).toMatch(/judged/);
     const r = start(); calm(r); PROVINCE_IDS.filter((p) => p !== "london").slice(0, TO_WIN).forEach((p) => { r.cities[p].owner = "scotland"; }); r.truce = { "england+scotland": 9, "anjou+england": 9 }; turn(r); expect(r.over).toBeNull();
@@ -169,9 +182,9 @@ describe("campaign screens", () => {
     begun(); expect(root.querySelectorAll(".land")).toHaveLength(11); expect(root.querySelectorAll(".army")).toHaveLength(7);
     hit(`g[data-army="${led(now().campaign, "hild").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["mercia", "northumbria"]);
   });
-  it("R-211, R-213: the city page gives costs, years and causes, and orders can be undone", () => {
-    begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/);
-    hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*5 years/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
+  it("R-211, R-213, R-244: the city page gives costs, years and causes, and orders can be undone", () => {
+    begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/); expect(root.querySelector("aside")!.textContent).toMatch(/Who would defend it/);
+    hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*5 years.*\+\d+ silver a turn/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
     hit("[data-do=undo]"); expect(now().campaign.cities.york.work).toBeNull();
   });
   it("R-240: a campaign battle is saved, resumed, and brought back to the map", () => {

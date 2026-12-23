@@ -1,9 +1,11 @@
 import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, type TypeId } from "../data/units";
-import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, generals, jobs, march, might, raise, raises, random, ransom, refillOne, seat, setTax,
-  startWork, transfer, truceLeft, unrestChange, walls, type Army, type Campaign } from "./campaign";
+import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, feast, generals, jobs, march, might, raise, raises, random, ransom, refillOne, seat, setTax,
+  startWork, transfer, truceLeft, unrestChange, type Army, type Campaign } from "./campaign";
 
 /** How keen the computer is: it attacks when it looks this much stronger. */
+/** And when it settles in to starve them out. */
+const SIEGE = 0.65;
 const SURE = 1.4;
 /** How often it puts its cities before its armies. */
 const THRIFT = 0.8;
@@ -28,7 +30,7 @@ function manage(d: Campaign, r: RealmId) {
     if (l.state === "captive" && l.holder === r) { if (l.asked >= 2 && l.owner !== r && attempt(() => ransom(d, h))) continue; attempt(() => askOath(d, r, h)); }
     if (l.state === "court" && l.owner === r && d.silver[r] > 130) { const at = seat(d, r); if (at) attempt(() => callUp(d, r, h, at)); }
   }
-  for (const p of citiesOf(d, r)) { const n = d.cities[p].unrest; setTax(d, r, p, n > 45 ? 0 : n < 12 ? 2 : 1); }
+  for (const p of citiesOf(d, r)) { const n = d.cities[p].unrest; if (n > 60 && d.silver[r] > 200) attempt(() => feast(d, r, p)); setTax(d, r, p, n > 45 ? 0 : n < 12 ? 2 : 1); }
   // Unless somebody dangerous is next door, some turns the cities get the silver first.
   const worst = Math.max(0, ...citiesOf(d, r).map((p) => danger(d, r, p) - might(defenders(d, p))));
   if (worst <= 0 && random(d) < THRIFT) { works(d, r); troops(d, r); } else { troops(d, r); works(d, r); }
@@ -53,7 +55,7 @@ function works(d: Campaign, r: RealmId) {
   for (const p of citiesOf(d, r).sort((x, y) => d.cities[y].pop - d.cities[x].pop)) {
     const x = d.cities[p]; if (x.work) continue;
     const open = jobs(d, p).filter((j) => !j.why && j.cost + 30 <= d.silver[r]);
-    const worth = (j: (typeof open)[number]) => random(d) * 2 + (j.kind === "study" ? 6 : j.kind === "develop" ? 4.5 - 0.5 * x.dev : j.kind === "fortify" ? (foes(d, r, p).length ? 3 - x.fort * 0.8 : 0) : j.what === "market" ? 4 : j.what === "church" ? (x.unrest > 20 ? 5 : 2) : j.what === "smithy" ? 3 : 2.8);
+    const worth = (j: (typeof open)[number]) => random(d) * 2 + (j.kind === "fortify" && x.breach ? 4 : j.kind === "study" ? 6 : j.kind === "develop" ? 4.5 - 0.5 * x.dev : j.kind === "fortify" ? (foes(d, r, p).length ? 3 - x.fort * 0.8 : 0) : j.what === "market" ? 4 : j.what === "church" ? (x.unrest > 20 ? 5 : 2) : j.what === "smithy" ? 3 : 2.8);
     const best = open.map((j) => [worth(j), j] as const).sort((m, n) => n[0] - m[0])[0]?.[1];
     if (best) attempt(() => startWork(d, r, p, best.kind, best.what));
   }
@@ -73,7 +75,7 @@ function command(d: Campaign, r: RealmId, a: Army) {
   const risky = alone && danger(d, r, a.at) > 1.3 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
   const best = targets.filter((t) => t.odds > SURE + (risky ? 0.35 : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
   if (best && a.companies.length >= 3) { attempt(() => march(d, r, a.id, best.p)); return; }
-  const siege = targets.filter((t) => t.odds > 0.8 && (d.cities[t.p].siege?.turns ?? 0) < 2 && walls(d, t.p) > 0).sort((x, y) => y.odds - x.odds)[0];
+  const siege = targets.filter((t) => t.odds > SIEGE && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
   if (siege && a.companies.length >= 5 && attempt(() => besiege(d, r, a.id, siege.p))) return;
   // Otherwise go where it is needed: a threatened or angry city, or the front.
   const need = (p: ProvinceId) => (armiesAt(d, p, r).filter((x) => x !== a).length ? -60 : 0) + danger(d, r, p) * 0.5 + (d.cities[p].unrest > 55 ? 60 : 0) + (foes(d, r, p).length ? 25 : 0) + d.cities[p].pop * 0.5;

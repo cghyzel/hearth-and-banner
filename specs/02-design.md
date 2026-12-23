@@ -79,10 +79,12 @@ A campaign battle is a `Journey` with a `custom` scenario, so the battle screen,
 One turn is five years: long for a march, right for a city. Marches are treated as the campaign that mattered in those years.
 
 **Simplified from history.** Three realms last until 1463, whatever happened to the real ones. Eleven broad provinces. Carlisle starts Scottish (sources
-disagree on how firmly in 1138). Exeter starts Angevin (it had been held for Matilda in 1136). Chester and Winchester start with nobody, since their lords
+disagree on how firmly in 1138). Exeter starts Angevin for balance; Stephen had retaken it in 1136. Chester and Winchester start with nobody, since their lords
 played both sides. Gwynedd is on its own. All generals are invented. Dates for crafts are when they could first be widespread, not first seen:
-longbows 1278, bills 1303 (uncertain), guns 1328, cannon in the field 1378.
-**Real events used:** Magna Carta 1215, the great famine 1315, the plague 1348, the rising of 1381.
+longbows 1278, cannon 1343, handguns 1388 (uncertain), bills 1428 (records name them from 1450).
+"Not in common use before" is as much as the game claims. The set battle of 1402 has bills early, and says so here.
+**Real events used:** Magna Carta 1215, the hunger of 1258, the great famine 1315, Arbroath 1320, the plague 1348 and 1361, the rising of 1381,
+Owain Glyndŵr from 1400.
 
 **Balance, December 2026.** Computer against computer, 60 campaigns: England 28, the Angevins 21, Scotland 11; half end by 1423; about 26 battles and
 2 revolts in each. Scotland is meant to be the hard one. `scripts/simulate-player.ts` plays one side carefully, with the captains fighting every battle.

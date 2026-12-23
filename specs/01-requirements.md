@@ -213,7 +213,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   low tax. The screen SHALL list every cause.
 - **R-214** At 75 unrest a city SHALL pay nothing. At 100 it SHALL throw off its ruler, unless an army is there.
 - **R-215** Buildings SHALL decide which companies a city can raise.
-- **R-216** Crafts SHALL be studied in cities, need their time to have come, and open new companies: longbows, bills, guns, then cannon. (The owner:
+- **R-216** Crafts SHALL be studied in cities, need their time to have come, and open new companies: longbows, cannon, handguns and bills. (The owner:
   guns are "part of a tech system that is built into the city management".)
 - **R-217** A fortress SHALL give its defenders better protection. Besieging SHALL wear down the defenders and their walls, at a cost to the besiegers, and
   cannon SHALL count against walls.
@@ -226,8 +226,11 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 ## Rivals and ending
 - **R-230** Rivals SHALL run their cities, raise companies, defend and attack by the same rules and prices as the player.
 - **R-231** The player SHALL be able to buy a truce of 20 years from a rival who isn't sure of winning.
-- **R-232** Holding 8 of the 11 provinces SHALL win. Holding none SHALL lose. A rival holding 8 SHALL NOT end it: there is still time to bring them down. In 1463, whoever holds the most SHALL be judged the winner.
+- **R-232** Holding 8 of the 11 provinces for 15 years, with none in riot, SHALL win, and the player MAY play on to 1463. Holding none SHALL lose. A rival holding 8 SHALL NOT end it: there is still time to bring them down. In 1463, whoever holds the most SHALL be judged the winner.
 - **R-233** No realm SHALL win more than six in ten campaigns when the computer plays all three.
 - **R-240** THE GAME SHALL save the campaign after every order and resume it, in the middle of a battle too. The single battles SHALL stay playable on their own.
 - **R-241** The campaign SHALL fit at 1210×834 and 834×1210. The map SHALL NOT scroll.
 - **R-242** Real events SHALL touch the campaign in their time, and be marked as real.
+- **R-243** WHEN a city of the player's is besieged or turns defiant, the news SHALL say so. The turn SHALL NOT be called quiet while a city is unsettled.
+- **R-244** The player SHALL see who would defend each of their own cities, and what a project adds to income before paying for it.
+- **R-245** A stormed fortress SHALL keep its level but be breached until repaired. The player SHALL be able to spend silver to calm a city, once a turn.
