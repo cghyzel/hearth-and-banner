@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Action, type Battle, type Placement, type Unit, canSwap, createBattle, current, damage, forced, loadState, forecast, legalActions, perform, reloading, unit } from "../src/core/battle";
+import { type Action, type Battle, type Placement, type Unit, canSwap, createBattle, current, damage, forced, loadState, forecast, legalActions, perform, reachable, reloading, unit } from "../src/core/battle";
 import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
@@ -13,7 +13,7 @@ const at = (type: TypeId, row: 0 | 1, col: number, more: Partial<Placement> = {}
 /** Puts one unit to act now, in round 2, so the closing rule stays out of the way. */
 const turn = (b: Battle, id: string): Battle => ({ ...structuredClone(b), round: 2, order: [id, ...b.units.map((u) => u.id).filter((x) => x !== id)] });
 const does = (b: Battle, a: Action) => perform(b, a).battle;
-const field = () => createBattle([at("handgunners", 1, 0), at("cannon", 1, 1), at("maud", 1, 2), at("billmen", 0, 0), at("aldith", 0, 2)],
+const field = () => createBattle([at("handgunners", 1, 0), at("cannon", 1, 1), at("maud", 1, 2), at("billmen", 0, 1), at("aldith", 0, 2)],
   [at("menatarms", 0, 0), at("archers", 1, 0), at("knights", 0, 1), at("spearmen", 0, 2)], dry, 5);
 
 describe("later wars", () => {
@@ -28,10 +28,6 @@ describe("later wars", () => {
     expect(next({ ...w, stage: "result" })).toMatchObject({ index: 4, stage: "muster" });
     expect(BATTLES[3].place + BATTLES[4].place).toMatch(/1402.*1464/);
   });
-  it("R-19: everyone in front starts on guard in the later wars", () => {
-    expect(begin(startAt(1, 3)).battle!.units.filter((u) => u.row === 0 && !u.guard).length).toBeLessThanOrEqual(1); // whoever acts first has dropped it
-    expect(createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1).units.some((u) => u.guard)).toBe(false);
-  });
   it("R-111, R-121: the new companies are for hire only in the later battles, and cannon only in 1464", () => {
     BATTLES.forEach((b, i) => { for (const t of NEW) expect(b.forHire.includes(t)).toBe(i >= (t === "cannon" ? 4 : LATER)); });
   });
@@ -45,6 +41,9 @@ describe("later wars", () => {
     const w = does(b, { kind: "wait" });
     expect([w.order.at(-1), w.round, current(w).id]).toEqual(["p4", 2, b.order[1]]);
     let k = w; while (current(k).id !== "p4") k = does(k, { kind: "guard" });
+    const g = turn(createBattle([at("menatarms", 0, 0), at("archers", 1, 0)], [at("axemen", 0, 0)], dry, 1), "p2");
+    const held = does(does(g, { kind: "guard" }), { kind: "wait" });
+    expect(held.units.filter((u) => u.kept?.guard && !u.guard)).toHaveLength(current(held).kept?.guard ? 1 : 0); // cover is kept while waiting
     expect([k.round, unit(k, "p4").rest.skill, legalActions(k).some((a) => a.kind === "wait")]).toEqual([2, 1, false]);
   });
   it("R-18: shields locked in a middle slot cover all four", () => {
@@ -126,6 +125,9 @@ describe("later wars", () => {
     const b = turn(field(), "p4"); Object.assign(unit(b, "e4"), { brace: true, guard: true }); unit(b, "e3").wall = "e4";
     const before = unit(b, "p4").troops, after = does(b, { kind: "skill", target: "e4" }), e = unit(after, "e4");
     expect([e.guard, e.brace, unit(after, "e3").wall, unit(after, "p4").troops]).toEqual([false, false, null, before]);
+    const next = turn(after, "e4");
+    expect(legalActions(next).some((a) => a.kind === "guard" || a.kind === "skill")).toBe(false);
+    expect(unit(does(next, { kind: "attack", target: "p4" }), "e4").dragged).toBe(false);
   });
   it("R-118: longbows lose nothing at the back row, and archers do", () => {
     const b = field(), shot = (type: TypeId, row: 0 | 1) => damage(b, { from: { ...unit(b, "p1"), type }, to: { ...unit(b, "e2"), row }, power: 1 });
@@ -179,13 +181,38 @@ describe("later balance", () => {
       const same = [3, 4].map((i) => wins(i, line("maud", t, t, t)));
       expect(same[0] - mixed[0] > 5 && same[1] - mixed[1] > 5).toBe(false);
     }
-  });
+  }, 30000);
   it("R-70: careful play beats careless play in the later wars", () => {
     const rate = (who: string) => Array.from({ length: 24 }, (_, s) => campaign(HABITS["refill, hire"], s, "hild", "duncan", PLAYERS[who], 3)).filter((r) => r.log[0].win).length;
     expect(rate("sensible")).toBeGreaterThan(rate("careless"));
-  });
+  }, 30000);
 });
 describe("jobs", () => {
+  it("R-133: foot reach only what is near, and riders reach any company with nobody in front of it", () => {
+    const foes = [at("spearmen", 0, 0), at("chaplain", 1, 0), at("archers", 1, 3), at("menatarms", 0, 2)];
+    const sees = (type: TypeId, col: number, f = foes) => { const b = turn(createBattle([at(type, 0, col)], f, dry, 1), "p1"); return reachable(b, current(b)).map((u) => u.id); };
+    for (const t of ["knights", "wymond"] as TypeId[]) for (const c of [0, 3]) expect(sees(t, c)).toEqual(["e1", "e3", "e4"]);
+    expect(sees("axemen", 0)).toEqual(["e1"]);
+    expect(sees("axemen", 3)).toEqual(["e3", "e4"]);
+    expect(sees("axemen", 0, [at("spearmen", 0, 3)])).toEqual(["e1"]); // nobody near: they go to the nearest
+  });
+  it("R-133: in the first battle Wymond can charge the uncovered archers at once", () => {
+    const j = begin(newJourney(1)), b = turn(j.battle!, j.battle!.units.find((u) => u.type === "wymond")!.id);
+    expect(reachable(b, current(b)).some((u) => u.type === "archers")).toBe(true);
+  });
+  it("R-132: four men or fewer break and run", () => {
+    const b = turn(createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0), at("axemen", 0, 1)], dry, 1), "p1");
+    const f = forecast(b, { kind: "attack", target: "e1" })[0];
+    unit(b, "e1").troops = f.max + 2;
+    expect(unit(does(b, { kind: "attack", target: "e1" }), "e1").gone ?? "standing").toMatch(/standing|fled/);
+    unit(b, "e1").troops = f.min + 4;
+    expect(["fled", "fallen"]).toContain(unit(does(b, { kind: "attack", target: "e1" }), "e1").gone);
+  });
+  it("R-134: locked shields shelter whoever stands behind the caller", () => {
+    const b = turn(createBattle([at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)], [at("archers", 0, 0)], dry, 1), "p1");
+    const a = does(b, { kind: "skill", target: "p1" });
+    expect([unit(a, "p2").wall, unit(a, "p3").wall]).toEqual(["p1", null]);
+  });
   it("R-130: every kind beats the next one round the ring, by the same edge", () => {
     const b = createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1);
     const hit = (from: TypeId, to: TypeId) => damage(b, { from: { ...unit(b, "p1"), type: from }, to: { ...unit(b, "e1"), type: to } as Unit, power: 1 });

@@ -30,7 +30,7 @@ describe("formation and turns", () => {
     expect(go()).toEqual(go());
   });
   it("R-04: an empty front slot exposes the unit behind", () => {
-    const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 1, 0), p("chaplain", 1, 2)], open, 1), "p1");
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 1, 0), p("chaplain", 1, 1)], open, 1), "p1");
     expect(reachable(b, current(b)).map((u) => u.id)).toEqual(["e1", "e3"]);
     unit(b, "e1").gone = "fallen";
     expect(exposed(b, unit(b, "e2"))).toBe(true);
@@ -112,7 +112,7 @@ describe("fighting", () => {
     expect(() => perform(b, { kind: "skill", target: "e1" })).toThrow();
   });
   it("R-16: the cry strengthens each ally's next action, then fades", () => {
-    const b = turn(createBattle([p("duncan", 0, 0), p("menatarms", 0, 2)], [p("menatarms", 0, 0), p("menatarms", 0, 1)], open, 5), "p1");
+    const b = turn(createBattle([p("duncan", 0, 0), p("menatarms", 0, 1)], [p("menatarms", 0, 0), p("menatarms", 0, 1)], open, 5), "p1");
     const plain = hit(turn(b, "p2"), attack("e1"));
     let after = perform(b, { kind: "command", target: "p1" }).battle;
     while (current(after).id !== "p2") after = perform(after, { kind: "guard" }).battle;
@@ -217,7 +217,7 @@ describe("morale and ending", () => {
   it("R-33: a hopeless side yields, but a last stand with numbers does not", () => {
     const line = ["axemen", "axemen", "axemen", "axemen"].map((t, c) => p(t as TypeId, 0, c));
     const start = (last: number) => {
-      const b = turn(createBattle(line, line, open, 3), "p1");
+      const b = turn(createBattle(line, line, open, 3), "p4");
       for (const id of ["e2", "e3"]) unit(b, id).gone = "fallen";
       unit(b, "e4").troops = 1; unit(b, "e1").troops = last;
       return perform(b, attack("e4")).battle;
@@ -226,7 +226,7 @@ describe("morale and ending", () => {
     expect(start(100).outcome).toBeNull();
   });
   it("R-98: a side that yields sees its general ride away", () => {
-    const b = turn(createBattle([p("axemen", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2)], [p("voss", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2), p("axemen", 0, 3), p("chaplain", 1, 0), p("axemen", 1, 1)], open, 3), "p1");
+    const b = turn(createBattle([p("axemen", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2)], [p("voss", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2), p("axemen", 0, 3), p("chaplain", 1, 0), p("axemen", 1, 1)], open, 3), "p3");
     for (const id of ["e2", "e3", "e6"]) unit(b, id).gone = "fallen";
     unit(b, "e4").troops = 1; unit(b, "e1").troops = 30; unit(b, "e1").morale = 100;
     const after = perform(b, attack("e4")).battle;
@@ -256,10 +256,10 @@ describe("morale and ending", () => {
   it("R-107: late in the day a beaten side yields sooner", () => {
     const line = ["axemen", "axemen", "axemen", "axemen"].map((t, c) => p(t as TypeId, 0, c));
     const end = (round: number) => {
-      const b = turn({ ...createBattle(line, line, open, 3), round }, "p1");
+      const b = turn({ ...createBattle(line, line, open, 3), round }, "p4");
       for (const id of ["e2", "e3"]) unit(b, id).gone = "fallen";
       unit(b, "e4").troops = 1; unit(b, "e1").troops = 100;
-      for (const id of ["p2", "p3", "p4"]) unit(b, id).troops = 60;
+      for (const id of ["p1", "p2", "p3"]) unit(b, id).troops = 60;
       return perform(b, attack("e4")).battle.outcome;
     };
     expect([end(6), end(7)]).toEqual([null, "win"]);

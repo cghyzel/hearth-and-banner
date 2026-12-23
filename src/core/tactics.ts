@@ -1,4 +1,4 @@
-import { CLOSING, damage, reachable, READY, type Action, type Battle, alive, current, exposed, forecast, legalActions, perform, given, WALL, typeOf, unit } from "./battle";
+import { breaks, CLOSING, damage, reachable, READY, type Action, type Battle, alive, current, exposed, forecast, legalActions, perform, given, WALL, typeOf, unit } from "./battle";
 import { roll } from "./random";
 
 /** Scores an action by what it is likely to be worth, in troops. Used by the enemy and by auto-resolve alike (R-31). */
@@ -33,7 +33,7 @@ export function worth(b: Battle, a: Action): number {
   const covered = a.kind === "skill" && t.skill === "hook" ? ((x) => (x.guard || x.wall || x.brace ? 10 : -8))(unit(b, a.target)) : 0;
   return covered + forecast(b, a).reduce((sum, f) => {
     const x = unit(b, f.target), mid = (f.min + f.max) / 2;
-    return sum + mid + (mid >= x.troops ? 26 : 0) + (f.min >= x.troops ? 20 : 0) + mid * (1 - x.troops / x.max) * 0.5 + typeOf(x).attack * 0.25
+    return sum + mid + (breaks(x, mid) ? 26 : 0) + (breaks(x, f.min) ? 20 : 0) + mid * (1 - x.troops / x.max) * 0.5 + typeOf(x).attack * 0.25
       + (x.morale < 30 ? 8 : 0) - (f.counter ? 14 : 0) + (x.row === 1 && exposed(b, x) ? 4 : 0);
   }, 0);
 }

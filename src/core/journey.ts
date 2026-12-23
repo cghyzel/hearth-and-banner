@@ -153,7 +153,7 @@ export function homecoming(j: Journey): Company[] {
 }
 
 /** R-120: fewer enemies, so each is larger, to keep the battle as hard as the wide one. */
-export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.1, 1.05];
+export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.05, 1.08];
 export function scenario(j: Journey): Scenario {
   const s = BATTLES[j.index];
   return j.narrow ? { ...s, enemy: s.narrow.map((p) => ({ ...p, troops: Math.round((p.troops ?? 100) * NARROW[j.index]) })), field: { ...s.field, width: 3 } } : s;

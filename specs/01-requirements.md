@@ -19,7 +19,13 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   axes beat shields, shields beat spears. Bills beat riders; crossbows and guns beat shields. (From the owner's own playtest: the units
   were only "frontline and backline".)
 - **R-131** What a company is for, what it beats and what beats it SHALL be shown where it is hired, improved and commanded, and
-  WHILE a company is acting, every enemy it has the edge over SHALL be marked.
+  WHILE a company is acting, every enemy in reach SHALL show the damage to
+  expect, marked where it has the edge.
+- **R-132** A company left with four men or fewer SHALL break and run.
+- **R-133** Foot companies SHALL reach only the enemy opposite and those one column either side, or the nearest if nobody is that close.
+  Riders SHALL reach the whole enemy front and any back-row company with nobody in front of it, wherever it stands. (The owner:
+  "backline units should be attackable by cavalry if there is not a frontline unit ahead of them".)
+- **R-134** Locked shields SHALL also shelter the company right behind the one that calls them.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
@@ -28,8 +34,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-17** Whoever arrives in the front row by a change of row SHALL arrive guarding, including a unit swapped forward.
 - **R-18** Locked shields SHALL cover the unit and up to two on each side of it, so a middle slot covers all four, until the unit that called it acts again, and MAY be
   held turn after turn.
-- **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard; in the later wars, every company
-  in the front row SHALL.
+- **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard.
 - **R-25** Set spears SHALL strike back at hand-to-hand attacks, spears included, on the spearmen, the units beside them and the unit in front.
 - **R-26** Cover from locked shields SHALL end when the company that called it leaves the field.
 - **R-15** Rain SHALL weaken ranged attacks; the ford SHALL weaken charges and units wading.
@@ -122,7 +127,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-114** A cannon ball SHALL strike the front company and the one behind it, and guarding SHALL NOT help against it.
 - **R-115** A cannon SHALL NOT move once the battle starts, nor be moved by a company swapping with it.
 - **R-116** Handgunners SHALL be able to fire by ranks: a weaker shot that needs no reloading.
-- **R-117** Billmen SHALL be able to pull a company out of its guard, shields or spears, without being struck back.
+- **R-117** Billmen SHALL be able to pull a company out of its guard, shields or spears, without being struck back, and that
+  company SHALL NOT take cover on its next turn.
 - **R-118** Longbows SHALL hit the back row as hard as the front.
 - **R-119** Maud Ashlock's order SHALL load every gun on her side at once.
 - **R-121** Cannon SHALL be for hire in 1464 but not in 1402.
@@ -132,7 +138,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-124** Arms and armour SHALL cost twice as much in the later wars, so that hiring and improving are both worth weighing.
 - **R-125** WHILE a cannon can do nothing but reload, its turn SHALL pass by itself, on guard.
 - **R-126** A front company SHALL be able to step sideways into an empty front slot beside it, for its turn, arriving on guard.
-- **R-127** Any company SHALL be able to wait, once a round, and act after everyone else.
+- **R-127** Any company SHALL be able to wait, once a round, and act after everyone else, keeping its cover until then.
 - **R-120** THE GAME SHALL be playable with a line 3 or 4 companies wide, by the same rules, so the two can be compared.
 
 ## Journey

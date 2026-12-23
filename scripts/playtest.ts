@@ -1,6 +1,6 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, forced, loadState } from "../src/core/battle";
+import { breaks, type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, forced, loadState } from "../src/core/battle";
 import { startAt, width, act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { EDGE, beaten, fears, again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
 import { LATER } from "../src/data/battles";
@@ -13,12 +13,12 @@ mkdirSync(".playtest", { recursive: true });
 const file = `.playtest/${session}.json`;
 let j: Journey = existsSync(file) && cmd !== "restart" ? JSON.parse(readFileSync(file, "utf8")) as Journey : newJourney([...session].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) >>> 0);
 
-const foeName = (p: { type: TypeId; troops?: number; arms?: number; armour?: number }) => `${p.type}${[p.troops && `${p.troops} strong`, p.arms && `arms +${p.arms}`, p.armour && `armour +${p.armour}`].filter(Boolean).map((x, i) => `${i ? ", " : " ("}${x}`).join("")}${p.troops || p.arms || p.armour ? ")" : ""}`;
+const foeName = (p: { type: TypeId; troops?: number; arms?: number; armour?: number }) => `${p.type}${[UNITS[p.type].general && `a ${UNITS[p.type].kind} company`, p.troops && `${p.troops} strong`, p.arms && `arms +${p.arms}`, p.armour && `armour +${p.armour}`].filter(Boolean).map((x, i) => `${i ? ", " : " ("}${x}`).join("")}${UNITS[p.type].general || p.troops || p.arms || p.armour ? ")" : ""}`;
 const name = (b: Battle, id: string) => `${label(unit(b, id))}[${id}]`;
 const menu = (j: Journey) => actions(j).filter((a) => a.kind !== "retreat" && a.kind !== "rally");
 function describe(b: Battle, a: Action): string {
   const t = typeOf(current(b));
-  const f = forecast(b, a).map((x) => `${name(b, x.target)}${t.beats.includes(typeOf(unit(b, x.target)).kind) ? " [+35% edge]" : ""} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? ` (it strikes back: you lose ${x.cost[0]}..${x.cost[1]})` : ""}`).join(", ");
+  const f = forecast(b, a).map((x) => `${name(b, x.target)}${t.beats.includes(typeOf(unit(b, x.target)).kind) ? " [+35% edge]" : ""} ${breaks(unit(b, x.target), x.min) ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter && x.cost[1] ? ` (it strikes back: you lose ${x.cost[0]}..${x.cost[1]})` : ""}`).join(", ");
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
@@ -39,7 +39,7 @@ function board(b: Battle) {
   const cell = (side: "player" | "enemy", row: number, col: number) => {
     const u = alive(b, side).find((x) => x.row === row && x.col === col);
     if (!u) return "·".padEnd(34);
-    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", loadState(b, u)?.toUpperCase(), row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
+    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", loadState(b, u)?.toUpperCase(), u.dragged && "DRAGGED OUT", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
     return `${typeOf(u).name}[${u.id}]${u.arms ? ` a+${u.arms}` : ""}${u.armour ? ` m+${u.armour}` : ""} ${u.troops}t ${u.morale}m ${flags}`.padEnd(34);
   };
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
