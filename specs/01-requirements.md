@@ -27,7 +27,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   "backline units should be attackable by cavalry if there is not a frontline unit ahead of them".)
 - **R-134** Locked shields SHALL also shelter the company right behind the one that calls them.
 - **R-136** Aldith SHALL be able to stand in for a company beside or behind her: until she acts again, she SHALL take half
-  of a blow aimed at that company alone, and she SHALL strike back if it was hand to hand. Volleys, Hew,
+  of a blow aimed at that company alone, and she SHALL strike back if it was hand to hand. Volleys, wide swings,
   hail shot and cannon SHALL get past. She SHALL NOT stand in for a company ahead of her.
 - **R-137** A company defending another SHALL share its damage: half of a blow for Aldith standing in, a quarter for the company
   that called locked shields, each taken on the defender's own armour. The forecast and the report SHALL show both parts.
@@ -47,6 +47,15 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-142** The last blow of a battle SHALL be shown before the result. A shared blow SHALL be named as shared, and a company hit
   more than once by one action SHALL show one total.
 - **R-143** Men-at-arms, knights, spearmen and Voss SHALL wear the gear of their time: 1138, 1402 or 1464.
+- **R-144** WHEN a general is taken, gets away or is carried off, THE GAME SHALL stop to show their face and a line of theirs. A beaten
+  company SHALL show what became of it. A victory SHALL show the army that won it and any prisoner. (A casual player: catching
+  Duncan "felt like nothing".)
+- **R-145** Losses SHALL show when the blow lands, not before: the count, the bars and the fallen men alike. The chosen speed SHALL be
+  remembered, and the board SHALL NOT move during a battle.
+- **R-146** The first battle SHALL bring in orders over three rounds: attack and guard, then skills and changing rows, then generals'
+  orders and Wait. The player SHALL be able to show them all at once, and SHALL NOT be held back again after that or after a first battle.
+- **R-147** Auto SHALL play the battle out on screen. The player SHALL be able to take over at any time or skip to the result, and
+  watching and skipping SHALL give the same result.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn. Guarding, locked shields and set spears SHALL NOT add together.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
@@ -68,8 +77,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-23** WHILE a general has two or more companies beside or behind them, their household SHALL take part of any blow
   aimed at them, so no general falls before acting to a simple rush.
 
-- **R-24** Words SHALL be free and blows SHALL cost the turn: after a rally or "Burning-day cry", the general SHALL
-  still act. "Not one step" SHALL cost the turn, and SHALL NOT put a dragged company back under cover.
+- **R-24** Words SHALL be free and blows SHALL cost the turn: after a rally or "War cry", the general SHALL
+  still act. "Guard the front" SHALL cost the turn, and SHALL NOT put a dragged company back under cover.
 
 ## Ending
 - **R-30** A battle SHALL end when one side has nobody left, when the player retreats, or at nightfall after round 15,

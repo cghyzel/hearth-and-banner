@@ -36,6 +36,24 @@ export const DUNCAN: Scene = {
 };
 export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay. He left his camp behind, though: 90 silver and most of a song.";
 
+/** R-144: what a general says when taken, or when getting away. */
+export const TAKEN: Partial<Record<TypeId, string>> = {
+  duncan: "Right. That's me sat on. Is there any of that pig left?",
+  voss: "I yield! Somebody write down how well I did it.",
+};
+export const AWAY: Partial<Record<TypeId, string>> = {
+  duncan: "Not today, Thorne! I've another verse yet!",
+  voss: "Fall back! I'll go first, and show you how it's done.",
+};
+/** R-144: the general's words after each win. */
+export const WON = [
+  "That's the cattle back. Count them. Then count them again, Wymond's been near them.",
+  "They came with a song and left without one. See to the wounded, theirs as well.",
+  "The ford's ours. Get a fire lit, before we lose more to the wet than we did to Voss.",
+  "The moor's held. Somebody find Maud and tell her it's over. Loudly.",
+  "Still standing. Three hundred years, and one very bad morning.",
+];
+
 /** R-110: the end of the later wars. */
 export const LATE_CLOSING: { who: TypeId; text: string }[] = [
   { who: "voss", text: "My great-great-grandfather had the room without the view. I'd hoped the family was past all that." },

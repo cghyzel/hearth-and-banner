@@ -115,17 +115,17 @@ const LED_HORSE = [[60, 58, 1.18], [104, 42, .74], [24, 42, .74]];
 const GUNS = [[52, 58, 1.02], [106, 44, .74]];
 
 /** One company: figures thin out as troops are lost, and a general stands in front of theirs. */
-export function company(type: TypeId, side: "player" | "enemy", troops: number, max: number, general: boolean): string {
+export function company(type: TypeId, side: "player" | "enemy", troops: number, max: number, general: boolean, was = troops): string {
   const riders = RIDERS.includes(type), led = general && !!HERO[type];
   const spots = type === "cannon" ? GUNS : riders ? (led ? LED_HORSE : HORSE) : led ? LED : FOOT;
-  const n = Math.max(1, Math.ceil(troops / max * spots.length)), d = dye(side);
+  const many = (t: number) => Math.max(1, Math.ceil(t / max * spots.length)), n = many(troops), d = dye(side);
   const one = ([x, y, s]: number[], i: number) => {
     const t = led && i ? HERO[type]! : type;
     pose = led && !i ? 0 : i;
-    return `<g transform="translate(${x} ${y}) scale(${side === "enemy" ? -s : s} ${s})"><g class="fig" style="--f:${i}"><ellipse cx="0" cy="16" rx="${riders ? 23 : 13}" ry="3.4" fill="${INK}" opacity=".3"/>${t === "cannon" ? cannon(d) : riders ? horse(t, d, i % 2 ? "#a4643a" : i ? "#6f6a7c" : type === "voss" ? "#4c4757" : "#c8823f") : foot(t, d)}</g></g>`;
+    return `<g${i >= n ? ` class="down"` : ""} transform="translate(${x} ${y}) scale(${side === "enemy" ? -s : s} ${s})"><g class="fig" style="--f:${i}"><ellipse cx="0" cy="16" rx="${riders ? 23 : 13}" ry="3.4" fill="${INK}" opacity=".3"/>${t === "cannon" ? cannon(d) : riders ? horse(t, d, i % 2 ? "#a4643a" : i ? "#6f6a7c" : type === "voss" ? "#4c4757" : "#c8823f") : foot(t, d)}</g></g>`;
   };
   const banner = general ? `<g class="flag">${L("M88 60V4", C.wood, 1.8)}${S("M89 4Q100 0 108 5t18-1l-7 7 7 8q-10 4-18 0t-19 1z", d.trim, 1.8)}${S("M95 7.6h9v7h-9z", d.coat, 1.2)}</g>` : "";
-  return `<svg viewBox="0 0 136 78" aria-hidden="true" class="company">${banner}${spots.slice(0, n).map((s, i) => [s, one(s, i)] as const).sort((a, b) => a[0][1] - b[0][1] || a[0][2] - b[0][2]).map((x) => x[1]).join("")}</svg>`;
+  return `<svg viewBox="0 0 136 78" aria-hidden="true" class="company">${banner}${spots.slice(0, Math.max(n, many(was))).map((s, i) => [s, one(s, i)] as const).sort((a, b) => a[0][1] - b[0][1] || a[0][2] - b[0][2]).map((x) => x[1]).join("")}</svg>`;
 }
 
 type Look = { skin: string; cloth: string; sky: string; jaw?: "soft" | "broad"; back?: string; hair: string; brow: string; mouth: string; extra: string };

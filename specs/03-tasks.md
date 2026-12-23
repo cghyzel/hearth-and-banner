@@ -26,3 +26,4 @@
 | Units | Each kind beats another by 35%, and Aldith stands in for others instead of locking shields | Owner: units weren't told apart beyond front and back. |
 | Unit screens | Description, effects and actions in three titled parts | Owner's request. |
 | Guns | Earned through city technology in the campaign; two later battles test them now | Owner's decision. |
+| Casual player | Orders arrive gradually, plainer names, bigger moments, an Auto to watch. Battle length left alone until the owner's father has played | Fun 3/5 from a casual reviewer, who got bored in battle 2 and lost in seven buttons on the first turn. |

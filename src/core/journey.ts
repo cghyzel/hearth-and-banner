@@ -191,6 +191,8 @@ export function act(j: Journey, a: Action): { journey: Journey; events: Event[] 
 export const enemyAction = (j: Journey) => decide(j.battle!, scenario(j).wits);
 export const isPlayersTurn = (j: Journey) => !!j.battle && !j.battle.outcome && current(j.battle).side === "player";
 export const actions = (j: Journey) => legalActions(j.battle!);
+/** R-147: what your captains would do. Watching them and skipping to the end give the same battle. */
+export const captainAction = (j: Journey) => decide(j.battle!, 0.9);
 export const autoBattle = (j: Journey): Journey => ({ ...settle(j, autoResolve(j.battle!, scenario(j).wits)), auto: true });
 
 export const rate = (j: Journey, r: Omit<Rating, "battle" | "outcome">): Journey => ({

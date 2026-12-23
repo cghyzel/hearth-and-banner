@@ -209,7 +209,7 @@ describe("morale and ending", () => {
     const line = turn(createBattle([p("aldith", 0, 0), p("axemen", 0, 1)], [p("axemen", 0, 0)], open, 2), "p1");
     unit(line, "p2").dragged = true;
     const firm = perform(line, { kind: "command", target: "p1" }).battle;
-    expect(firm.log.join()).toMatch(/Not one step/);
+    expect(firm.log.join()).toMatch(/Guard the front/);
     expect(firm.order).not.toContain("p1"); // it takes the turn
     expect(unit(firm, "p2").guard).toBe(false); // and can't put a dragged company back under cover
     const rallied = perform(held, { kind: "rally", target: "p2" }).battle;

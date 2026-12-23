@@ -26,7 +26,7 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 
 - A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back, at 80%, for the units
-  beside them and the one in front, against anything but bows. Tend returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength.
+  beside them and the one in front, against anything but bows. Heal returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength.
 - A side with three eighths of its companies and under a quarter of the other side's fighting troops yields.
 
 ## Taking a general
