@@ -1,7 +1,7 @@
 import type { TypeId } from "./units";
 
 export type Flag = "hild" | "horses" | "duncan" | "ransom" | "voss";
-export type Choice = { flag: Flag; label: string; reply: { who: TypeId; text: string }; effect: string };
+export type Choice = { flag: Flag; label: string; hint: string; reply: { who: TypeId; text: string }; effect: string };
 export type Scene = { title: string; lines: { who: TypeId; text: string }[]; choices: Choice[] };
 
 /** R-42: feeding the dale wins Hild; keeping the grain wins knights instead. */
@@ -12,9 +12,9 @@ export const HILD: Scene = {
     { who: "hild", text: "That's our grain. Forty farms. I'm not asking as a favour, I'm telling you whose it is." },
   ],
   choices: [
-    { flag: "hild", label: "Give the grain back to the dale", reply: { who: "hild", text: "Well. That's new. I've sixty bows and nobody worth pointing them for. Till now, maybe." },
+    { flag: "hild", label: "Give the grain back to the dale", hint: "Hild may bring her archers", reply: { who: "hild", text: "Well. That's new. I've sixty bows and nobody worth pointing them for. Till now, maybe." },
       effect: "Hild Ravensworth joins you, with sixty archers of the dale." },
-    { flag: "horses", label: "Trade it for warhorses", reply: { who: "hild", text: "Then you're the third army this year. Mind the road." },
+    { flag: "horses", label: "Trade it for warhorses", hint: "A company of knights", reply: { who: "hild", text: "Then you're the third army this year. Mind the road." },
       effect: "Eighty knights join you. Hild does not." },
   ],
 };
@@ -28,13 +28,13 @@ export const DUNCAN: Scene = {
     { who: "duncan", text: "Five. The sixth was already on fire." },
   ],
   choices: [
-    { flag: "duncan", label: "Give him back his axe and ask for his oath", reply: { who: "duncan", text: "Six barns, then. I'll build them back. After the fighting; I'm better at one than the other." },
-      effect: "Duncan mac Raith joins you, with sixty axemen." },
-    { flag: "ransom", label: "Ransom him to his people for 150 silver", reply: { who: "duncan", text: "They'll pay. They'll moan about it, but they'll pay." },
-      effect: "150 silver. Duncan goes home." },
+    { flag: "duncan", label: "Give him back his axe and ask for his oath", hint: "Duncan and his axemen", reply: { who: "duncan", text: "Six barns, then. I'll build them back. After the fighting; I'm better at one than the other." },
+      effect: "Duncan mac Raith joins you, with eighty axemen." },
+    { flag: "ransom", label: "Ransom him to his people", hint: "120 silver", reply: { who: "duncan", text: "They'll pay. They'll moan about it, but they'll pay." },
+      effect: "120 silver. Duncan goes home." },
   ],
 };
-export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay.";
+export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay. He left his camp behind, though: 90 silver and most of a song.";
 
 /** R-44: the last scene, drawn from what happened. */
 export function closing(flags: Flag[]): { who: TypeId; text: string }[] {

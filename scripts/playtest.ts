@@ -1,7 +1,7 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading } from "../src/core/battle";
-import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { COMMANDS, KIT_TEXT, SKILLS, UNITS, type TypeId } from "../src/data/units";
 import { DUNCAN_FLED, closing } from "../src/data/story";
 
@@ -51,12 +51,12 @@ function show() {
     console.log(`\nBATTLE ${j.index + 1}: ${s.name} (${s.place})${s.field.rain ? " · rain: ranged -30%" : ""}${s.field.ford ? " · ford: charges -30% all battle; your front hits 20% weaker for the first 2 rounds" : ""}`);
     for (const l of s.intro) console.log(`  ${UNITS[l.who].name}: "${l.text}"`);
     console.log(`Enemy: front ${s.enemy.filter((p) => !p.row).map(foeName).join(", ")} / back ${s.enemy.filter((p) => p.row).map((p) => foeName(p)).join(", ")}`);
-    console.log(`\nSILVER ${j.silver}${spent(j) ? ` (${spent(j)} spent here)` : ""}. After a win your present army draws ${wages(j.army)} in wages from the prize (15 a company, none for generals). One or two generals must lead; empty slots are normal.\nYour army:`);
+    console.log(`\nSILVER ${j.silver}${spent(j) ? ` (${spent(j)} spent here)` : ""}. ${s.prize ? `After a win your present army draws ${wages(j.army)} in wages from the prize of ${s.prize} (15 a company, none for generals).` : "This is the last battle: no prize and no wages."} One or two generals must lead; empty slots are normal.\nYour army:`);
     const facts = (id: TypeId) => { const u = UNITS[id]; return `${u.reach}, attack ${u.attack}, armour ${u.armour}, speed ${u.speed}, morale ${u.morale}. ${u.note}${u.skill ? ` ${SKILLS[u.skill].name}: ${SKILLS[u.skill].text}` : ""}${u.general ? ` Command, ${COMMANDS[u.general.command].name}: ${COMMANDS[u.general.command].text} Trait: ${u.general.trait}` : ""}`; };
     const told = new Set<TypeId>();
     for (const c of j.army) {
       const price = (k: "arms" | "armour") => { const n = kitCost(c, k); return n === null ? `${k} at best` : `${k} +1 for ${n}`; };
-      console.log(`  #${c.id} ${c.type}: ${sheet(c)} of 100 men. ${price("arms")}, ${price("armour")}${c.men < 100 ? `, refill for ${refillCost(c).cost}` : ""}${told.has(c.type) ? "" : `\n       ${facts(c.type)}`}`);
+      console.log(`  #${c.id} ${c.type}: ${sheet(c)} (of 100 men), now attack ${numbers(c).attack}, armour ${numbers(c).armour}, speed ${numbers(c).speed}. ${price("arms")}, ${price("armour")}${c.men < 100 ? `, refill for ${refillCost(c).cost}` : ""}${told.has(c.type) ? "" : `\n       ${facts(c.type)}`}`);
       told.add(c.type);
     }
     console.log(`Each step of arms: ${KIT_TEXT.arms}. Each step of armour: ${KIT_TEXT.armour}. Kit stays with a company, and is lost if the company is destroyed.`);
@@ -64,6 +64,8 @@ function show() {
     for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}`);
     const r = (n: number) => [0, 1, 2, 3].map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
     if (weak(j).length) console.log(`Warning: ${weak(j).map((c) => `${c.type}#${c.id} goes in with only ${c.men} men`).join(", ")}.`);
+    if (bare(j.line).length) console.log(`Warning: ${bare(j.line).join(", ")} will stand EXPOSED, behind an empty front slot.`);
+    for (const w of waiting(j)) console.log(`Waiting in camp: ${w}.`);
     if (idle(j.line).length) console.log(`Note: ${idle(j.line).join(", ")} can't strike from the back row.`);
     if (fragile(j.line).length) console.log(`Note: ${fragile(j.line).join(", ")}: lightly armoured for the front row, most at risk at the ends of the line.`);
     const out = j.army.filter((c) => !j.line.some((p) => p.id === c.id));
@@ -82,7 +84,7 @@ function show() {
     const c = scene(j)!;
     console.log(`\n${c.title}`);
     for (const l of c.lines) console.log(`  ${UNITS[l.who].name}: "${l.text}"`);
-    c.choices.forEach((x) => console.log(`  choose ${x.flag}: ${x.label}`));
+    c.choices.forEach((x) => console.log(`  choose ${x.flag}: ${x.label} (${x.hint})`));
   } else console.log(`\nTHE FORD IS OPEN\n${closing(j.flags).map((l) => `  ${UNITS[l.who].name}: "${l.text}"`).join("\n")}\nAll three battles are done. Command: restart`);
 }
 

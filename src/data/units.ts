@@ -30,7 +30,7 @@ export const COMMANDS: Record<CommandId, { name: string; rest: number; text: str
 };
 
 const list: UnitType[] = [
-  { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 80, skill: "wall",
+  { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 75, skill: "wall",
     note: "Mail and big shields. They hold the front." },
   { id: "spearmen", name: "Spearmen", reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, price: 65, skill: "brace",
     note: "Strongest in the front row, but they strike from the back too. Horses hate them: 40% more damage to riders." },
@@ -40,7 +40,7 @@ const list: UnitType[] = [
     note: "Shoot anyone in either row. Keep them behind somebody." },
   { id: "crossbows", name: "Crossbowmen", reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 80, skill: "aimed",
     note: "Slow. Their bolts ignore half of any armour." },
-  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 120, mounted: true, skill: "charge",
+  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 100, mounted: true, skill: "charge",
     note: "Fast and heavy. Ride them into a gap, not into spears." },
   { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
@@ -73,3 +73,5 @@ export const KIT_COST = [10, 20];
 export const KIT_TEXT = { arms: "25% more damage", armour: "hurt less, but acts later" };
 /** R-89: what each company but the generals' draws after a win. */
 export const WAGE = 15;
+/** R-84: what one step of arms or armour does. The battle and the company sheet both use these. */
+export const STEP = { arms: 0.25, armour: 12, speed: 1 };

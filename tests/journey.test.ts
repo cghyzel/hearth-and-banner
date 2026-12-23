@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, bare, numbers, waiting, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
 import { alive, createBattle, forecast, perform, speed, unit } from "../src/core/battle";
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
@@ -43,7 +43,7 @@ describe("generals", () => {
     const w = won(horses);
     w.battle!.units.find((u) => u.type === "duncan")!.gone = "captured";
     const singer = next(w);
-    expect(choose(singer, "ransom").silver - choose(singer, "duncan").silver).toBe(150);
+    expect(choose(singer, "ransom").silver - choose(singer, "duncan").silver).toBe(120);
   });
   it("R-43: Duncan can be asked only if captured", () => {
     const two = won(choose(next(won(newJourney(1))), "hild"));
@@ -211,13 +211,38 @@ describe("army and silver", () => {
     const k = begin(newJourney(1)); k.battle!.outcome = "retreat";
     expect(next({ ...k, stage: "result" }).silver).toBe(silver);
     const spentFirst = begin(improve(newJourney(1), 1, "arms")); spentFirst.battle!.outcome = "loss";
-    expect(takeBack(next({ ...spentFirst, stage: "result" })).silver).toBe(silver + 60);
+    const again = next({ ...spentFirst, stage: "result" });
+    expect(again.silver).toBe(silver + 50);
+    expect(() => takeBack(again)).toThrow(/Nothing/);
+    const alone = begin({ ...newJourney(1), line: [{ id: 1, type: "aldith", row: 0, col: 0 }] }); alone.battle!.outcome = "loss";
+    expect(next({ ...alone, stage: "result" }).silver).toBe(silver);
   });
   it("R-89: wages come out of the prize, by the company", () => {
     const small = won(newJourney(1)), big = won((() => { const j = hire(newJourney(1), "spearmen"); return { ...j, line: arrange(j.army) }; })());
     expect(wages(small.army)).toBe(30);
     expect(payday(small) - payday(big)).toBe(15);
     expect(choose(next(small), "horses").silver).toBe(small.silver + payday(small));
+  });
+  it("R-91: exposed and waiting companies are explained", () => {
+    expect(bare([{ type: "aldith", row: 0, col: 1 }, { type: "archers", row: 1, col: 0 }, { type: "hild", row: 1, col: 1 }])).toEqual(["Archers"]);
+    const j = choose(next(won(newJourney(1))), "hild");
+    expect(waiting(j).join()).toMatch(/Wymond Carrow: only two generals/);
+  });
+  it("R-92: Duncan's camp pays when he escapes", () => {
+    const w = won(choose(next(won(newJourney(1))), "hild"));
+    w.battle!.units.find((u) => u.type === "duncan")!.gone = "fled";
+    expect(next(w).silver).toBe(w.silver + payday(w) + 90);
+  });
+  it("R-93: choices say what they bring, and sheets show improved numbers", () => {
+    const s = scene(won(newJourney(1)))!;
+    expect(s.choices.every((c) => c.hint)).toBe(true);
+    expect(numbers({ type: "archers", arms: 2, armour: 1 })).toEqual({ attack: 26, armour: 16, speed: 11 });
+  });
+  it("R-32: an exposed company is named as the cause", () => {
+    const j = newJourney(1), line = [{ id: 1, type: "aldith" as const, row: 0 as const, col: 1 }, { id: 4, type: "archers" as const, row: 1 as const, col: 3 }];
+    const b = begin({ ...j, silver: 0, line });
+    b.battle!.outcome = "loss"; Object.assign(unit(b.battle!, "p2"), { gone: "fallen", goneRound: 1 });
+    expect(whyLost(b)).toMatch(/Archers stood behind an empty front slot/);
   });
   it("R-90: weak companies are flagged, and fuller or better ones are suggested first", () => {
     const j = newJourney(1);

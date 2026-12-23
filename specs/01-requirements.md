@@ -78,12 +78,17 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-85** Spending SHALL be shown before it is made, and SHALL be reversible one purchase at a time until the battle starts.
 - **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL say so and send 60 silver, up to four
   times a battle, so nobody is stuck.
-  A retreat SHALL bring no silver.
+  A retreat, or a defeat with less than half the army fielded, SHALL bring no silver. Purchases from before a defeat
+  SHALL stand.
 - **R-87** Hiring, arms and armour SHALL each be a sound use of silver: none SHALL be right every time.
 - **R-89** After each win, every company but the generals' SHALL draw wages from the prize, shown before hiring and in the
   result, so a large army costs more to keep.
 - **R-90** The muster SHALL warn of a company going in under 60 men, and the suggested line SHALL prefer full and
   improved companies.
+- **R-91** The muster SHALL warn of a company behind an empty front slot, and SHALL say why any company is left waiting.
+- **R-92** WHEN Duncan escapes, his camp SHALL yield silver, so bad luck doesn't decide the last battle.
+- **R-93** A story choice SHALL say what it brings before it is made, and a company's sheet SHALL show its real attack,
+  armour and speed, improvements included.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey

@@ -1,4 +1,4 @@
-import { COMMANDS, SKILLS, UNITS, type TypeId } from "../data/units";
+import { COMMANDS, SKILLS, STEP, UNITS, type TypeId } from "../data/units";
 import { roll } from "./random";
 
 export type Side = "player" | "enemy";
@@ -44,7 +44,7 @@ const at = (b: Battle, side: Side, row: Row, col: number) => alive(b, side).find
 const leads = (b: Battle, side: Side, ...ids: TypeId[]) => alive(b, side).some((u) => ids.includes(u.type));
 export const exposed = (b: Battle, u: Unit) => u.row === 0 || !at(b, u.side, 0, u.col);
 export const wading = (b: Battle, u: Unit) => b.field.ford && b.round <= WADING_ROUNDS && u.side === "player" && u.row === 0;
-export const speed = (b: Battle, u: Unit) => typeOf(u).speed - u.armour + (leads(b, u.side, "wymond") ? 1 : 0);
+export const speed = (b: Battle, u: Unit) => typeOf(u).speed - STEP.speed * u.armour + (leads(b, u.side, "wymond") ? 1 : 0);
 
 export function createBattle(player: Placement[], enemy: Placement[], field: Field, seed: number): Battle {
   const make = (side: Side, list: Placement[]) => {
@@ -179,8 +179,8 @@ function strikes(b: Battle, a: Action): Strike[] {
 
 function damage(b: Battle, s: Strike): number {
   const A = typeOf(s.from), D = typeOf(s.to);
-  const armour = (D.armour + 12 * s.to.armour) * (A.id === "crossbows" ? 0.5 : 1);
-  let n = A.attack * (1 + 0.25 * s.from.arms) * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
+  const armour = (D.armour + STEP.armour * s.to.armour) * (A.id === "crossbows" ? 0.5 : 1);
+  let n = A.attack * (1 + STEP.arms * s.from.arms) * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
   let power = s.power;
   if (s.charge && D.id === "spearmen") power = 0.8;
   if (s.charge && b.field.ford) power *= 0.7;
