@@ -149,7 +149,7 @@ describe("rivals and endings", () => {
   });
   it("R-232: enough provinces win, none lose, and 1463 is judged", () => {
     const d = start(); calm(d); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { d.cities[p].owner = "england"; }); for (let i = 0; i < 3; i++) { expect(d.over).toBeNull(); for (const p of PROVINCE_IDS) d.cities[p].unrest = 0; turn(d); } expect(d.over).toBe("win"); playOn(d); for (const p of PROVINCE_IDS) d.cities[p].unrest = 0; turn(d); expect(d.over).toBeNull();
-    const u = start(); calm(u); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { u.cities[p].owner = "england"; }); Object.assign(u.cities[PROVINCE_IDS[0]], { unrest: 78, held: 3 }); turn(u); expect(u.hold).toBe(0); expect(u.news.some((n) => /So close/.test(n.title))).toBe(true);
+    const u = start(); calm(u); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { u.cities[p].owner = "england"; }); Object.assign(u.cities[PROVINCE_IDS[0]], { unrest: 50, held: 3 }); turn(u); expect(u.hold).toBe(0); expect(u.news.some((n) => /So close/.test(n.title))).toBe(true);
     const l = start(); for (const p of citiesOf(l, "england")) l.cities[p].owner = "scotland"; endTurn(l); run(l); expect(l.over).toBe("loss");
     const j = start(); calm(j); j.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; j.turn = (END_YEAR - 1138) / 5 - 1; turn(j); expect(j.over).toMatch(/judged/);
     const r = start(); calm(r); PROVINCE_IDS.filter((p) => p !== "london").slice(0, TO_WIN).forEach((p) => { r.cities[p].owner = "scotland"; }); r.truce = { "england+scotland": 9, "anjou+england": 9 }; turn(r); expect(r.over).toBeNull();
