@@ -1,0 +1,24 @@
+{
+  "name": "hearth-and-banner",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "spec:coverage": "node scripts/spec-coverage.mjs",
+    "playtest": "vite-node scripts/playtest.ts --",
+    "simulate": "vite-node scripts/simulate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-node": "^3.2.4",
+    "vitest": "^3.2.7"
+  }
+}

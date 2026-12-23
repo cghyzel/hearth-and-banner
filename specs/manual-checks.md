@@ -1,0 +1,8 @@
+# Manual checks
+
+- [ ] R-40 Each general sounds like a different person.
+- [ ] R-60 Whole battle visible at 1210×834 and 834×1210, no scrolling.
+- [ ] R-61 On the real iPad, everything can be tapped comfortably and read at arm's length.
+- [ ] R-62 Tap a target, read the forecast, tap again to commit.
+- [ ] R-63 With reduced motion on, nothing shakes or slides.
+- [ ] R-64 Art looks like nobody else's game.

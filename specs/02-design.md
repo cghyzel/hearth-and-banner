@@ -1,0 +1,36 @@
+# 02 — Design: battle prototype
+
+## Stack
+Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
+
+| Path | Purpose |
+|---|---|
+| `src/core/battle.ts` | Pure, seeded rules: turns, reach, damage, morale, endings |
+| `src/core/tactics.ts` | Scores actions; drives the enemy and auto-resolve |
+| `src/core/journey.ts` | Muster, three battles, recruiting, feedback |
+| `src/data/` | Units and generals, battles, story choices |
+| `src/art/figures.ts` | Companies and portraits, drawn in code |
+| `src/ui/app.ts`, `src/style.css` | The iPad screen |
+| `scripts/playtest.ts` | Text version |
+| `scripts/simulate.ts`, `simulate-all.sh` | Win rates by habit and line-up, one process per battle |
+
+## Rules in numbers
+- Damage = attack × 2.1 × (45% + 55% × share of troops left) × 100 / (100 + 4 × armour), then modifiers, ±10%.
+- Guard or set spears −45%, locked shields −35%. Wavering −20%. Spears from the back row −15%, and +40% against riders.
+  Ranged against the back row −20%. Rain: ranged −30%. Ford: charges −30%, your front row −20% for two rounds.
+- A charge does 1.5× and 8 extra morale damage; into spears it does 0.8× and is struck back.
+- Morale falls by 0.6 per troop lost, 7 when a comrade goes, 14 when a general does. The other side gains 4 or 8.
+- Turn order: speed plus a seeded 0–2, rolled each round.
+- Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
+
+## Taking a general
+At zero troops a general is captured; at zero morale they flee. Duncan starts at 63 morale, so losing his men first
+usually frightens him off. Going for him early takes him.
+
+## Look
+An embroidered hanging: linen ground, wool-dyed figures, stitched borders. Yours are woad blue and weld yellow, theirs
+madder red and walnut. A company is drawn as a crowd that thins as troops fall.
+
+## Known simplifications
+No losses carried between battles, no equipment or levels. All characters are invented. The rules treat every company as
+100 troops.

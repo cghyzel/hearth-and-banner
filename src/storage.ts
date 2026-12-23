@@ -1,0 +1,38 @@
+import type { Journey } from "./core/journey";
+import { BATTLES } from "./data/battles";
+import { UNITS } from "./data/units";
+
+export const KEY = "hearth-and-banner";
+export type Store = Pick<Storage, "getItem" | "setItem">;
+
+function valid(x: unknown): x is Journey {
+  const j = x as Journey;
+  if (!j || typeof j !== "object" || j.version !== 1 || !BATTLES[j.index]) return false;
+  if (!["muster", "battle", "result", "story", "done"].includes(j.stage)) return false;
+  if (![j.seed, j.tries].every(Number.isFinite) || ![j.flags, j.line, j.ratings].every(Array.isArray)) return false;
+  if (!j.line.every((p) => p && Object.hasOwn(UNITS, p.type))) return false;
+  if (["battle", "result", "story"].includes(j.stage)) {
+    const b = j.battle;
+    if (!b || !Array.isArray(b.units) || !Array.isArray(b.order) || !Array.isArray(b.log) || !Number.isFinite(b.rng)) return false;
+    if (!b.units.every((u) => u && Object.hasOwn(UNITS, u.type) && Number.isFinite(u.troops) && Number.isFinite(u.morale))) return false;
+    if (!b.order.length || !b.order.every((id) => b.units.some((u) => u.id === id))) return false;
+    if ((j.stage === "battle") !== (b.outcome === null)) return false;
+  }
+  return true;
+}
+
+/** R-51: anything unreadable is dropped. */
+export function load(store: Store | null): Journey | null {
+  try {
+    const j: unknown = JSON.parse(store?.getItem(KEY) ?? "null");
+    return valid(j) ? j : null;
+  } catch {
+    return null;
+  }
+}
+export function save(store: Store | null, j: Journey): void {
+  try { store?.setItem(KEY, JSON.stringify(j)); } catch { /* full or blocked: the game just isn't remembered */ }
+}
+export function browserStore(): Store | null {
+  try { return window.localStorage; } catch { return null; }
+}

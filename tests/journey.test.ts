@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scene, type Journey } from "../src/core/journey";
+import { decide } from "../src/core/tactics";
+import { BATTLES } from "../src/data/battles";
+import { COMMANDS, UNITS } from "../src/data/units";
+import { KEY, load, save } from "../src/storage";
+import { play, LINES, PLAYERS } from "../scripts/simulate";
+
+const won = (j: Journey): Journey => { for (;;) { const r = autoBattle(begin(j)); if (r.battle!.outcome === "win") return r; j = next(r); } };
+const memory = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+
+describe("generals", () => {
+  it("R-40: each has their own command or trait, voice and story", () => {
+    const g = Object.values(UNITS).filter((u) => u.general);
+    expect(g).toHaveLength(5);
+    for (const u of g) { expect(COMMANDS[u.general!.command]).toBeTruthy(); expect(u.general!.trait && u.general!.bio).toBeTruthy(); }
+    expect(new Set(["aldith", "wymond", "hild", "duncan"].map((x) => UNITS[x as "hild"].general!.command)).size).toBe(4);
+  });
+  it("R-41: nobody can be mustered before they join", () => {
+    const j = newJourney(1);
+    expect(pool(j)).not.toContain("hild");
+    expect(lineProblem(j, [{ type: "hild", row: 0, col: 0 }])).toMatch(/no more/);
+    for (const b of BATTLES) expect(b.pool).not.toContain("duncan");
+  });
+  it("R-42: the grain wins Hild or horses, never both", () => {
+    const story = next(won(newJourney(1)));
+    expect(story.stage).toBe("story");
+    expect(pool(choose(story, "hild"))).toContain("hild");
+    const horses = pool(choose(story, "horses"));
+    expect(horses).not.toContain("hild");
+    expect(horses.filter((x) => x === "knights")).toHaveLength(2);
+  });
+  it("R-43: Duncan can be asked only if captured", () => {
+    const two = won(choose(next(won(newJourney(1))), "hild"));
+    const how = (gone: "captured" | "fled") => {
+      const j = structuredClone(two);
+      j.battle!.units.find((u) => u.type === "duncan" && u.side === "enemy")!.gone = gone;
+      return j;
+    };
+    expect(scene(how("captured"))).not.toBeNull();
+    expect(scene(how("fled"))).toBeNull();
+    expect(next(how("fled")).index).toBe(2);
+    expect(pool(choose(next(how("captured")), "duncan"))).toContain("duncan");
+  });
+});
+
+describe("journey", () => {
+  it("R-50: three battles, with a retry after a defeat", () => {
+    let j = begin(newJourney(5));
+    while (!isPlayersTurn(j)) j = act(j, enemyAction(j)).journey;
+    j = next(act(j, { kind: "retreat" }).journey);
+    expect([j.stage, j.index, j.tries]).toEqual(["muster", 0, 1]);
+    for (let i = 0; i < 3; i++) { j = next(won(j)); if (j.stage === "story") j = choose(j, scene(j)!.choices[0].flag); }
+    expect(j.stage).toBe("done");
+  });
+  it("R-51: saves resume mid-battle and bad ones are dropped", () => {
+    const store = memory();
+    let j = begin(newJourney(8));
+    for (let i = 0; i < 5; i++) j = act(j, isPlayersTurn(j) ? decide(j.battle!) : enemyAction(j)).journey;
+    save(store, j);
+    expect(load(store)).toEqual(j);
+    for (const bad of ["{", "null", "[]", JSON.stringify({ ...j, version: 9 }), JSON.stringify({ ...j, index: 7 }),
+      JSON.stringify({ ...j, battle: null }), JSON.stringify({ ...j, battle: { ...j.battle, order: ["zz"] } })]) {
+      store.setItem(KEY, bad);
+      expect(load(store)).toBeNull();
+    }
+  });
+  it("R-52: feedback becomes text with ratings and the log", () => {
+    const text = feedbackText(rate(won(newJourney(2)), { fun: 4, hard: 2, note: "Pig lived" }));
+    expect(text).toMatch(/Fun 4\/5/);
+    expect(text).toMatch(/Pig lived/);
+    expect(text).toMatch(/Round 1/);
+  });
+  it("R-53: every listed action can be played", () => {
+    let j = begin(newJourney(3));
+    for (let i = 0; i < 12 && !j.battle!.outcome; i++) {
+      for (const a of actions(j)) expect(() => act(j, a)).not.toThrow();
+      j = act(j, isPlayersTurn(j) ? decide(j.battle!) : enemyAction(j)).journey;
+    }
+  });
+});
+
+describe("balance", () => {
+  const rateOf = (i: number, who: string, line?: (typeof LINES)[string]) =>
+    Array.from({ length: 40 }, (_, s) => +(play(i, PLAYERS[who], s * 31 + 7, line).outcome === "win")).reduce((a, b) => a + b) / 40;
+  it("R-70: sensible play beats careless play, and no simple habit wins all three", () => {
+    for (const i of [1, 2]) expect(rateOf(i, "sensible")).toBeGreaterThan(rateOf(i, "careless"));
+    expect(rateOf(0, "sensible")).toBeGreaterThan(0.9);
+    for (const who of ["attackFirst", "guardOnly", "skillFirst"]) expect(rateOf(2, who)).toBeLessThan(0.5);
+  }, 60000);
+});

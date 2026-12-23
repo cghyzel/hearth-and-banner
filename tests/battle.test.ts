@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { type Action, type Battle, type Placement, MAX_ROUNDS, alive, createBattle, current, exposed, forecast, legalActions, perform, reachable, speed, unit } from "../src/core/battle";
+import { autoResolve, decide } from "../src/core/tactics";
+import type { TypeId } from "../src/data/units";
+
+const open = { ford: false, rain: false };
+const p = (type: TypeId, row: 0 | 1, col: number): Placement => ({ type, row, col });
+/** Puts one unit at the head of the order, so a test can use it straight away. */
+const turn = (b: Battle, id: string): Battle => { const c = structuredClone(b); c.order = [id, ...c.order.filter((x) => x !== id)]; return c; };
+const hit = (b: Battle, a: Action) => forecast(b, a)[0].max;
+const attack = (target: string): Action => ({ kind: "attack", target });
+
+describe("formation and turns", () => {
+  it("R-01: at most 4 in front and 4 behind", () => {
+    const nine = Array.from({ length: 9 }, (_, i) => p("archers", (i % 2) as 0 | 1, i >> 1));
+    expect(() => createBattle(nine, [p("archers", 0, 0)], open, 1)).toThrow();
+    expect(() => createBattle([p("archers", 0, 0), p("knights", 0, 0)], [p("archers", 0, 0)], open, 1)).toThrow();
+    expect(createBattle(nine.slice(0, 8), [p("archers", 0, 0)], open, 1).units).toHaveLength(9);
+  });
+  it("R-02: everyone acts once a round, faster units generally first", () => {
+    const b = createBattle([p("crossbows", 0, 0), p("knights", 0, 1)], [p("menatarms", 0, 0)], open, 3);
+    expect([...b.order].sort()).toEqual(["e1", "p1", "p2"]);
+    expect(b.order[0]).toBe("p2");
+    expect(b.order[2]).toBe("p1");
+    const led = createBattle([p("menatarms", 0, 0), p("wymond", 0, 1)], [p("menatarms", 0, 0)], open, 3);
+    expect(speed(led, unit(led, "p1"))).toBe(speed(b, unit(b, "e1")) + 2);
+  });
+  it("R-03: the same seed gives the same battle", () => {
+    const go = () => autoResolve(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0), p("archers", 1, 0)], open, 42), 0.5);
+    expect(go()).toEqual(go());
+  });
+  it("R-04: an empty front slot exposes the unit behind", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 1, 0), p("chaplain", 1, 2)], open, 1), "p1");
+    expect(reachable(b, current(b)).map((u) => u.id)).toEqual(["e1", "e3"]);
+    unit(b, "e1").gone = "fallen";
+    expect(exposed(b, unit(b, "e2"))).toBe(true);
+  });
+  it("R-05: who can strike from the back row", () => {
+    const b = createBattle([p("menatarms", 0, 0), p("axemen", 1, 0), p("spearmen", 1, 1), p("archers", 1, 2)],
+      [p("menatarms", 0, 0), p("archers", 1, 0)], open, 1);
+    expect(reachable(b, unit(b, "p2"))).toHaveLength(0);
+    expect(reachable(b, unit(b, "p3")).map((u) => u.id)).toEqual(["e1"]);
+    expect(reachable(b, unit(b, "p4"))).toHaveLength(2);
+  });
+  it("R-06: changing row swaps the pair and uses the turn", () => {
+    const b = turn(createBattle([p("archers", 0, 0), p("menatarms", 1, 0)], [p("archers", 0, 0)], open, 1), "p2");
+    const after = perform(b, { kind: "swap" }).battle;
+    expect([unit(after, "p1").row, unit(after, "p2").row]).toEqual([1, 0]);
+    expect(after.order[0]).not.toBe("p2");
+  });
+});
+
+describe("fighting", () => {
+  const duel = (a: TypeId, d: TypeId, field = open) => turn(createBattle([p(a, 0, 0)], [p(d, 0, 0)], field, 5), "p1");
+  it("R-10: fewer troops hit less hard, and armour helps", () => {
+    const b = duel("axemen", "archers");
+    const full = hit(b, attack("e1"));
+    unit(b, "p1").troops = 40;
+    expect(hit(b, attack("e1"))).toBeLessThan(full);
+    expect(hit(duel("knights", "aldith"), attack("e1"))).toBeLessThan(hit(duel("knights", "archers"), attack("e1")));
+  });
+  it("R-11: spears blunt a charge and strike back", () => {
+    const b = duel("knights", "spearmen");
+    const charge: Action = { kind: "skill", target: "e1" };
+    expect(forecast(b, charge)[0].counter).toBe(true);
+    expect(hit(b, charge)).toBeLessThan(hit(b, attack("e1")));
+    const after = perform(b, charge);
+    expect(after.events.some((e) => e.kind === "hit" && e.counter)).toBe(true);
+    expect(unit(after.battle, "p1").troops).toBeLessThan(100);
+  });
+  it("R-12: guarding lowers damage until the unit's next turn", () => {
+    let b = duel("axemen", "archers");
+    const open_ = hit(b, attack("e1"));
+    b = perform(turn(b, "e1"), { kind: "guard" }).battle;
+    expect(hit(turn(b, "p1"), attack("e1"))).toBeLessThan(open_);
+    for (let i = 0; i < 4 && current(b).id !== "e1"; i++) b = perform(b, { kind: "guard" }).battle;
+    expect(unit(b, "e1").guard).toBe(false);
+  });
+  it("R-13: every result falls inside its forecast", () => {
+    for (let seed = 0; seed < 40; seed++) {
+      let b = createBattle([p("aldith", 0, 0), p("knights", 0, 1), p("hild", 1, 0), p("crossbows", 1, 1)],
+        [p("axemen", 0, 0), p("spearmen", 0, 1), p("archers", 1, 0), p("chaplain", 1, 1)], { ford: seed % 2 === 0, rain: seed % 3 === 0 }, seed);
+      while (!b.outcome) {
+        const a = decide(b, 0.4);
+        const f = forecast(b, a);
+        const { battle, events } = perform(b, a);
+        for (const x of f) {
+          const n = events.reduce((s, e) => s + (e.kind === "hit" && e.to === x.target && !e.counter ? e.troops : 0), 0);
+          const fled = events.some((e) => e.kind === "gone" && e.to === x.target);
+          if (!fled) expect(n).toBeGreaterThanOrEqual(x.min);
+          expect(n).toBeLessThanOrEqual(x.max);
+        }
+        b = battle;
+      }
+    }
+  });
+  it("R-14: a skill has to recover", () => {
+    let b = perform(duel("axemen", "menatarms"), { kind: "skill", target: "e1" }).battle;
+    b = turn(b, "p1");
+    expect(legalActions(b).some((a) => a.kind === "skill")).toBe(false);
+    expect(() => perform(b, { kind: "skill", target: "e1" })).toThrow();
+  });
+  it("R-15: rain spoils bows; the ford spoils charges and slows waders", () => {
+    expect(hit(duel("archers", "axemen", { ford: false, rain: true }), attack("e1"))).toBeLessThan(hit(duel("archers", "axemen"), attack("e1")));
+    const ford = { ford: true, rain: false };
+    expect(hit(duel("menatarms", "axemen", ford), attack("e1"))).toBeLessThan(hit(duel("menatarms", "axemen"), attack("e1")));
+    const charge: Action = { kind: "skill", target: "e1" };
+    expect(hit(duel("knights", "archers", ford), charge)).toBeLessThan(hit(duel("knights", "archers"), charge) * 0.7);
+  });
+});
+
+describe("morale and ending", () => {
+  it("R-20: losses shake a unit, and a fallen comrade shakes them all", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 0, 1)], open, 2), "p1");
+    unit(b, "e2").troops = 1;
+    const { battle } = perform(b, attack("e2"));
+    expect(unit(battle, "e2").gone).toBe("fallen");
+    expect(unit(battle, "e1").morale).toBeLessThan(unit(b, "e1").morale);
+  });
+  it("R-21: wavering units hit less hard, and broken ones flee", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 0, 1)], open, 2), "p1");
+    const steady = hit(b, attack("e1"));
+    unit(b, "p1").morale = 39;
+    expect(hit(b, attack("e1"))).toBeLessThan(steady);
+    unit(b, "e1").morale = 1;
+    expect(unit(perform(b, attack("e1")).battle, "e1").gone).toBe("fled");
+  });
+  it("R-22: only a general can rally", () => {
+    const b = turn(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0)], open, 2), "p1");
+    unit(b, "p2").morale = 20;
+    expect(unit(perform(b, { kind: "rally", target: "p2" }).battle, "p2").morale).toBe(40);
+    expect(legalActions(turn(b, "p2")).some((a) => a.kind === "rally")).toBe(false);
+  });
+  it("R-30: battles end by victory, retreat or nightfall", () => {
+    let b = createBattle([p("aldith", 0, 0), p("menatarms", 0, 1)], [p("aldith", 0, 0)], open, 9);
+    expect(perform(turn(b, "p1"), { kind: "retreat" }).battle.outcome).toBe("retreat");
+    while (!b.outcome) b = perform(b, { kind: "guard" }).battle;
+    expect([b.round, b.nightfall, b.outcome]).toEqual([MAX_ROUNDS, true, "loss"]);
+  });
+  it("R-31: auto-resolve plays legal turns to an end", () => {
+    const b = autoResolve(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0)], open, 9), 0.5);
+    expect(b.outcome).toBe("win");
+    expect(alive(b, "enemy")).toHaveLength(0);
+  });
+});

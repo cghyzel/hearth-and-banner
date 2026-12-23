@@ -1,0 +1,66 @@
+export type Reach = "melee" | "reach" | "ranged";
+export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbows" | "knights" | "chaplain"
+  | "aldith" | "wymond" | "hild" | "duncan" | "voss";
+export type CommandId = "hold" | "ride" | "loose" | "cry";
+export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "charge" | "tend";
+
+export type UnitType = {
+  id: TypeId; name: string; reach: Reach; attack: number; armour: number; speed: number; morale: number;
+  mounted?: boolean; skill?: SkillId; note: string;
+  general?: { epithet: string; command: CommandId; trait: string; invented: true; bio: string };
+};
+
+export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
+  wall: { name: "Lock shields", rest: 2, text: "This unit and its neighbours in the row take 35% less until its next turn." },
+  brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at every melee attack until the next turn." },
+  cleave: { name: "Hew", rest: 2, text: "Hit one enemy, and those either side of it for just over half." },
+  volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
+  aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
+  charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back." },
+  tend: { name: "Tend", rest: 2, text: "Return 18 troops to an ally's ranks and lift its morale by 12." },
+};
+
+export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
+  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale." },
+  ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
+  loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage." },
+  cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side hits 20% harder until each unit's next turn." },
+};
+
+const list: UnitType[] = [
+  { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, skill: "wall",
+    note: "Mail and big shields. They hold the front." },
+  { id: "spearmen", name: "Spearmen", reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, skill: "brace",
+    note: "Strike from the back row too. Horses hate them: 40% more damage to riders." },
+  { id: "axemen", name: "Axemen", reach: "melee", attack: 24, armour: 8, speed: 11, morale: 72, skill: "cleave",
+    note: "Hit hard, die easily. 20% more damage to men-at-arms." },
+  { id: "archers", name: "Archers", reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 62, skill: "volley",
+    note: "Shoot anyone in either row. Keep them behind somebody." },
+  { id: "crossbows", name: "Crossbowmen", reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, skill: "aimed",
+    note: "Slow. Their bolts ignore half of any armour." },
+  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, mounted: true, skill: "charge",
+    note: "Fast and heavy. Ride them into a gap, not into spears." },
+  { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, skill: "tend",
+    note: "Binds wounds and steadies nerves from the back row." },
+  { id: "aldith", name: "Aldith Thorne", reach: "melee", attack: 21, armour: 17, speed: 8, morale: 92, skill: "wall",
+    note: "Shield company. Holds the front.",
+    general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
+      bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },
+  { id: "wymond", name: "Wymond Carrow", reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, mounted: true, skill: "charge",
+    note: "Light riders. Quick, not sturdy.",
+    general: { epithet: "Rider of the debatable land", command: "ride", invented: true, trait: "Your side acts sooner: +2 speed.",
+      bio: "Knows every ford between two kingdoms, mostly from leaving in a hurry. Owes money in both." } },
+  { id: "hild", name: "Hild Ravensworth", reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, skill: "aimed",
+    note: "Bow company. Best in the back row.",
+    general: { epithet: "Bow-reeve of the dale", command: "loose", invented: true, trait: "Your ranged units hit 15% harder.",
+      bio: "Speaks for forty farms that have been burned by both sides. Will follow anyone who feeds people first." } },
+  { id: "duncan", name: "Duncan mac Raith", reach: "melee", attack: 25, armour: 11, speed: 11, morale: 63, skill: "cleave",
+    note: "Axe company. Wants the front.",
+    general: { epithet: "The Tanner's Son", command: "cry", invented: true, trait: "Your axemen hit 15% harder.",
+      bio: "Rose from a tannery to a warband by never once asking a man to go first. Sings badly before battles." } },
+  { id: "voss", name: "Sir Reynard Voss", reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, mounted: true, skill: "charge",
+    note: "Turncoat knight with a household of riders.",
+    general: { epithet: "Lately of the other side", command: "hold", invented: true, trait: "His side loses 25% less morale.",
+      bio: "Has sworn three oaths this year and speaks warmly of all of them." } },
+];
+export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<TypeId, UnitType>;
