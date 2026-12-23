@@ -32,11 +32,13 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const r = act(j, a);
     set(r.journey); marks = r.events; ready(); draw(); schedule();
   }
+  /** R-139: long enough to see who did what before the next company acts. */
+  const pause = () => (marks.some((e) => e.kind === "hit") ? (fast ? 900 : 2400) : fast ? 450 : 1300);
   function schedule() {
     clearTimeout(timer);
     const waits = isPlayersTurn(j) && forced(b());
     if (j.stage !== "battle" || confirmLeave || (isPlayersTurn(j) && !waits)) return;
-    timer = window.setTimeout(() => commit(waits ? { kind: "guard" } : enemyAction(j)), fast ? 250 : 950);
+    timer = window.setTimeout(() => commit(waits ? { kind: "guard" } : enemyAction(j)), pause());
   }
 
   const pct = (n: number) => `${Math.max(0, Math.min(100, n))}%`;
@@ -54,7 +56,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const pops = hits.map((e, i) => e.kind === "hit" ? `<b class="pop" style="--i:${i}">−${e.troops}</b>` : e.kind === "heal" ? `<b class="pop good" style="--i:${i}">+${e.amount}</b>` : "").join("");
     const word = marks.find((e) => e.kind === "word" && e.from === u.id);
     const tags = states(u);
-    const cls = [side, "unit", current(B).id === u.id && !B.outcome && "now", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers", tags.some((k) => /^Defend/.test(k)) && "linked"].filter(Boolean).join(" ");
+    const cls = [side, "unit", current(B).id === u.id && !B.outcome && "now", marks.some((e) => e.kind === "hit" && !e.counter && e.from === u.id) && "striker", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers", tags.some((k) => /^Defend/.test(k)) && "linked"].filter(Boolean).join(" ");
     return `<button class="slot ${cls}" data-unit="${u.id}" aria-label="${esc(`${label(u)}, ${u.troops} troops, morale ${u.morale}${tags.length ? `, ${tags.join(", ")}` : ""}`)}">
       ${company(u.type, u.side, u.troops, u.max, !!t.general)}
       <span class="name">${t.name}</span>
@@ -125,14 +127,36 @@ export function mount(root: HTMLElement, store: Store | null): void {
       ${j.index === 0 && B.round <= 3 && !target && mode === "attack" ? `<p class="tip">${TIPS[B.round - 1]}</p>` : ""}`;
   }
 
+  /** R-139: who hit whom, in words. */
+  function blows(): string {
+    const hits = marks.flatMap((e) => (e.kind === "hit" ? [e] : [])), B = b();
+    if (!hits.length) return "";
+    const from = [...new Set(hits.filter((e) => !e.counter).map((e) => e.from))], lost = new Map<string, number>();
+    for (const e of hits) if (!e.counter) lost.set(e.to, (lost.get(e.to) ?? 0) + e.troops);
+    const back = hits.filter((e) => e.counter).reduce((n, e) => n + e.troops, 0);
+    return `<p class="blow ${unit(B, from[0]).side}"><b>${from.map((id) => esc(label(unit(B, id)))).join(", ")}</b> hit ${[...lost].map(([id, n]) => `${esc(typeOf(unit(B, id)).name)} <b>−${n}</b>${unit(B, id).gone ? " (beaten)" : ""}`).join(", ")}${back ? ` · struck back <b>−${back}</b>` : ""}</p>`;
+  }
+  /** R-139: whoever strikes steps up to whoever they hit. Shooters only step forward. Slots are used, so a beaten company still counts. */
+  function lunge() {
+    const B = b(), blows = marks.flatMap((e) => (e.kind === "hit" && !e.counter ? [e] : []));
+    const spot = (id: string) => { const u = unit(B, id), r = root.querySelector(`.field .row.${u.side}.r${u.row}`)!.children[u.col].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; };
+    for (const id of new Set(blows.map((e) => e.from))) {
+      const el = root.querySelector<HTMLElement>(`[data-unit="${id}"]`);
+      if (!el) continue;
+      const from = spot(id), to = spot(blows.find((e) => e.from === id)!.to), dx = to.x - from.x, dy = to.y - from.y, far = Math.hypot(dx, dy) || 1;
+      const go = typeOf(unit(B, id)).reach === "ranged" ? from.h * 0.3 : Math.max(from.h * 0.3, far - from.h * 0.6);
+      el.style.setProperty("--dx", `${dx / far * go}px`); el.style.setProperty("--dy", `${dy / far * go}px`);
+    }
+  }
+
   function battle(): string {
     const B = b(), s = scenario(j);
     const row = (side: "enemy" | "player", r: 0 | 1) => `<div class="row ${side} r${r}">${columns(B.field).map((c) => tile(alive(B, side).find((u) => u.row === r && u.col === c), side, r, c)).join("")}</div>`;
-    return `<main class="battle${B.field.rain ? " rain" : ""}${B.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}">
+    return `<main class="battle${B.field.rain ? " rain" : ""}${B.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}${fast ? " fast" : ""}">
       <header><div><h1>${s.name}</h1><span>Round ${B.round} of 15${B.round === 1 ? " · lines closing: blows 20% weaker" : ""}${B.field.rain ? " · Rain" : ""}</span></div>
         <nav><button data-do="fast" aria-pressed="${fast}">${fast ? "Fast" : "Steady"}</button><button data-do="auto">Auto</button><button data-do="retreat">Retreat</button></nav></header>
       <ol class="order" aria-label="Turn order">${B.order.slice(0, 7).map((id) => { const u = unit(B, id); return `<li class="${u.side}">${typeOf(u).name}</li>`; }).join("")}${B.order.length > 7 ? `<li class="more">+${B.order.length - 7}</li>` : ""}</ol>
-      <section class="field" aria-label="Battlefield">${row("enemy", 1)}${row("enemy", 0)}<div class="between"></div>${row("player", 0)}${row("player", 1)}</section>
+      <section class="field" aria-label="Battlefield">${row("enemy", 1)}${row("enemy", 0)}<div class="between"></div>${row("player", 0)}${row("player", 1)}${blows()}</section>
       <aside aria-live="polite"${looking && !confirmLeave ? ` class="look"` : ""}>${panel()}</aside></main>`;
   }
 
@@ -210,6 +234,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
   // ---- Drawing and tapping ----
   function draw() {
     root.innerHTML = j.stage === "battle" ? battle() : j.stage === "muster" ? muster() : j.stage === "result" ? result() : j.stage === "story" ? story() : done();
+    if (j.stage === "battle") lunge();
   }
 
   function place(row: 0 | 1, col: number) {

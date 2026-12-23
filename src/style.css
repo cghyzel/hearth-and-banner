@@ -67,6 +67,9 @@ textarea { display: block; width: 100%; margin-top: 6px; font: inherit; color: v
 
 .battle .help.aimed { display: none; }
 
+.blow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 92%; padding: 4px 14px; border-radius: 6px; font-size: 18px; line-height: 1.25; text-align: center; color: #fff; background: var(--woad); border: 2px solid var(--linen); pointer-events: none; z-index: 6; } .blow.enemy { background: var(--madder); }
+button.slot.striker { border-color: var(--madder); box-shadow: 0 0 0 5px var(--madder); } button.slot.player.striker { border-color: var(--woad); box-shadow: 0 0 0 5px var(--woad); }
+
 @media (orientation: portrait) {
   .battle { grid-template: "head" auto "order" auto "field" minmax(0, 1fr) "side" 424px / minmax(0, 1fr); }
   .muster { grid-template: "head" auto "field" minmax(0, 1fr) "reserve" auto "side" minmax(340px, auto) / minmax(0, 1fr); }
@@ -80,6 +83,9 @@ textarea { display: block; width: 100%; margin-top: 6px; font: inherit; color: v
 }
 @media (max-width: 600px) { .orders { grid-template-columns: 1fr 1fr; } .name { font-size: 13px; padding-right: 0; } .count { bottom: 34px; } header span { display: none; } nav button { padding: 6px 9px; } .field, .lines { padding: 10px; gap: 4px; } .row { gap: 4px; } .slot { padding: 2px 4px 4px; } }
 @media (prefers-reduced-motion: no-preference) {
-  .hurt .company { animation: jolt .3s; } @keyframes jolt { 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }
-  .pop { animation: rise .9s both; animation-delay: calc(var(--i) * .12s); } @keyframes rise { from { transform: translateY(14px); opacity: 0; } 30%, 80% { opacity: 1; } to { transform: translateY(-16px); opacity: 1; } }
+  .slot.striker { z-index: 5; } .striker .company { animation: lunge 1.7s ease-in-out both; } @keyframes lunge { 25%, 65% { transform: translate(var(--dx, 0), var(--dy, 0)); } }
+  .hurt .company { animation: stagger .9s .38s both; transform-origin: 50% 100%; } @keyframes stagger { 12% { transform: translateX(-13px) rotate(-9deg); } 32% { transform: translateX(11px) rotate(7deg); } 52% { transform: translateX(-7px) rotate(-4deg); } 74% { transform: translateX(4px) rotate(2deg); } }
+  .fast .striker .company { animation-duration: .85s; } .fast .hurt .company { animation-duration: .5s; animation-delay: .2s; }
+  .striker.hurt .company { animation: lunge 1.7s ease-in-out both; }
+  .pop { animation: rise .9s both; animation-delay: calc(.38s + var(--i) * .12s); } @keyframes rise { from { transform: translateY(14px); opacity: 0; } 30%, 80% { opacity: 1; } to { transform: translateY(-16px); opacity: 1; } }
 }
