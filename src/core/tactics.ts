@@ -28,6 +28,7 @@ export function worth(b: Battle, a: Action): number {
     return 150 - x.morale / 2 + (x.morale <= loss ? 60 : x.troops < 40 ? -40 : 0);
   }
   if (a.kind === "command" && t.general!.command === "cry") return 150;
+  if (a.kind === "command" && t.general!.command === "relight") return mates.filter((m) => m.rest.shot).length > 1 || u.rest.shot ? 150 : -5;
   return forecast(b, a).reduce((sum, f) => {
     const x = unit(b, f.target), mid = (f.min + f.max) / 2;
     return sum + mid + (mid >= x.troops ? 26 : 0) + (f.min >= x.troops ? 20 : 0) + mid * (1 - x.troops / x.max) * 0.5 + typeOf(x).attack * 0.25

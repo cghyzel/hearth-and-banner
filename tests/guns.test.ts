@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { type Action, type Battle, type Placement, type Unit, canSwap, createBattle, current, damage, forecast, legalActions, perform, reloading, unit } from "../src/core/battle";
+import { arrange, begin, hire, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
+import { decide } from "../src/core/tactics";
+import { BATTLES, LATER } from "../src/data/battles";
+import { UNITS, type TypeId } from "../src/data/units";
+import { KEY, load } from "../src/storage";
+import { HABITS, PLAYERS, campaign, play } from "../scripts/simulate";
+
+const NEW: TypeId[] = ["billmen", "longbowmen", "handgunners", "cannon"];
+const dry = { ford: false, rain: false };
+const at = (type: TypeId, row: 0 | 1, col: number, more: Partial<Placement> = {}): Placement => ({ type, row, col, ...more });
+/** Puts one unit to act now, in round 2, so the closing rule stays out of the way. */
+const turn = (b: Battle, id: string): Battle => ({ ...structuredClone(b), round: 2, order: [id, ...b.units.map((u) => u.id).filter((x) => x !== id)] });
+const does = (b: Battle, a: Action) => perform(b, a).battle;
+const field = () => createBattle([at("handgunners", 1, 0), at("cannon", 1, 1), at("maud", 1, 2), at("billmen", 0, 0), at("aldith", 0, 2)],
+  [at("menatarms", 0, 0), at("archers", 1, 0), at("knights", 0, 1), at("spearmen", 0, 2)], dry, 5);
+
+describe("later wars", () => {
+  it("R-110: both later battles open with an army that can fight, and the first can lead to the second", () => {
+    for (const i of [3, 4]) for (const narrow of [false, true]) {
+      const j = startAt(3, i, narrow);
+      expect(lineProblem(j)).toBeNull();
+      expect(begin(j).battle!.units.filter((u) => u.side === "enemy")).toHaveLength(narrow ? 6 : 8);
+      expect(j.silver).toBeGreaterThan(0);
+    }
+    const w = begin(startAt(3, 3)); w.battle!.outcome = "win";
+    expect(next({ ...w, stage: "result" })).toMatchObject({ index: 4, stage: "muster" });
+    expect(BATTLES[3].place + BATTLES[4].place).toMatch(/1402.*1464/);
+  });
+  it("R-111: the new companies are for hire only in the later battles", () => {
+    BATTLES.forEach((b, i) => { for (const t of NEW) expect(b.forHire.includes(t)).toBe(i >= LATER); });
+    expect(hire(startAt(1, 3), "cannon").army.at(-1)!.type).toBe("cannon");
+  });
+  it("R-112: a gun that fires misses its next turn's shot, then can fire again", () => {
+    let b = does(turn(field(), "p1"), { kind: "attack", target: "e1" });
+    expect(reloading(unit(b, "p1"))).toBe(true);
+    // Its next turn: no shot. The one after: loaded.
+    const again = (x: Battle) => { let k = x; do k = does(k, { kind: "guard" }); while (current(k).id !== "p1"); return k; };
+    b = again(b);
+    expect(legalActions(b).some((a) => a.kind === "attack")).toBe(false);
+    expect(legalActions(b).some((a) => a.kind === "guard")).toBe(true);
+    b = again(b);
+    expect(legalActions(b).some((a) => a.kind === "attack")).toBe(true);
+  });
+  it("R-113: handguns ignore most armour, and frighten", () => {
+    const b = turn(field(), "p1"), plain = { ...UNITS.handgunners };
+    const hit = (armour: number) => damage(b, { from: unit(b, "p1"), to: { ...unit(b, "e2"), row: 0, armour } as Unit, power: 1 });
+    expect(hit(1) / hit(0)).toBeGreaterThan(0.8);
+    expect([plain.pierce! < 0.5, plain.shock! > 0]).toEqual([true, true]);
+    const after = does(b, { kind: "attack", target: "e1" }), e = unit(after, "e1"), was = unit(b, "e1");
+    expect(was.morale - e.morale).toBeGreaterThan((was.troops - e.troops) * 0.6 + 3);
+  });
+  it("R-114: a ball goes through to the company behind, guard or no guard", () => {
+    const b = turn(field(), "p2");
+    expect(forecast(b, { kind: "attack", target: "e1" }).map((f) => f.target)).toEqual(["e1", "e2"]);
+    expect(forecast(b, { kind: "attack", target: "e2" }).map((f) => f.target)).toEqual(["e2"]);
+    const open = turn(field(), "p2"); unit(open, "e1").guard = false;
+    expect(forecast(b, { kind: "attack", target: "e1" })[0].max).toBe(forecast(open, { kind: "attack", target: "e1" })[0].max);
+  });
+  it("R-115: a cannon isn't moved, by itself or by anyone", () => {
+    const b = field();
+    expect(canSwap(b, unit(b, "p2"))).toBe(false);
+    expect(legalActions(turn(b, "p2")).some((a) => a.kind === "swap")).toBe(false);
+    const c = createBattle([at("aldith", 0, 1), at("cannon", 1, 1)], [at("axemen", 0, 0)], dry, 1);
+    expect(legalActions(turn(c, "p1")).some((a) => a.kind === "swap")).toBe(false);
+    expect(() => does(turn(c, "p1"), { kind: "swap" })).toThrow();
+  });
+  it("R-116: ranks fire while reloading, for less, and stay loaded", () => {
+    const b = turn(field(), "p1"); unit(b, "p1").rest.shot = 1;
+    const full = turn(field(), "p1");
+    expect(legalActions(b).some((a) => a.kind === "skill")).toBe(true);
+    expect(forecast(b, { kind: "skill", target: "e1" })[0].max).toBeLessThan(forecast(full, { kind: "attack", target: "e1" })[0].max);
+    expect(reloading(unit(does(full, { kind: "skill", target: "e1" }), "p1"))).toBe(false);
+  });
+  it("R-117: bills end a guard, locked shields or set spears, and nobody strikes back", () => {
+    const b = turn(field(), "p4"); Object.assign(unit(b, "e4"), { brace: true, guard: true }); unit(b, "e3").wall = "e4";
+    const before = unit(b, "p4").troops, after = does(b, { kind: "skill", target: "e4" }), e = unit(after, "e4");
+    expect([e.guard, e.brace, unit(after, "e3").wall, unit(after, "p4").troops]).toEqual([false, false, null, before]);
+  });
+  it("R-118: longbows lose nothing at the back row, and archers do", () => {
+    const b = field(), shot = (type: TypeId, row: 0 | 1) => damage(b, { from: { ...unit(b, "p1"), type }, to: { ...unit(b, "e2"), row }, power: 1 });
+    expect(shot("longbowmen", 1)).toBeCloseTo(shot("longbowmen", 0));
+    expect(shot("archers", 1)).toBeLessThan(shot("archers", 0));
+  });
+  it("R-119: Maud loads every gun and still has her turn", () => {
+    const b = turn(field(), "p3"); for (const id of ["p1", "p2", "p3"]) unit(b, id).rest.shot = 2;
+    const after = does(b, { kind: "command", target: "p3" });
+    expect(["p1", "p2", "p3"].some((id) => reloading(unit(after, id)))).toBe(false);
+    expect(current(after).id).toBe("p3");
+  });
+  it("R-120: a line can be three wide everywhere, and nothing stands outside it", () => {
+    for (const i of [0, 3, 4]) for (let s = 0; s < 4; s++) {
+      let j: Journey = { ...startAt(s, i, true), silver: 3000 };
+      for (const t of j.forHire) j = hire(j, t);
+      const line = arrange(j.army, undefined, 3);
+      expect(line.length).toBeLessThanOrEqual(6);
+      expect([...line, ...j.line].every((p) => p.col < 3)).toBe(true);
+      let b = begin({ ...j, line }).battle!;
+      while (!b.outcome) { b = perform(b, decide(b, 0.5)).battle; expect(b.units.every((u) => u.col < 3)).toBe(true); }
+    }
+    expect(lineProblem(startAt(1, 3, true), [{ ...startAt(1, 3, true).line[0], col: 3 }])).toMatch(/3 wide/);
+    const memory = { getItem: () => JSON.stringify(startAt(1, 4, true)), setItem: () => {} };
+    expect(load(memory)).toMatchObject({ index: 4, narrow: true });
+    expect(KEY).toBeTruthy();
+    expect(newJourney(1).narrow).toBeUndefined();
+  });
+  it("R-102: the forecast holds for guns, cannon and bills", () => {
+    for (const i of [3, 4]) for (let s = 0; s < 6; s++) {
+      let b = begin({ ...startAt(s, i), silver: 0 }).battle!;
+      while (!b.outcome) {
+        const a = decide(b, 0.6), f = forecast(b, a), { battle, events } = perform(b, a);
+        for (const x of f) {
+          const lost = events.reduce((n, e) => n + (e.kind === "hit" && e.to === x.target && !e.counter ? e.troops : 0), 0);
+          expect(lost).toBeGreaterThanOrEqual(x.min); expect(lost).toBeLessThanOrEqual(x.max);
+        }
+        b = battle;
+      }
+    }
+  });
+});
+describe("later balance", () => {
+  const F: TypeId[] = ["aldith", "menatarms", "billmen", "spearmen"];
+  const line = (...back: TypeId[]): Placement[] => [...F.map((t, c) => at(t, 0, [1, 2, 0, 3][c], { troops: 85 })), ...back.map((t, c) => at(t, 1, c, { troops: 85 }))];
+  it("R-71: no one kind of company is the answer to both later battles", () => {
+    const wins = (i: number, l: Placement[]) => Array.from({ length: 50 }, (_, s) => +(play(i, PLAYERS.sensible, s * 31 + 7, l).outcome === "win")).reduce((a, b) => a + b);
+    const mixed = [3, 4].map((i) => wins(i, line("maud", "handgunners", "longbowmen", "cannon")));
+    for (const t of ["handgunners", "cannon", "longbowmen"] as TypeId[]) {
+      const same = [3, 4].map((i) => wins(i, line("maud", t, t, t)));
+      expect(same[0] - mixed[0] > 5 && same[1] - mixed[1] > 5).toBe(false);
+    }
+  });
+  it("R-70: careful play beats careless play in the later wars", () => {
+    const rate = (who: string) => Array.from({ length: 24 }, (_, s) => campaign(HABITS["refill, hire"], s, "hild", "duncan", PLAYERS[who], 3)).filter((r) => r.log[0].win).length;
+    expect(rate("sensible")).toBeGreaterThan(rate("careless"));
+  });
+});

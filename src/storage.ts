@@ -10,7 +10,7 @@ function valid(x: unknown): x is Journey {
   if (!j || typeof j !== "object" || j.version !== 5 || !BATTLES[j.index]) return false;
   if (!["muster", "battle", "result", "story", "done"].includes(j.stage)) return false;
   if (![j.seed, j.tries].every(Number.isFinite) || ![j.flags, j.line, j.ratings].every(Array.isArray)) return false;
-  if (!Number.isInteger(j.index) || !j.line.every((p) => p && Object.hasOwn(UNITS, p.type) && [0, 1].includes(p.row) && [0, 1, 2, 3].includes(p.col))) return false;
+  if (!Number.isInteger(j.index) || !j.line.every((p) => p && Object.hasOwn(UNITS, p.type) && [0, 1].includes(p.row) && [0, 1, 2, 3].slice(0, j.narrow ? 3 : 4).includes(p.col))) return false;
   const purse = (p: Journey["past"][number]) => !!p && Number.isFinite(p.silver) && Array.isArray(p.forHire) && p.forHire.every((t) => Object.hasOwn(UNITS, t))
     && Array.isArray(p.army) && p.army.every((c) => c && Object.hasOwn(UNITS, c.type) && [c.id, c.men].every(Number.isFinite) && [c.arms, c.armour].every((k) => [0, 1, 2].includes(k)));
   if (!purse(j) || !Array.isArray(j.past) || !j.past.every(purse) || !j.line.every((p) => j.army.some((c) => c.id === p.id && c.type === p.type))) return false;

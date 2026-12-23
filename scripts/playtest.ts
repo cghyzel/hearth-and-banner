@@ -1,9 +1,10 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading } from "../src/core/battle";
-import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
+import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, reloading } from "../src/core/battle";
+import { startAt, width, act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
-import { DUNCAN_FLED, closing } from "../src/data/story";
+import { LATER } from "../src/data/battles";
+import { DUNCAN_FLED, LATE_CLOSING, closing } from "../src/data/story";
 
 const args = process.argv.slice(2).filter((a) => a !== "--" && !a.endsWith("playtest.ts"));
 const [session, cmd, ...rest] = args;
@@ -21,7 +22,7 @@ function describe(b: Battle, a: Action): string {
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
-    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards; free, you still act" : "whole side; free, you still act")}`;
+    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards; free, you still act" : t.general!.command === "relight" ? "all your guns loaded; free, you still act" : "whole side; free, you still act")}`;
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
     case "swap": {
@@ -36,14 +37,14 @@ function board(b: Battle) {
   const cell = (side: "player" | "enemy", row: number, col: number) => {
     const u = alive(b, side).find((x) => x.row === row && x.col === col);
     if (!u) return "·".padEnd(34);
-    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
+    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", reloading(u) && "RELOADING", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
     return `${typeOf(u).name}[${u.id}]${u.arms ? ` a+${u.arms}` : ""}${u.armour ? ` m+${u.armour}` : ""} ${u.troops}t ${u.morale}m ${flags}`.padEnd(34);
   };
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
   console.log(`\nRound ${b.round}/15${b.field.rain ? " · rain" : ""}${b.field.ford ? " · ford" : ""}   (t = troops, a+ = better arms, m+ = better armour, m = morale; under 40 wavers, 0 flees; shielded = general with 2 companies directly beside, behind or in front, 20% less damage; spears cover = set spears strike back for it; wall/guard = 45% less; fury = next attack +20%)`);
-  const seen = [b.units.some((u) => !u.gone && u.row === 1 && exposed(b, u)) && "Exposed", b.units.some((u) => !u.gone && u.morale < 40) && "Wavering", b.units.some((u) => !u.gone && u.ready) && "Ready", b.units.some((u) => !u.gone && wading(b, u)) && "Wading"].filter(Boolean) as string[];
+  const seen = [b.units.some((u) => !u.gone && u.row === 1 && exposed(b, u)) && "Exposed", b.units.some((u) => !u.gone && u.morale < 40) && "Wavering", b.units.some((u) => !u.gone && u.ready) && "Ready", b.units.some((u) => !u.gone && reloading(u)) && "Reloading", b.units.some((u) => !u.gone && wading(b, u)) && "Wading"].filter(Boolean) as string[];
   for (const s of seen) console.log(`${s.toUpperCase()}: ${STATES[s]}`);
-  for (const [s, r, n] of rows) console.log(`${n} | ${[0, 1, 2, 3].map((c) => cell(s, r, c)).join("| ")}`);
+  for (const [s, r, n] of rows) console.log(`${n} | ${columns(b.field).map((c) => cell(s, r, c)).join("| ")}`);
   if (b.round === 1) console.log("Round 1: the lines are still closing, so every blow does 20% less.");
   console.log(`Turn order: ${b.order.map((id) => name(b, id)).join(" > ")}`);
 }
@@ -66,14 +67,14 @@ function show() {
     console.log(`Each step of arms: ${KIT_TEXT.arms}. Each step of armour: ${KIT_TEXT.armour}. Kit stays with a company, and is lost if the company is destroyed.`);
     console.log("For hire (they arrive 80 strong):");
     for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}${crowded(j, id) ? " NOTE: your front row is full, so one of your companies would wait in reserve." : ""}${spoiled(j, id) ? ` NOTE: ${spoiled(j, id)}` : ""}`);
-    const r = (n: number) => [0, 1, 2, 3].map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
+    const r = (n: number) => columns(s.field).map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
     if (weak(j).length) console.log(`Warning: ${weak(j).map((c) => `${c.type}#${c.id} goes in with only ${c.men} men`).join(", ")}.`);
     if (bare(j.line).length) console.log(`Warning: ${bare(j.line).join(", ")} will stand EXPOSED, behind an empty front slot.`);
     for (const w of waiting(j)) console.log(`Waiting in camp: ${w}.`);
     if (idle(j.line).length) console.log(`Note: ${idle(j.line).join(", ")} can't strike from the back row.`);
     if (fragile(j.line).length) console.log(`Note: ${fragile(j.line).join(", ")}: lightly armoured for the front row, most at risk at the ends of the line.`);
     const out = j.army.filter((c) => !j.line.some((p) => p.id === c.id));
-    console.log(`Current line (${j.line.length} of 8 slots): ${r(0)} / ${r(1)}${out.length ? `   NOT in the line: ${out.map((c) => `${c.type}#${c.id}`).join(", ")}` : ""}`);
+    console.log(`Current line (${j.line.length} of ${2 * width(j)} slots): ${r(0)} / ${r(1)}${out.length ? `   NOT in the line: ${out.map((c) => `${c.type}#${c.id}`).join(", ")}` : ""}`);
     console.log("Commands: hire <type> | arms <#> | armour <#> | refill <#|all> | undo (hands back the last purchase) | suggest (let captains arrange the line)\n  line <front a,b,c,d> <back a,b,c,d> (types or type#number, - for empty) | fight"); 
   } else if (j.stage === "battle") {
     board(j.battle!);
@@ -91,12 +92,13 @@ function show() {
     console.log(`\n${c.title}`);
     for (const l of c.lines) console.log(`  ${UNITS[l.who].name}: "${l.text}"`);
     c.choices.forEach((x) => console.log(`  choose ${x.flag}: ${x.label} (${x.hint})`));
-  } else console.log(`\nTHE FORD IS OPEN\n${closing(j.flags).map((l) => `  ${UNITS[l.who].name}: "${l.text}"`).join("\n")}\nAll three battles are done. Command: restart`);
+  } else console.log(`\n${j.index >= LATER ? "THE TOWER STANDS" : "THE FORD IS OPEN"}\n${(j.index >= LATER ? LATE_CLOSING : closing(j.flags)).map((l) => `  ${UNITS[l.who].name}: "${l.text}"`).join("\n")}\nThat war is done. Commands: restart | start <1|4|5> <3|4> (battle, line width)`);
 }
 
 try {
   const from = j.battle?.log.length ?? 0;
-  if (cmd === "line") {
+  if (cmd === "start") j = startAt(j.seed, Number(rest[0] ?? 1) - 1, rest[1] === "3");
+  else if (cmd === "line") {
     const used = new Set<number>();
     const parse = (t: string | undefined, row: 0 | 1) => (t ?? "").split(",").flatMap((x, col) => {
       if (!x || x === "-") return [];
@@ -110,7 +112,7 @@ try {
     if (rest.length !== 2) throw new Error("Give both rows, e.g. line -,aldith,-,- archers,-,-,- (if a row vanished, run: npm run -s playtest -- <session> line ...)");
     const line = [...parse(rest[0], 0), ...parse(rest[1], 1)];
     if (j.stage !== "muster") throw new Error("Only before a battle");
-    if (line.some((p) => !UNITS[p.type] || p.col > 3)) throw new Error("Unknown unit, or more than 4 in a row");
+    if (line.some((p) => !UNITS[p.type] || p.col >= width(j))) throw new Error(`Unknown unit, or more than ${width(j)} in a row`);
     const problem = lineProblem(j, line);
     if (problem) throw new Error(problem);
     j = { ...j, line };
@@ -118,7 +120,7 @@ try {
   else if (cmd === "arms" || cmd === "armour") { const id = Number(rest[0]?.replace("#", "")); j = improve(j, id, cmd); if (!j.line.some((p) => p.id === id)) console.log("Note: they are not in the line. `undo` hands this back."); }
   else if (cmd === "refill") j = rest[0] === "all" ? refillAll(j) : refill(j, Number(rest[0]?.replace("#", "")));
   else if (cmd === "undo") j = takeBack(j);
-  else if (cmd === "suggest") { if (j.stage !== "muster") throw new Error("Only before a battle"); j = { ...j, line: arrange(j.army, j.wary) }; }
+  else if (cmd === "suggest") { if (j.stage !== "muster") throw new Error("Only before a battle"); j = { ...j, line: arrange(j.army, j.wary, width(j)) }; }
   else if (cmd === "fight") { if (j.stage !== "muster") throw new Error("Not at muster"); j = begin(j); runEnemies(); }
   else if (cmd === "do") {
     const a = j.stage === "battle" ? menu(j)[Number(rest[0]) - 1] : undefined;

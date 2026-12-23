@@ -107,6 +107,20 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-107** From round 7, a side with three eighths or less of its companies SHALL yield below half the other side's troops.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
+## Later wars: bills, longbows, guns and cannon
+- **R-110** THE GAME SHALL offer two later battles, dated 1402 and 1464, that can be opened from the first muster, with an
+  army and silver of their own, so new troops can be tried without playing the first three.
+- **R-111** Billmen, longbowmen, handgunners and cannon SHALL be for hire only in the later battles.
+- **R-112** WHEN a gun or cannon fires, it SHALL spend its next turn reloading, unable to fire again, and the screen SHALL say so.
+- **R-113** Handguns SHALL ignore most armour, and guns and cannon SHALL shake whoever they hit.
+- **R-114** A cannon ball SHALL strike the front company and the one behind it, and guarding SHALL NOT help against it.
+- **R-115** A cannon SHALL NOT move once the battle starts, nor be moved by a company swapping with it.
+- **R-116** Handgunners SHALL be able to fire by ranks: a weaker shot that needs no reloading.
+- **R-117** Billmen SHALL be able to pull a company out of its guard, shields or spears, without being struck back.
+- **R-118** Longbows SHALL hit the back row as hard as the front.
+- **R-119** Maud Ashlock's order SHALL load every gun on her side at once.
+- **R-120** THE GAME SHALL be playable with a line 3 or 4 companies wide, by the same rules, so the two can be compared.
+
 ## Journey
 - **R-50** THE GAME SHALL offer three linked battles, with a muster before each and a retry after a defeat.
 - **R-51** THE GAME SHALL save after every action and resume mid-battle; an unreadable save SHALL be dropped safely.
@@ -124,4 +138,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-64** All art SHALL be original and drawn in code.
 
 ## Balance
+- **R-71** No single kind of later company SHALL be the best answer to every later battle.
 - **R-70** Sensible play SHALL win each battle more often than careless play, and no simple habit SHALL win them all.

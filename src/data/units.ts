@@ -1,12 +1,13 @@
 export type Reach = "melee" | "reach" | "ranged";
 export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbows" | "knights" | "chaplain"
+  | "billmen" | "longbowmen" | "handgunners" | "cannon" | "maud"
   | "aldith" | "wymond" | "hild" | "duncan" | "voss";
-export type CommandId = "hold" | "ride" | "loose" | "cry" | "whisper";
-export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend";
+export type CommandId = "hold" | "ride" | "loose" | "cry" | "whisper" | "relight";
+export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend" | "hook" | "ranks" | "hail";
 
 export type UnitType = {
   id: TypeId; name: string; reach: Reach; attack: number; armour: number; speed: number; morale: number;
-  price: number; mounted?: boolean; skill?: SkillId; note: string;
+  price: number; mounted?: boolean; gun?: boolean; fixed?: boolean; pierce?: number; shock?: number; skill?: SkillId; note: string;
   general?: { epithet: string; command: CommandId; trait: string; invented: true; bio: string };
 };
 
@@ -18,13 +19,17 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. The riders are left unguarded, so have somebody near." },
+  hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears on that company. Nobody strikes back." },
+  ranks: { name: "Fire by ranks", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
+  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 45% damage each. Then reload." },
   tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Less as the chaplain's own company thins." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
   hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn, or ready a harder blow." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
-  loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage. Best with three or more shooters." },
+  loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side that is loaded shoots one enemy for 60% damage. Best with three or more shooters." },
+  relight: { name: "Matches lit", rest: 3, text: "Every gun and cannon on your side is loaded at once. Doesn't use the turn." },
   whisper: { name: "A better offer", rest: 4, text: "One enemy company loses 24 morale. Doesn't use the turn." },
   cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
@@ -44,6 +49,14 @@ const list: UnitType[] = [
     note: "Fast and heavy. Ride them into a gap, not into spears." },
   { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
+  { id: "billmen", name: "Billmen", reach: "melee", attack: 23, armour: 12, speed: 8, morale: 75, price: 80, skill: "hook",
+    note: "Long hooked blades. They drag a company out of its guard, and hit riders 30% harder." },
+  { id: "longbowmen", name: "Longbowmen", reach: "ranged", attack: 19, armour: 4, speed: 12, morale: 68, price: 80, skill: "volley",
+    note: "Shoot every turn, and hit the back row as hard as the front." },
+  { id: "handgunners", name: "Handgunners", reach: "ranged", attack: 27, armour: 6, speed: 6, morale: 62, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
+    note: "Shot ignores 60% of armour and frightens. They fire, then reload for a turn." },
+  { id: "cannon", name: "Cannon", reach: "ranged", attack: 38, armour: 3, speed: 3, morale: 60, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
+    note: "The ball goes through the front company into the one behind, for half. Guarding doesn't help. Slow, reloads for a turn, and can't be moved in battle." },
   { id: "aldith", name: "Aldith Thorne", reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
     note: "Shield company. Holds the front.",
     general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
@@ -60,6 +73,10 @@ const list: UnitType[] = [
     note: "Axe company. Wants the front.",
     general: { epithet: "The Tanner's Son", command: "cry", invented: true, trait: "Your axemen hit 15% harder.",
       bio: "Rose from a tannery to a warband by never once asking a man to go first. Sings badly before battles." } },
+  { id: "maud", name: "Maud Ashlock", reach: "ranged", attack: 28, armour: 7, speed: 7, morale: 80, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
+    note: "Gun company. Best in the back row. They fire, then reload for a turn.",
+    general: { epithet: "Bell-founder of Yarm", command: "relight", invented: true, trait: "Your guns and cannon hit 10% harder.",
+      bio: "Cast bells until somebody asked what else would hold a loud noise. Deaf in the left ear, and sits accordingly." } },
   { id: "voss", name: "Sir Reynard Voss", reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, price: 70, mounted: true, skill: "charge",
     note: "Turncoat knight with a household of riders.",
     general: { epithet: "Lately of the other side", command: "whisper", invented: true, trait: "His side loses 25% less morale.",
@@ -83,6 +100,7 @@ export const STATES: Record<string, string> = {
   "Spears set": "45% less damage, and it strikes back at anyone but bows.", "Fired up": "Its next attack hits 20% harder.",
   Ready: "It held last turn, so its next blow lands 50% harder.",
   Wavering: "Morale is under 40: it hits 20% less hard. At no morale it runs.", Exposed: "Nobody stands in front, so any enemy can strike it.",
+  Reloading: "It has fired, and can't fire again until its turn after next. It can still guard, or fire by ranks.",
   Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "A general with two companies beside, behind or in front takes 20% less damage.",
   "Spears near": "They don't protect it, but set spears nearby strike back at anyone who attacks it hand to hand.",
 };

@@ -36,6 +36,11 @@ export const DUNCAN: Scene = {
 };
 export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay. He left his camp behind, though: 90 silver and most of a song.";
 
+/** R-110: the end of the later wars. */
+export const LATE_CLOSING: { who: TypeId; text: string }[] = [
+  { who: "maud", text: "Three hundred years that tower's stood, and it only needed one new door. I'd call that a good day." },
+  { who: "aldith", text: "The tower stands. I'll want the shot dug out of it before supper." },
+];
 /** R-44: the last scene, drawn from what happened. */
 export function closing(flags: Flag[]): { who: TypeId; text: string }[] {
   const has = (f: Flag) => flags.includes(f);

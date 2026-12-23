@@ -39,6 +39,19 @@ close by shield them, so the way in is to clear a neighbour or two first, but no
 - Arms: +25% damage a step. Armour: +12 armour and −1 speed a step. Wages: 15 silver a company after each win, none for generals.
 - The camp shares a screen with the muster, so a purchase and the place it will stand are seen together.
 
+## Guns
+- Handguns: attack 27, ignore 60% of armour, 5 extra morale damage. Cannon: attack 38, ignore 50% of armour, 10 extra morale
+  damage, and half as much to the company behind. Both fire, then reload for a turn. Guarding while reloading readies a harder shot.
+- By ranks: 55% damage, no reloading. Hail shot: the whole front row at 45%. Hook: full damage, ends the target's cover, no strike back.
+
+## Planned: how guns are earned (campaign, not built yet)
+Owner's decision: gunpowder and cannon come from a **tech system inside city management**, not from the calendar alone.
+- Each city can learn crafts, one at a time, for silver and seasons. A craft needs a year, a level of development, and often a building.
+- Butts on the green -> longbowmen. Smithy + bill drill -> billmen. Development 2 + black powder (from the 1320s) -> handgunners,
+  and Maud Ashlock's story. Smithy + bell founding + black powder + development 3 -> cannon.
+- Troops can be raised only in a city that knows the craft, and a city in revolt teaches nobody.
+- The campaign was planned to end in 1153. Reaching guns needs a longer timeline: later wars, fought by the heirs of the same houses.
+
 ## Look
 An embroidered hanging: linen ground, wool-dyed figures, stitched borders. Yours are woad blue and weld yellow, theirs
 madder red and walnut. A company is drawn as a crowd that thins as troops fall.

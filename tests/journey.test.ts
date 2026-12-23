@@ -16,7 +16,7 @@ const memory = () => { const m = new Map<string, string>(); return { getItem: (k
 describe("generals", () => {
   it("R-40: each has their own command or trait, voice and story", () => {
     const g = Object.values(UNITS).filter((u) => u.general);
-    expect(g).toHaveLength(5);
+    expect(g).toHaveLength(6);
     for (const u of g) { expect(COMMANDS[u.general!.command]).toBeTruthy(); expect(u.general!.trait && u.general!.bio).toBeTruthy(); }
     expect(new Set(["aldith", "wymond", "hild", "duncan"].map((x) => UNITS[x as "hild"].general!.command)).size).toBe(4);
   });
@@ -289,7 +289,7 @@ describe("army and silver", () => {
     expect(homecoming(won(tired)).find((c) => c.type === "wymond")!.men).toBe(60);
   });
   it("R-99: every state is explained, and orders say when they return", () => {
-    expect(Object.keys(STATES)).toHaveLength(10);
+    expect(Object.keys(STATES)).toHaveLength(11);
     for (const x of [...Object.values(SKILLS), ...Object.values(COMMANDS)]) if (x.rest > 1) expect(again(x.rest)).toMatch(/Ready again/);
   });
   it("R-86: a fight thrown away in two rounds earns nothing", () => {

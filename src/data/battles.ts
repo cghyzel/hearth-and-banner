@@ -7,7 +7,11 @@ const line = (front: (TypeId | null)[], back: (TypeId | null)[]): Placement[] =>
 export type Scenario = {
   name: string; place: string; intro: { who: TypeId; text: string }[]; field: Field; prize: number; wits: number;
   enemy: Placement[]; forHire: TypeId[];
+  /** R-120: the same enemy, drawn up three wide. */
+  narrow: Placement[];
 };
+/** Where the later wars begin (R-110). */
+export const LATER = 3;
 
 /** Better arms and armour, shown on the muster screen (R-88). */
 const kitted = (list: Placement[], ...kit: [TypeId, number, number][]): Placement[] =>
@@ -23,6 +27,7 @@ export const BATTLES: Scenario[] = [
       { who: "aldith", text: "Then we needn't be. Shields in front, bows behind. Nobody chases the pig." },
     ],
     enemy: line(["axemen", "spearmen", "axemen", null], [null, "archers", null, null]),
+    narrow: line(["axemen", "spearmen", "axemen"], [null, "archers", null]),
     forHire: ["spearmen", "archers", "axemen"] },
   { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, prize: 200, wits: 0.8,
     intro: [
@@ -30,6 +35,7 @@ export const BATTLES: Scenario[] = [
       { who: "wymond", text: "Duncan mac Raith. Beat him, or break his nerve, while no more than two of his companies are gone, and he's ours. After that he'll have a way out. Take him or not, the rest will fight on." },
     ],
     enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", null, "chaplain", "archers"]), ["duncan", 110], ["axemen", 90], ["menatarms", 90]),
+    narrow: strong(line(["axemen", "duncan", "menatarms"], ["archers", "chaplain", "archers"]), ["duncan", 110], ["axemen", 90], ["menatarms", 90]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
   { name: "Carrow Ford", place: "The Tees in flood", field: { ford: true, rain: true }, prize: 0, wits: 0.75,
     intro: [
@@ -38,8 +44,32 @@ export const BATTLES: Scenario[] = [
       { who: "voss", text: "Come across, both of you! I've changed sides three times this year and one hardly feels it." },
     ],
     enemy: strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
+    narrow: strong(kitted(line(["menatarms", "voss", "axemen"], ["chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
+  { name: "Sorley Moor", place: "The border, autumn 1402", field: { ford: false, rain: false }, prize: 220, wits: 0.75,
+    intro: [
+      { who: "maud", text: "They fire once, then they want feeding. Keep somebody large in front of them while they eat." },
+      { who: "aldith", text: "My great-grandmother held this moor with shields. She'd have hated the smell." },
+      { who: "voss", text: "A Thorne, on a moor, being stubborn! My family has always found yours so easy to find." },
+    ],
+    enemy: strong(kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["longbowmen", "chaplain", "handgunners", "longbowmen"]), ["voss", 0, 1]), ["voss", 110]),
+    narrow: strong(kitted(line(["billmen", "voss", "menatarms"], ["longbowmen", "chaplain", "handgunners"]), ["voss", 0, 1]), ["voss", 110]),
+    forHire: ["billmen", "billmen", "menatarms", "spearmen", "longbowmen", "longbowmen", "handgunners", "handgunners", "cannon", "chaplain", "knights"] },
+  { name: "The Guns at Thornbeck", place: "Under the old tower, spring 1464", field: { ford: false, rain: false }, prize: 0, wits: 0.8,
+    intro: [
+      { who: "aldith", text: "He's brought a cannon to my tower. It has stood three hundred years and he's brought a cannon." },
+      { who: "maud", text: "One gun, one crew, and it can't be moved. It's as slow as a Sunday. Ours needn't be." },
+      { who: "voss", text: "Open the gate and I'll swear to anything you like! I've brought my own Bible." },
+    ],
+    enemy: strong(kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["handgunners", "cannon", "chaplain", "longbowmen"]), ["voss", 0, 1]), ["voss", 110]),
+    narrow: strong(kitted(line(["billmen", "voss", "menatarms"], ["handgunners", "cannon", "chaplain"]), ["voss", 0, 1], ["menatarms", 0, 1]), ["voss", 110]),
+    forHire: ["billmen", "billmen", "menatarms", "spearmen", "longbowmen", "longbowmen", "handgunners", "handgunners", "cannon", "cannon", "chaplain", "knights"] },
 ];
+/** R-110: an army for each later battle, for those who start there. */
+export const LATE_START: Record<number, { army: TypeId[]; silver: number }> = {
+  3: { army: ["aldith", "maud", "menatarms", "spearmen", "longbowmen"], silver: 190 },
+  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 300 },
+};
 
 /** What you begin with (R-80). */
 export const START: { army: TypeId[]; silver: number } = { army: ["aldith", "wymond", "menatarms", "archers"], silver: 70 };
