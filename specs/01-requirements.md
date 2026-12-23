@@ -92,7 +92,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   armour and speed, improvements included.
 - **R-94** WHILE it is round 1, every blow SHALL do a fifth less, and the screen SHALL say so, so companies get to act.
 - **R-95** Hiring SHALL warn first when the front row has no room for another hand-to-hand company.
-- **R-96** After a defeat, the suggested line SHALL follow the advice just given about who to hold back.
+- **R-96** After a defeat, the suggested line SHALL follow the advice just given: who to hold back, and who stands in their place.
+- **R-100** A company that guards, locks shields or sets spears SHALL strike half as hard again with its next blow.
+- **R-101** A retreat after at least one enemy company is beaten SHALL bring the same help as a defeat. A retreat that brings none
+  SHALL leave the next attempt's luck unchanged.
 - **R-97** A general who sits a battle out SHALL recover 20 men.
 - **R-98** WHEN an enemy side yields with its general still on the field, the general SHALL be seen to ride away.
 - **R-99** Every state shown on a company SHALL be explained where it is shown.

@@ -59,7 +59,7 @@ textarea { display: block; width: 100%; margin-top: 6px; font: inherit; color: v
 
 @media (orientation: portrait) {
   .battle { grid-template: "head" auto "order" auto "field" minmax(0, 1fr) "side" 350px / minmax(0, 1fr); }
-  .muster { grid-template: "head" auto "field" minmax(0, 1fr) "reserve" auto "side" 340px / minmax(0, 1fr); }
+  .muster { grid-template: "head" auto "field" minmax(0, 1fr) "reserve" auto "side" minmax(340px, auto) / minmax(0, 1fr); }
   .lines .name { letter-spacing: -.045em; padding-right: 29px; }
   .battle .orders { grid-template-columns: repeat(3, 1fr); }
   .muster aside { display: block; columns: 2; column-gap: 16px; } .muster aside > * { break-inside: avoid; margin-bottom: 10px; } .muster aside .speech .portrait { width: 56px; }

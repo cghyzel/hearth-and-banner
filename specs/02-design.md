@@ -21,6 +21,7 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 - A charge does 1.5× and 8 extra morale damage; into spears it does 0.8× and is struck back.
 - Morale falls by 0.6 per troop lost, 7 when a comrade goes, 14 when a general does. The other side gains 4 or 8.
 - Round 1: every blow −20% while the lines close.
+- Holding (guard, lock shields, set spears): 45% less damage, and +50% on that company's next blow.
 - Turn order: speed plus a seeded 0–4, rolled each round.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 

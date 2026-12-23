@@ -6,7 +6,7 @@ export type Row = 0 | 1; // 0 front, 1 back
 export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
   id: string; type: TypeId; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
-  guard: boolean; wall: string | null; brace: boolean; fury: boolean; rest: { skill: number; command: number; rally: number };
+  guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number };
   gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number;
 };
 export type Field = { ford: boolean; rain: boolean };
@@ -31,6 +31,8 @@ export const MAX_ROUNDS = 15;
 export const WAVER = 40;
 /** R-94: the lines are still closing in round 1. */
 export const CLOSING = 0.8;
+/** R-100: what holding a turn adds to the next blow. */
+export const READY = 0.5;
 export const WADING_ROUNDS = 2;
 
 export const typeOf = (u: Unit) => UNITS[u.type];
@@ -59,7 +61,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
       throw new Error("Each unit needs its own slot: 4 front, 4 back");
     return list.map((p, i): Unit => ({
       id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: UNITS[p.type].morale,
-      guard: false, wall: null, brace: false, fury: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
+      guard: false, wall: null, brace: false, fury: false, ready: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
       arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0, goneAt: 0,
     }));
   };
@@ -158,7 +160,7 @@ const isLegal = (b: Battle, a: Action) => {
 
 // ---- Strikes ----
 
-type Strike = { from: Unit; to: Unit; power: number; charge?: boolean; aimed?: boolean };
+export type Strike = { from: Unit; to: Unit; power: number; charge?: boolean; aimed?: boolean; counter?: boolean };
 
 function strikes(b: Battle, a: Action): Strike[] {
   const u = current(b);
@@ -182,7 +184,7 @@ function strikes(b: Battle, a: Action): Strike[] {
   }
 }
 
-function damage(b: Battle, s: Strike): number {
+export function damage(b: Battle, s: Strike): number {
   const A = typeOf(s.from), D = typeOf(s.to);
   const armour = (D.armour + STEP.armour * s.to.armour) * (A.id === "crossbows" ? 0.5 : 1);
   let n = A.attack * (1 + STEP.arms * s.from.arms) * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
@@ -202,6 +204,7 @@ function damage(b: Battle, s: Strike): number {
   if (A.id === "axemen" && leads(b, s.from.side, "duncan")) n *= 1.15;
   if (s.from.morale < WAVER) n *= 0.8;
   if (s.from.fury) n *= 1.2;
+  if (s.from.ready && !s.counter) n *= 1 + READY;
   if (wading(b, s.from)) n *= 0.8;
   if (sheltered(b, s.to)) n *= 0.8;
   if (!s.aimed) {
@@ -296,7 +299,8 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     b.outcome = "retreat";
     return { battle: b, events: ev };
   }
-  const list = strikes(b, a);
+  const list = strikes(b, a), wasReady = u.ready;
+  if (a.kind === "guard" || (a.kind === "skill" && (t.skill === "wall" || t.skill === "brace"))) u.ready = true; // R-100
   if (a.kind === "guard") { u.guard = true; say("Guard"); lift(u, 5, ev); }
   if (a.kind === "swap") {
     if (a.col !== undefined) u.col = a.col;
@@ -347,8 +351,9 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   for (const s of list) {
     const back = striker(b, s);
     hit(b, s, ev);
-    if (back) hit(b, { from: back, to: s.from, power: 0.8 }, ev, true);
+    if (back) hit(b, { from: back, to: s.from, power: 0.8, counter: true }, ev, true);
   }
+  if (wasReady && list.some((s) => s.from === u)) u.ready = false;
   if (isFree(before, a)) { settleOutcome(b); return { battle: b, events: ev }; }
   if (wasFired) u.fury = false; // R-16: the cry lasts through the next action
   advance(b);

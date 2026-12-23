@@ -14,6 +14,7 @@ let j: Journey = existsSync(file) && cmd !== "restart" ? JSON.parse(readFileSync
 
 const foeName = (p: { type: TypeId; troops?: number; arms?: number; armour?: number }) => `${p.type}${[p.troops && `${p.troops} strong`, p.arms && `arms +${p.arms}`, p.armour && `armour +${p.armour}`].filter(Boolean).map((x, i) => `${i ? ", " : " ("}${x}`).join("")}${p.troops || p.arms || p.armour ? ")" : ""}`;
 const name = (b: Battle, id: string) => `${label(unit(b, id))}[${id}]`;
+const menu = (j: Journey) => actions(j).filter((a) => a.kind !== "retreat" && a.kind !== "rally");
 function describe(b: Battle, a: Action): string {
   const t = typeOf(current(b));
   const f = forecast(b, a).map((x) => `${name(b, x.target)} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? " (it strikes back)" : ""}`).join(", ");
@@ -22,7 +23,7 @@ function describe(b: Battle, a: Action): string {
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
     case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards; free, you still act" : "whole side; free, you still act")}`;
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
-    case "guard": return "Guard (45% less damage until this company's next turn)";
+    case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
     case "swap": {
       if (a.col !== undefined) return `Step forward into empty front column ${a.col + 1} (arrives guarding)`;
       const u = current(b), o = alive(b, u.side).find((x) => x.col === u.col && x.row !== u.row);
@@ -35,12 +36,12 @@ function board(b: Battle) {
   const cell = (side: "player" | "enemy", row: number, col: number) => {
     const u = alive(b, side).find((x) => x.row === row && x.col === col);
     if (!u) return "·".padEnd(34);
-    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
+    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
     return `${typeOf(u).name}[${u.id}]${u.arms ? ` a+${u.arms}` : ""}${u.armour ? ` m+${u.armour}` : ""} ${u.troops}t ${u.morale}m ${flags}`.padEnd(34);
   };
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
   console.log(`\nRound ${b.round}/15${b.field.rain ? " · rain" : ""}${b.field.ford ? " · ford" : ""}   (t = troops, a+ = better arms, m+ = better armour, m = morale; under 40 wavers, 0 flees; shielded = general with 2 companies directly beside, behind or in front, 20% less damage; spears cover = set spears strike back for it; wall/guard = 45% less; fury = next attack +20%)`);
-  const seen = [b.units.some((u) => !u.gone && u.row === 1 && exposed(b, u)) && "Exposed", b.units.some((u) => !u.gone && u.morale < 40) && "Wavering", b.units.some((u) => !u.gone && wading(b, u)) && "Wading"].filter(Boolean) as string[];
+  const seen = [b.units.some((u) => !u.gone && u.row === 1 && exposed(b, u)) && "Exposed", b.units.some((u) => !u.gone && u.morale < 40) && "Wavering", b.units.some((u) => !u.gone && u.ready) && "Ready", b.units.some((u) => !u.gone && wading(b, u)) && "Wading"].filter(Boolean) as string[];
   for (const s of seen) console.log(`${s.toUpperCase()}: ${STATES[s]}`);
   for (const [s, r, n] of rows) console.log(`${n} | ${[0, 1, 2, 3].map((c) => cell(s, r, c)).join("| ")}`);
   if (b.round === 1) console.log("Round 1: the lines are still closing, so every blow does 20% less.");
@@ -64,7 +65,7 @@ function show() {
     }
     console.log(`Each step of arms: ${KIT_TEXT.arms}. Each step of armour: ${KIT_TEXT.armour}. Kit stays with a company, and is lost if the company is destroyed.`);
     console.log("For hire (they arrive 80 strong):");
-    for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}${crowded(j, id) ? " NOTE: your front row is full, so they would only wait in reserve." : ""}`);
+    for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}${crowded(j, id) ? " NOTE: your front row is full, so one of your companies would wait in reserve." : ""}`);
     const r = (n: number) => [0, 1, 2, 3].map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
     if (weak(j).length) console.log(`Warning: ${weak(j).map((c) => `${c.type}#${c.id} goes in with only ${c.men} men`).join(", ")}.`);
     if (bare(j.line).length) console.log(`Warning: ${bare(j.line).join(", ")} will stand EXPOSED, behind an empty front slot.`);
@@ -77,7 +78,7 @@ function show() {
   } else if (j.stage === "battle") {
     board(j.battle!);
     console.log(`\n${name(j.battle!, current(j.battle!).id)} to act:`);
-    actions(j).forEach((a, i) => { if (a.kind !== "retreat" && a.kind !== "rally") console.log(`  ${i + 1}. ${describe(j.battle!, a)}`); });
+    menu(j).forEach((a, i) => console.log(`  ${i + 1}. ${describe(j.battle!, a)}`));
     const cheer = actions(j).flatMap((a) => (a.kind === "rally" ? [a.target] : []));
     if (cheer.length) console.log(`  rally <id>: +20 morale to one of ${cheer.join(", ")} (free; you still act)`);
     const u = current(j.battle!), t = typeOf(u);
@@ -120,7 +121,7 @@ try {
   else if (cmd === "suggest") { if (j.stage !== "muster") throw new Error("Only before a battle"); j = { ...j, line: arrange(j.army, j.wary) }; }
   else if (cmd === "fight") { if (j.stage !== "muster") throw new Error("Not at muster"); j = begin(j); runEnemies(); }
   else if (cmd === "do") {
-    const a = j.stage === "battle" ? actions(j)[Number(rest[0]) - 1] : undefined;
+    const a = j.stage === "battle" ? menu(j)[Number(rest[0]) - 1] : undefined;
     if (!a || a.kind === "retreat") throw new Error("No such action");
     j = act(j, a).journey; runEnemies();
   } else if (cmd === "retreat") { if (j.stage !== "battle") throw new Error("Not in battle"); j = act(j, { kind: "retreat" }).journey;

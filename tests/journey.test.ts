@@ -119,7 +119,7 @@ describe("endings", () => {
     expect(whyLost(j)).toMatch(/right company for it/); // spears were already there
     const knights = LINES.spears.map((p, i) => (i ? p : { ...p, type: "knights" as const }));
     b.units[0].type = "knights";
-    expect(whyLost({ ...j, silver: 20, line: knights })).toMatch(/start a hired company of Spearmen/); // 20 and the farms' 60 will buy them
+    expect(whyLost({ ...j, silver: 20, line: knights })).toMatch(/hire Spearmen and start them in that slot/); // 20 and the farms' 60 will buy them
     expect(whyLost({ ...j, line: knights })).not.toMatch(/hired/); // too dear, so not suggested
     b.units.filter((u) => u.side === "enemy").slice(0, 4).forEach((u) => { u.troops = 30; });
     expect(whyLost(j)).toMatch(/Finishing one/);
@@ -234,13 +234,33 @@ describe("army and silver", () => {
     const retry = next({ ...b, stage: "result" }), row = (l: typeof j.line) => l.find((p) => p.type === "axemen")!.row;
     expect([row(arrange(j.army)), row(arrange(retry.army, retry.wary))]).toEqual([0, 1]);
   });
+  it("R-96: the stand-in named takes the slot that broke", () => {
+    let j = { ...choose(next(won(newJourney(1))), "horses"), silver: 500 };
+    j = hire(j, "axemen"); j = { ...j, line: arrange(j.army) };
+    const b = begin({ ...j, silver: 100 }), n = j.line.findIndex((p) => p.type === "knights"), col = j.line[n].col;
+    expect(j.line[n].row).toBe(0);
+    b.battle!.outcome = "loss"; Object.assign(b.battle!.units[n], { gone: "fallen", goneRound: 1, goneAt: 3 });
+    const said = whyLost(b), retry = next({ ...b, stage: "result" });
+    expect(retry.wary?.stand).toBeTruthy();
+    expect(said).toContain(UNITS[retry.wary!.stand!].name);
+    const army = hire({ ...retry, silver: 200 }, retry.wary!.stand!).army;
+    expect(arrange(army, retry.wary).find((p) => p.row === 0 && p.col === col)!.type).toBe(retry.wary!.stand);
+  });
+  it("R-101: an honest retreat brings help, an early one keeps the same luck", () => {
+    const b = begin(newJourney(1)); b.battle!.outcome = "retreat"; b.battle!.round = 4;
+    const early = next({ ...b, stage: "result" });
+    expect([early.silver, early.tries]).toEqual([b.silver, 0]);
+    b.battle!.units.find((u) => u.side === "enemy")!.gone = "fallen";
+    const fought = next({ ...b, stage: "result" });
+    expect([fought.silver, fought.tries]).toEqual([b.silver + 60, 1]);
+  });
   it("R-97: a general who rests recovers", () => {
     const j = choose(next(won(newJourney(1))), "hild");
     const tired = { ...j, army: j.army.map((c) => (c.type === "wymond" ? { ...c, men: 40 } : c)) };
     expect(homecoming(won(tired)).find((c) => c.type === "wymond")!.men).toBe(60);
   });
   it("R-99: every state is explained, and orders say when they return", () => {
-    expect(Object.keys(STATES)).toHaveLength(9);
+    expect(Object.keys(STATES)).toHaveLength(10);
     for (const x of [...Object.values(SKILLS), ...Object.values(COMMANDS)]) if (x.rest > 1) expect(again(x.rest)).toMatch(/Ready again/);
   });
   it("R-86: a fight thrown away in two rounds earns nothing", () => {
@@ -312,7 +332,7 @@ describe("journey", () => {
     let j = begin(newJourney(5));
     while (!isPlayersTurn(j)) j = act(j, enemyAction(j)).journey;
     j = next(act(j, { kind: "retreat" }).journey);
-    expect([j.stage, j.index, j.tries]).toEqual(["muster", 0, 1]);
+    expect([j.stage, j.index]).toEqual(["muster", 0]);
     for (let i = 0; i < 3; i++) { j = next(won(j)); if (j.stage === "story") j = choose(j, scene(j)!.choices[0].flag); }
     expect(j.stage).toBe("done");
   });

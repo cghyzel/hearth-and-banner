@@ -233,6 +233,16 @@ describe("morale and ending", () => {
     expect([after.outcome, unit(after, "e1").gone]).toEqual(["win", "fled"]);
     expect(after.log.join()).toMatch(/Voss rides away/);
   });
+  it("R-100: holding makes the next blow half as hard again, once", () => {
+    const b = turn({ ...createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0)], open, 1), round: 2 }, "p1");
+    const held = perform(b, { kind: "guard" }).battle;
+    expect(unit(held, "p1").ready).toBe(true);
+    const again = turn(held, "p1"), tired = structuredClone(again);
+    unit(tired, "p1").ready = false;
+    const plain = hit(tired, attack("e1"));
+    expect(hit(again, attack("e1")) / plain).toBeCloseTo(1.5, 1);
+    expect(unit(perform(again, attack("e1")).battle, "p1").ready).toBe(false);
+  });
   it("R-94: round 1 blows are a fifth weaker", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("knights", 0, 0)], open, 1), "p1");
     const later = { ...b, round: 2 };
