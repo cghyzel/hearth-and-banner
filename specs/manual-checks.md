@@ -10,3 +10,4 @@
 - [ ] R-135 Order a company, tap another in battle, and tap one in camp: description, effects and actions are easy to tell apart.
 - [ ] R-138 Use Stand in front: Aldith shows "Defending" and her neighbour "Defended". An attack shows its name on the attacker.
 - [ ] R-139 Let the enemy act: it is plain who hit whom, and there is time to read it.
+- [ ] R-140 The attack order is easy to spot, and its numbers match the ones on the field.

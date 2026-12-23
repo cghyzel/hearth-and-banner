@@ -16,9 +16,11 @@ h1 { font-size: 24px; line-height: 1.15; } h2 { font-size: 23px; line-height: 1.
 .muster { grid-template: "head head" auto "field side" minmax(0, 1fr) "reserve side" auto / minmax(0, 1fr) 340px; }
 header { grid-area: head; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 header div { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; } nav { display: flex; gap: 8px; }
-.order { grid-area: order; list-style: none; padding: 0; display: flex; gap: 5px; overflow: hidden; }
-.order li { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; padding: 3px 9px; border-radius: 4px; background: var(--woad); }
-.order .more { background: none; } .order li.enemy { background: var(--madder); } .order li:first-child { flex-shrink: 0; box-shadow: inset 0 0 0 2px var(--weld); font-weight: 700; }
+.order { grid-area: order; display: flex; align-items: center; gap: 10px; min-width: 0; } .order > b { font-size: 17px; color: var(--weld); white-space: nowrap; }
+.order ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; min-width: 0; flex: 1; height: 60px; } .order li { height: 28px; line-height: 22px; white-space: nowrap; font-size: 15px; padding: 3px 8px 3px 4px; border-radius: 4px; background: var(--woad); }
+.order i, .turn { display: inline-block; min-width: 21px; height: 21px; line-height: 21px; border-radius: 11px; background: var(--linen); color: var(--ink); text-align: center; font: 700 15px/21px inherit; font-style: normal; font-weight: 700; font-size: 15px; } .order i { margin-right: 5px; }
+.order li.enemy { background: var(--madder); } .order li:first-child { box-shadow: inset 0 0 0 2px var(--weld); font-weight: 700; } .order li:first-child i, .now .turn { background: var(--weld); }
+.turn { position: absolute; right: 5px; top: 5px; border: 1.5px solid var(--ink); min-width: 24px; height: 24px; } .slot:has(.turn) .pips { right: 36px; } .slot:has(.cast) .turn { display: none; }
 
 .field, .lines { grid-area: field; display: grid; grid-template-rows: 1fr 1fr 22px 1fr 1fr; gap: 6px; padding: 14px; min-height: 0; color: var(--ink);
   background: repeating-linear-gradient(0deg, #0000 0 3px, #2b2a330d 3px 4px), repeating-linear-gradient(90deg, #0000 0 3px, #2b2a330a 3px 4px), var(--linen);

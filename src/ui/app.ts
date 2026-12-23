@@ -61,7 +61,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
       ${company(u.type, u.side, u.troops, u.max, !!t.general)}
       <span class="name">${t.name}</span>
       <span class="bars"><i class="troops" style="--v:${pct(100 * u.troops / u.max)}"></i><i class="morale" style="--v:${pct(u.morale)}"></i></span>
-      <span class="count">${u.troops}</span>${pips(u)}
+      <span class="count">${u.troops}</span>${pips(u)}${!B.outcome && B.order.includes(u.id) ? `<span class="turn" aria-hidden="true">${B.order.indexOf(u.id) + 1}</span>` : ""}
       ${tags.slice(0, 2).map((k, i) => `<span class="tag ${EFFECTS[k][0] ? "helps" : "hurts"}${/^Defend/.test(k) ? " ward" : ""}" style="--n:${i}">${k}</span>`).join("")}
       ${(() => { const own = typeOf(current(B)), x = can && side === "enemy" && !f ? forecast(B, { kind: mode, target: u.id }).find((y) => y.target === u.id) : undefined;
         return x ? `<span class="edge${own.beats.includes(t.kind) ? " gold" : ""}">${breaks(u, x.min) ? "Beats them" : `−${x.min}–${x.max}`}</span>` : ""; })()}${f ? `<span class="cast">${breaks(u, f.min) ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
@@ -155,7 +155,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     return `<main class="battle${B.field.rain ? " rain" : ""}${B.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}${fast ? " fast" : ""}">
       <header><div><h1>${s.name}</h1><span>Round ${B.round} of 15${B.round === 1 ? " · lines closing: blows 20% weaker" : ""}${B.field.rain ? " · Rain" : ""}</span></div>
         <nav><button data-do="fast" aria-pressed="${fast}">${fast ? "Fast" : "Steady"}</button><button data-do="auto">Auto</button><button data-do="retreat">Retreat</button></nav></header>
-      <ol class="order" aria-label="Turn order">${B.order.slice(0, 7).map((id) => { const u = unit(B, id); return `<li class="${u.side}">${typeOf(u).name}</li>`; }).join("")}${B.order.length > 7 ? `<li class="more">+${B.order.length - 7}</li>` : ""}</ol>
+      <div class="order"><b>Attack order</b><ol aria-label="Attack order, next first">${B.order.map((id, n) => { const u = unit(B, id); return `<li class="${u.side}"><i>${n + 1}</i>${typeOf(u).name}</li>`; }).join("")}</ol></div>
       <section class="field" aria-label="Battlefield">${row("enemy", 1)}${row("enemy", 0)}<div class="between"></div>${row("player", 0)}${row("player", 1)}${blows()}</section>
       <aside aria-live="polite"${looking && !confirmLeave ? ` class="look"` : ""}>${panel()}</aside></main>`;
   }

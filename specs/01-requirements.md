@@ -38,6 +38,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-139** WHEN a company is hit, THE GAME SHALL mark the attacker, move it up to its target, stagger each company it hit and say who lost how many,
   and SHALL hold that for at least two seconds at the steady pace. (The owner: "it's hard to tell which enemy units are
   causing damage to my units".)
+- **R-140** THE GAME SHALL show a titled, numbered attack order, and the same number on each company still to act this round.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn. Guarding, locked shields and set spears SHALL NOT add together.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
