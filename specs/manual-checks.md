@@ -7,3 +7,4 @@
 - [ ] R-63 With reduced motion on, nothing shakes or slides.
 - [ ] R-64 Art looks like nobody else's game.
 - [ ] R-106 In camp, tap "Start over": it asks first. In battle, double-tap Guard: only one company guards.
+- [ ] R-135 Order a company, tap another in battle, and tap one in camp: description, effects and actions are easy to tell apart.

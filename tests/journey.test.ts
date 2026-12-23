@@ -4,7 +4,7 @@ import { alive, createBattle, forecast, perform, speed, unit } from "../src/core
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
 import { BATTLES } from "../src/data/battles";
-import { COMMANDS, KIT_COST, SKILLS, STATES, UNITS, again } from "../src/data/units";
+import { COMMANDS, KIT_COST, SKILLS, STATES, EFFECTS, UNITS, again } from "../src/data/units";
 import { KEY, load, save } from "../src/storage";
 import { HABITS, campaign, play, LINES, PLAYERS } from "../scripts/simulate";
 
@@ -290,6 +290,7 @@ describe("army and silver", () => {
   });
   it("R-99: every state is explained, and orders say when they return", () => {
     expect(Object.keys(STATES)).toHaveLength(13);
+    expect(Object.keys(EFFECTS).sort()).toEqual(Object.keys(STATES).sort()); // R-135: each has a short form too
     for (const x of [...Object.values(SKILLS), ...Object.values(COMMANDS)]) if (x.rest > 1) expect(again(x.rest)).toMatch(/Ready again/);
   });
   it("R-86: a fight thrown away in two rounds earns nothing", () => {

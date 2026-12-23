@@ -157,6 +157,11 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-63** WHERE reduced motion is on, nothing SHALL shake or slide.
 - **R-64** All art SHALL be original and drawn in code.
 
+- **R-135** Every unit screen SHALL show a company's description, the effects working for or against it and its actions as three
+  separate, titled parts, in that order. Effects SHALL be marked as helping or hurting, and only actions that can be taken
+  now SHALL look like buttons. An enemy out of reach SHALL say why. (The owner: "there should be clear differation between
+  description, actions, and effects in the unit screen".)
+
 ## Balance
 - **R-71** No single kind of later company SHALL be the best answer to every later battle.
 - **R-70** Sensible play SHALL win each battle more often than careless play, and no simple habit SHALL win them all.

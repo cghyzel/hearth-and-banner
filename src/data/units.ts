@@ -50,7 +50,7 @@ const list: UnitType[] = [
   { id: "crossbows", name: "Crossbowmen", kind: "shooters", job: "Pierce armour", beats: ["shields"], reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 70, skill: "aimed",
     note: "Slow. Their bolts ignore half of any armour." },
   { id: "knights", name: "Knights", kind: "riders", job: "Ride down bowmen", beats: ["shooters"], reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 90, mounted: true, skill: "charge",
-    note: "Fast and heavy. They can ride at anyone who has nobody in front of them, anywhere in the enemy line." },
+    note: "Fast and heavy. They ride round to anyone left uncovered." },
   { id: "chaplain", name: "Chaplain", kind: "clergy", job: "Heal and hearten", beats: [], reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
   { id: "billmen", name: "Billmen", kind: "blades", job: "Unhorse riders, open walls", beats: ["riders"], reach: "melee", attack: 25, armour: 12, speed: 8, morale: 76, price: 80, skill: "hook",
@@ -66,7 +66,7 @@ const list: UnitType[] = [
     general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
       bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },
   { id: "wymond", name: "Wymond Carrow", kind: "riders", job: "Rides down bowmen", beats: ["shooters"], reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, price: 70, mounted: true, skill: "charge",
-    note: "Light riders, quick but not sturdy. They can ride at anyone who has nobody in front of them, anywhere in the enemy line.",
+    note: "Light riders, quick but not sturdy. They ride round to anyone left uncovered.",
     general: { epithet: "Rider of the debatable land", command: "ride", invented: true, trait: "Your side acts sooner: +1 speed.",
       bio: "Knows every ford between two kingdoms, mostly from leaving in a hurry. Owes money in both." } },
   { id: "hild", name: "Hild Ravensworth", kind: "shooters", job: "Shoots down axemen", beats: ["blades"], reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, price: 70, skill: "picked",
@@ -82,7 +82,7 @@ const list: UnitType[] = [
     general: { epithet: "Bell-founder of Yarm", command: "relight", invented: true, trait: "Your guns and cannon hit 10% harder.",
       bio: "Cast bells until somebody asked what else would hold a loud noise. Deaf in the left ear, and sits accordingly." } },
   { id: "voss", name: "Sir Reynard Voss", kind: "riders", job: "Rides down bowmen", beats: ["shooters"], reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, price: 70, mounted: true, skill: "charge",
-    note: "Turncoat knight with a household of riders. They can ride at anyone who has nobody in front of them.",
+    note: "Turncoat knight with a household of riders.",
     general: { epithet: "Lately of the other side", command: "whisper", invented: true, trait: "His side loses 25% less morale.",
       bio: "Has sworn three oaths this year and speaks warmly of all of them." } },
 ];
@@ -115,6 +115,13 @@ export const STATES: Record<string, string> = {
   "Dragged out": "It can't guard, lock shields or set spears on its next turn.",
   Reloading: "It has fired, and spends its next turn loading. Handgunners can still fire by ranks.",
   "Nearly loaded": "It can fire on its next turn.",
-  Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "A general with two companies beside, behind or in front takes 20% less damage.",
+  Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "With two companies close by, a general takes 20% less damage.",
   "Spears near": "They don't protect it, but set spears nearby strike back at anyone who attacks it hand to hand.",
+};
+/** R-135: each state in a few words, and whether it helps or hurts. */
+export const EFFECTS: Record<string, [good: boolean, short: string]> = {
+  Guarding: [true, "45% less damage"], "Shields locked": [true, "45% less damage"], "Spears set": [true, "strikes back"],
+  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "20% less damage"], "Spears near": [true, "they strike back"],
+  Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't take cover"],
+  Reloading: [false, "can't shoot yet"], "Nearly loaded": [false, "fires next turn"], Wading: [false, "hits 20% less"],
 };
