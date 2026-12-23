@@ -13,7 +13,7 @@ export type Journey = {
 /** R-54: whoever you have just won takes a place in the suggested line. */
 function fresh(index: number, flags: Flag[] = []): Placement[] {
   const line = structuredClone(BATTLES[index].suggested);
-  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers", "crossbows"]], horses: ["knights", ["menatarms"]],
+  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers", "crossbows"]], horses: ["knights", ["spearmen"]],
     duncan: ["duncan", ["menatarms", "wymond"]], ransom: ["crossbows", ["archers", "chaplain"]], voss: null };
   for (const f of flags) {
     const s = swaps[f], spot = s && s[1].map((t) => line.find((p) => p.type === t)).find(Boolean);
@@ -87,11 +87,11 @@ export function outcomeText(j: Journey): string {
 export function aftermath(j: Journey): string[] {
   const b = j.battle!;
   const hurt = b.units.filter((u) => u.gone === "wounded").map((u) => typeOf(u).name);
-  return [...(yielded(b) ? [b.outcome === "win" ? "Only their chaplain was left standing, and he yielded." : "Only your chaplain was left standing, and he yielded."] : []),
+  return [...(yielded(b) ? [b.outcome === "win" ? "What was left of them yielded." : "There were too few of yours left to go on, and they yielded."] : []),
     ...(hurt.length ? [`${hurt.join(" and ")} ${hurt.length > 1 ? "were" : "was"} wounded, but will be fit for the next fight.`] : [])];
 }
 /** Swordsmen and riders behind the line can't strike until they step forward. */
-export const idle = (line: Placement[]) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain").map((p) => UNITS[p.type].name);
+export const idle = (line: Placement[]) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain" && UNITS[p.type].general?.command !== "ride").map((p) => UNITS[p.type].name);
 
 /** R-32: what went wrong, drawn from the battle itself. */
 export function whyLost(j: Journey): string {
@@ -100,11 +100,18 @@ export function whyLost(j: Journey): string {
   if (b.nightfall) return "Night fell with more of them standing than of yours. Guarding holds a line, but it doesn't win one.";
   const lost = b.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound);
   const first = lost[0], name = typeOf(first).name;
-  const start = `${name} went first, in round ${first.goneRound}.`;
-  if (typeOf(first).general) return `${start} Losing a general shakes everyone. Keep two companies close and they shield each other.`;
-  if (lost.filter((u) => u.gone === "fled").length >= 3) return `${start} Then the line lost its nerve: ${lost.filter((u) => u.gone === "fled").length} companies ran with men still standing. Rally the ones whose lower bar runs short.`;
-  if (first.row === 0 && typeOf(first).armour < 9) return `${start} They're lightly armoured, and the front row takes the worst of it.`;
-  return `${start} That left a gap for whoever stood behind. Guard a tired company, or step a fresh one forward.`;
+  const reasons: string[] = [];
+  const hurt = alive(b, "enemy").filter((u) => u.troops < u.max * 0.75).length;
+  const healed = b.log.reduce((n, l) => n + (/^Enemy .* gets (\d+) back/.exec(l) ? Number(/gets (\d+) back/.exec(l)![1]) : 0), 0);
+  const fled = lost.filter((u) => u.gone === "fled").length;
+  if (first.goneRound === 1) reasons.push(first.row === 0 && typeOf(first).general
+    ? `${name} was beaten in round 1. A general with a company beside and another behind is harder to bring down.`
+    : `${name} went down in round 1, before a second turn. They pile onto whoever stands out: start shields or spears in that slot, and bring them up later.`);
+  if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
+  if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow can reach him.`);
+  if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);
+  if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}, and the gap was never closed. A reserve can step into any empty front slot.`);
+  return reasons.slice(0, 2).join(" ");
 }
 
 export const captured = (j: Journey, type: TypeId) =>

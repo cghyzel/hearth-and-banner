@@ -1,6 +1,6 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { type Action, type Battle, alive, current, exposed, sheltered, forecast, label, typeOf, unit, wading } from "../src/core/battle";
+import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, label, typeOf, unit, wading } from "../src/core/battle";
 import { act, actions, autoBattle, begin, aftermath, choose, idle, enemyAction, isPlayersTurn, lineProblem, newJourney, next, outcomeText, pool, scenario, scene, whyLost, type Journey } from "../src/core/journey";
 import { COMMANDS, SKILLS, UNITS, type TypeId } from "../src/data/units";
 import { DUNCAN_FLED, closing } from "../src/data/story";
@@ -34,11 +34,11 @@ function board(b: Battle) {
   const cell = (side: "player" | "enemy", row: number, col: number) => {
     const u = alive(b, side).find((x) => x.row === row && x.col === col);
     if (!u) return "·".padEnd(34);
-    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -35%"].filter(Boolean).join(",");
+    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
     return `${typeOf(u).name}[${u.id}] ${u.troops}t ${u.morale}m ${flags}`.padEnd(34);
   };
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
-  console.log(`\nRound ${b.round}/15${b.field.rain ? " · rain" : ""}${b.field.ford ? " · ford" : ""}   (t = troops of 100, m = morale; under 40 wavers, 0 flees; shielded = general with 2 companies close by, 35% less damage; wall/guard = 45% less; fury = next attack +20%)`);
+  console.log(`\nRound ${b.round}/15${b.field.rain ? " · rain" : ""}${b.field.ford ? " · ford" : ""}   (t = troops of 100, m = morale; under 40 wavers, 0 flees; shielded = general with 2 companies directly beside, behind or in front, 20% less damage; spears cover = set spears strike back for it; wall/guard = 45% less; fury = next attack +20%)`);
   for (const [s, r, n] of rows) console.log(`${n} | ${[0, 1, 2, 3].map((c) => cell(s, r, c)).join("| ")}`);
   console.log(`Turn order: ${b.order.map((id) => name(b, id)).join(" > ")}`);
 }

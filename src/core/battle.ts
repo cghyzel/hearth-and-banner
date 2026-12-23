@@ -50,7 +50,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
     if (slots.size !== list.length || list.some((p) => ![0, 1].includes(p.row) || ![0, 1, 2, 3].includes(p.col)))
       throw new Error("Each unit needs its own slot: 4 front, 4 back");
     return list.map((p, i): Unit => ({
-      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: Math.max(100, p.troops ?? 0), morale: UNITS[p.type].morale,
+      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: UNITS[p.type].morale,
       guard: false, wall: null, brace: false, fury: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
     }));
   };
@@ -176,7 +176,7 @@ function strikes(b: Battle, a: Action): Strike[] {
 function damage(b: Battle, s: Strike): number {
   const A = typeOf(s.from), D = typeOf(s.to);
   const armour = D.armour * (A.id === "crossbows" ? 0.5 : 1);
-  let n = A.attack * 2.1 * (0.45 + 0.55 * s.from.troops / s.from.max) * 100 / (100 + armour * 4);
+  let n = A.attack * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
   let power = s.power;
   if (s.charge && D.id === "spearmen") power = 0.8;
   if (s.charge && b.field.ford) power *= 0.7;
@@ -193,7 +193,7 @@ function damage(b: Battle, s: Strike): number {
   if (s.from.morale < WAVER) n *= 0.8;
   if (s.from.fury) n *= 1.2;
   if (wading(b, s.from)) n *= 0.8;
-  if (sheltered(b, s.to)) n *= 0.65;
+  if (sheltered(b, s.to)) n *= 0.8;
   if (!s.aimed) {
     if (s.to.guard || s.to.brace) n *= 0.55;
     if (s.to.wall) n *= 0.55;
@@ -206,9 +206,11 @@ const LOW = 0.9, HIGH = 1.1;
 function striker(b: Battle, s: Strike): Unit | undefined {
   if (typeOf(s.from).reach !== "melee") return undefined;
   if (s.to.brace || (s.charge && s.to.type === "spearmen")) return s.to;
-  return alive(b, s.to.side).find((x) => x.brace && ((x.row === s.to.row && Math.abs(x.col - s.to.col) === 1)
-    || (x.row === 1 && s.to.row === 0 && x.col === s.to.col)));
+  return spearCover(b, s.to);
 }
+/** Set spears that would strike back on this unit's behalf. */
+export const spearCover = (b: Battle, u: Unit): Unit | undefined => alive(b, u.side).find((x) => x.brace && x !== u
+  && ((x.row === u.row && Math.abs(x.col - u.col) === 1) || (x.row === 1 && u.row === 0 && x.col === u.col)));
 
 /** R-13: what an action would do to each unit it strikes. */
 export function forecast(b: Battle, a: Action): Forecast[] {
@@ -304,7 +306,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
       for (const y of alive(b, u.side)) {
         const near = y.row === x.row && Math.abs(y.col - x.col) === 1;
         if (y !== x && !near) continue;
-        const n = Math.min(near ? 10 : 20, y.max - y.troops);
+        const n = Math.min(near ? 12 : 25, y.max - y.troops);
         y.troops += n;
         if (n) { ev.push({ kind: "heal", to: y.id, amount: n }); b.log.push(`${label(y)} gets ${n} back, ${y.troops} standing.`); }
         lift(y, near ? 6 : 12, ev);
@@ -337,9 +339,11 @@ const share = (b: Battle, side: Side) => {
   return alive(b, side).reduce((n, u) => n + u.troops, 0) / all.reduce((n, u) => n + u.max, 0);
 };
 
-/** The beaten side still has somebody on the field, but only chaplains. */
+/** R-33: the beaten side still has somebody on the field, but no hope. */
 export const yielded = (b: Battle) => !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;
-const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain");
+const troops = (b: Battle, side: Side) => alive(b, side).reduce((n, u) => n + u.troops, 0);
+const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain")
+  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length / 4 && troops(b, side) < troops(b, foe(side)) / 5);
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"
@@ -348,7 +352,7 @@ export const isFree = (b: Battle, a: Action) => a.kind === "rally"
 function settleOutcome(b: Battle) {
   if (helpless(b, "enemy")) b.outcome = "win"; // chaplains left alone yield
   else if (helpless(b, "player")) b.outcome = "loss";
-  if (b.outcome && yielded(b)) b.log.push("Only a chaplain is left standing, and he yields.");
+  if (b.outcome && yielded(b)) b.log.push("What is left of the beaten side yields.");
 }
 
 function advance(b: Battle) {

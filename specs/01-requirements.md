@@ -46,6 +46,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 - **R-32** After a defeat, THE GAME SHALL say in one or two lines what went wrong, drawn from that battle.
 
+- **R-33** WHEN a side has a quarter or less of its companies standing, and less than a fifth of the other side's troops,
+  it SHALL yield, so decided battles don't drag.
+- **R-34** Healing SHALL never take a company above the size it started at.
+
 ## Generals
 - **R-40** Generals SHALL each have a portrait, a voice, a signature command and a trait that helps their side.
 - **R-41** Generals SHALL join only through story or conquest, never by hiring.

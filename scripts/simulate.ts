@@ -1,6 +1,7 @@
 // Plays many battles with simple habits, to spot anything that always wins (R-70).
 import { type Action, type Battle, type Placement, createBattle, current, legalActions, perform, typeOf } from "../src/core/battle";
 import { decide } from "../src/core/tactics";
+import { choose, newJourney } from "../src/core/journey";
 import { BATTLES } from "../src/data/battles";
 import type { TypeId } from "../src/data/units";
 
@@ -41,6 +42,14 @@ if (process.argv[1]?.includes("vite-node") || process.argv.some((a) => a.endsWit
     if (/^[1-3]$/.test(wanted!) && +wanted! !== i + 1) return;
     console.log(`\n${s.name}`);
     for (const [n, p] of Object.entries(PLAYERS)) console.log(`  ${n.padEnd(12)} ${row(i, p)}`);
+    // The lines the game itself suggests after each story choice.
+    const after = (index: number, flags: string[]) => {
+      const j = { ...newJourney(1), index, stage: "story" as const, flags: flags.slice(0, -1) as [], battle: createBattle(s.suggested, BATTLES[index].enemy, s.field, 1) };
+      j.battle.outcome = "win"; for (const u of j.battle.units) if (u.type === "duncan") u.gone = "captured";
+      return choose(j, flags.at(-1) as "hild").line;
+    };
+    const sets = i === 1 ? [["hild"], ["horses"]] : i === 2 ? [["hild", "duncan"], ["hild", "ransom"], ["horses", "duncan"], ["horses", "ransom"]] : [];
+    for (const f of sets) console.log(`  ${`after ${f.join("+")}`.padEnd(20)} ${row(i, PLAYERS.sensible, after(i - 1, f))}`);
     if (i) for (const [n, l] of Object.entries(LINES)) console.log(`  line ${n.padEnd(9)} ${row(i, PLAYERS.sensible, l)}`);
   });
 }

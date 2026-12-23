@@ -15,8 +15,8 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 | `scripts/simulate.ts`, `simulate-all.sh` | Win rates by habit and line-up, one process per battle |
 
 ## Rules in numbers
-- Damage = attack × 2.1 × (45% + 55% × share of troops left) × 100 / (100 + 4 × armour), then modifiers, ±10%.
-- Guard or set spears −45%, locked shields −45%, a general with two companies close −35%. Wavering −20%. Spears from the back row −15%, and +40% against riders.
+- Damage = attack × 2.1 × (25% + 75% × troops out of 100) × 100 / (100 + 4 × armour), then modifiers, ±10%.
+- Guard or set spears −45%, locked shields −45%, a general with two companies touching −20%. Wavering −20%. Spears from the back row −15%, and +40% against riders.
   Ranged against the back row −20%. Rain: ranged −30%. Ford: charges −30%, your front row −20% for two rounds.
 - A charge does 1.5× and 8 extra morale damage; into spears it does 0.8× and is struck back.
 - Morale falls by 0.6 per troop lost, 7 when a comrade goes, 14 when a general does. The other side gains 4 or 8.
@@ -24,7 +24,8 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 
 - A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back for the units beside
-  them and the one in front. Tend returns 20 troops, and 10 to those beside.
+  them and the one in front. Tend returns 25 troops, and 12 to those beside.
+- A side with a quarter of its companies and under a fifth of the other side's troops yields.
 
 ## Taking a general
 A beaten enemy general is captured while three quarters of their side still stands, and slips away after that. Two companies

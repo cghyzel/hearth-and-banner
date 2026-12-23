@@ -1,4 +1,4 @@
-import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, openings, sheltered, label, targets, typeOf, unit, wading } from "../core/battle";
+import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, openings, sheltered, spearCover, label, targets, typeOf, unit, wading } from "../core/battle";
 import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scenario, scene, setLine, aftermath, idle, whyLost, type Journey } from "../core/journey";
 import { DUNCAN_FLED, closing, type Choice } from "../data/story";
 import { COMMANDS, SKILLS, UNITS, type TypeId } from "../data/units";
@@ -46,7 +46,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const hits = marks.filter((e) => "to" in e && e.to === u.id);
     const pops = hits.map((e, i) => e.kind === "hit" ? `<b class="pop" style="--i:${i}">−${e.troops}</b>` : e.kind === "heal" ? `<b class="pop good" style="--i:${i}">+${e.amount}</b>` : "").join("");
     const word = marks.find((e) => e.kind === "word" && e.from === u.id);
-    const tags = [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", u.morale < WAVER && "Wavering", row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded"].filter(Boolean);
+    const tags = [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", u.morale < WAVER && "Wavering", row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears cover"].filter(Boolean);
     const cls = [side, "unit", current(B).id === u.id && !B.outcome && "now", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers"].filter(Boolean).join(" ");
     return `<button class="slot ${cls}" data-unit="${u.id}" aria-label="${esc(`${label(u)}, ${u.troops} troops, morale ${u.morale}${tags.length ? `, ${tags.join(", ")}` : ""}`)}">
       ${company(u.type, u.side, u.troops, u.max, !!t.general)}
@@ -71,8 +71,8 @@ export function mount(root: HTMLElement, store: Store | null): void {
       <button class="big" data-do="${confirmLeave}-yes">${confirmLeave === "auto" ? "Finish the battle" : "Retreat"}</button><button data-do="leave-no">Keep fighting</button>`;
     if (looking) {
       const u = unit(B, looking), t = typeOf(u);
-      const notes = [sheltered(B, u) && "<b>Shielded.</b> Two companies close by take the worst of it: 35% less damage.", u.guard && "<b>Guarding.</b> 45% less damage until its next turn.",
-        u.wall && "<b>Shields locked.</b> 45% less damage while the shield company that called it stands.", u.fury && "<b>Fired up.</b> Its next attack hits 20% harder.",
+      const notes = [sheltered(B, u) && "<b>Shielded.</b> With two companies beside, behind or in front of them, a general takes 20% less damage.", u.guard && "<b>Guarding.</b> 45% less damage until its next turn.",
+        u.wall && "<b>Shields locked.</b> 45% less damage while the shield company that called it stands.", spearCover(B, u) && "<b>Spears cover.</b> Set spears strike back at anyone who attacks this company hand to hand.", u.fury && "<b>Fired up.</b> Its next attack hits 20% harder.",
         u.morale < WAVER && "<b>Wavering.</b> Hits 20% less hard. At no morale it runs."].filter(Boolean);
       return `<h2>${esc(label(u))}</h2><p>${t.general ? `${esc(t.general.epithet)}. ` : ""}${esc(t.note)}</p>
         <p>${u.troops} of ${u.max} troops · morale ${u.morale}</p>

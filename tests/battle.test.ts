@@ -134,7 +134,7 @@ describe("fighting", () => {
   it("R-23: two companies close by shield a general", () => {
     const lone = turn(createBattle([p("knights", 0, 0)], [p("duncan", 0, 1), p("axemen", 0, 0)], open, 5), "p1");
     const held = turn(createBattle([p("knights", 0, 0)], [p("duncan", 0, 1), p("axemen", 0, 0), p("archers", 1, 1)], open, 5), "p1");
-    expect(hit(held, attack("e1"))).toBeLessThan(hit(lone, attack("e1")) * 0.75);
+    expect(hit(held, attack("e1"))).toBeLessThan(hit(lone, attack("e1")) * 0.9);
   });
   it("R-19: shields and spears in front start on guard", () => {
     const b = createBattle([p("knights", 0, 0)], [p("menatarms", 0, 0), p("axemen", 0, 1), p("spearmen", 1, 0)], open, 5);
@@ -198,6 +198,22 @@ describe("morale and ending", () => {
     expect(perform(turn(b, "p1"), { kind: "retreat" }).battle.outcome).toBe("retreat");
     while (!b.outcome) b = perform(b, { kind: "guard" }).battle;
     expect([b.round, b.nightfall, b.outcome]).toEqual([MAX_ROUNDS, true, "loss"]);
+  });
+  it("R-33: a hopeless side yields, but a last stand with numbers does not", () => {
+    const line = ["axemen", "axemen", "axemen", "axemen"].map((t, c) => p(t as TypeId, 0, c));
+    const start = (last: number) => {
+      const b = turn(createBattle(line, line, open, 3), "p1");
+      for (const id of ["e2", "e3"]) unit(b, id).gone = "fallen";
+      unit(b, "e4").troops = 1; unit(b, "e1").troops = last;
+      return perform(b, attack("e4")).battle;
+    };
+    expect(start(30).outcome).toBe("win");
+    expect(start(95).outcome).toBeNull();
+  });
+  it("R-34: healing stops at the starting size", () => {
+    const b = turn(createBattle([p("aldith", 0, 0), p("chaplain", 1, 1), { ...p("spearmen", 1, 0), troops: 60 }], [p("axemen", 0, 0)], open, 3), "p2");
+    unit(b, "p3").troops = 50;
+    expect(unit(perform(b, { kind: "skill", target: "p3" }).battle, "p3").troops).toBe(60);
   });
   it("R-31: auto-resolve plays legal turns to an end", () => {
     const b = autoResolve(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0)], open, 9), 0.5);

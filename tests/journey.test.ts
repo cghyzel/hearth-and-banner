@@ -76,8 +76,17 @@ describe("endings", () => {
     for (let s = 0; s < 30; s++) {
       const j = { ...newJourney(s), index: 2, line: LINES.spears };
       const b = play(2, PLAYERS.careless, s, LINES.spears);
-      if (b.outcome === "loss") expect(whyLost({ ...j, battle: b })).toMatch(/round \d+|Night fell/);
+      if (b.outcome === "loss") expect(whyLost({ ...j, battle: b })).toMatch(/round \d+|Night fell|companies|chaplain/);
     }
+  });
+  it("R-32: the advice fits the cause", () => {
+    const b = createBattle(LINES.spears, BATTLES[2].enemy, BATTLES[2].field, 1);
+    b.outcome = "loss";
+    b.units.filter((u) => u.side === "player").forEach((u, i) => { u.gone = "fallen"; u.goneRound = i ? 5 : 1; });
+    const j = { ...newJourney(1), index: 2, battle: b };
+    expect(whyLost(j)).toMatch(/before a second turn/);
+    b.units.filter((u) => u.side === "enemy").slice(0, 4).forEach((u) => { u.troops = 30; });
+    expect(whyLost(j)).toMatch(/Finishing one/);
   });
   it("R-44: the closing scene follows your choices", () => {
     const who = (f: Parameters<typeof closing>[0]) => closing(f).map((l) => l.who);
