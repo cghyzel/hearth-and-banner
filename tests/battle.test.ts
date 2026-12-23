@@ -253,6 +253,17 @@ describe("morale and ending", () => {
       expect(lost).toBeLessThanOrEqual(f.cost[1]);
     }
   });
+  it("R-107: late in the day a beaten side yields sooner", () => {
+    const line = ["axemen", "axemen", "axemen", "axemen"].map((t, c) => p(t as TypeId, 0, c));
+    const end = (round: number) => {
+      const b = turn({ ...createBattle(line, line, open, 3), round }, "p1");
+      for (const id of ["e2", "e3"]) unit(b, id).gone = "fallen";
+      unit(b, "e4").troops = 1; unit(b, "e1").troops = 100;
+      for (const id of ["p2", "p3", "p4"]) unit(b, id).troops = 60;
+      return perform(b, attack("e4")).battle.outcome;
+    };
+    expect([end(6), end(7)]).toEqual([null, "win"]);
+  });
   it("R-94: round 1 blows are a fifth weaker", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("knights", 0, 0)], open, 1), "p1");
     const later = { ...b, round: 2 };

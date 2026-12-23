@@ -208,12 +208,12 @@ describe("army and silver", () => {
     const army = j.army, silver = j.silver;
     for (let i = 0; i < 5; i++) { const b = begin(j); b.battle!.outcome = "loss"; b.battle!.round = 5; j = next({ ...b, stage: "result" }); }
     expect(j.army).toEqual(army);
-    expect(j.silver).toBe(silver + 240);
+    expect(j.silver).toBe(silver + 260);
     const k = begin(newJourney(1)); k.battle!.outcome = "retreat";
     expect(next({ ...k, stage: "result" }).silver).toBe(silver);
     const spentFirst = begin(improve(newJourney(1), 1, "arms")); spentFirst.battle!.outcome = "loss"; spentFirst.battle!.round = 5;
     const again = next({ ...spentFirst, stage: "result" });
-    expect(again.silver).toBe(silver + 50);
+    expect(again.silver).toBe(silver + 55);
     expect(() => takeBack(again)).toThrow(/Nothing/);
     const alone = begin({ ...newJourney(1), line: [{ id: 1, type: "aldith", row: 0, col: 0 }] }); alone.battle!.outcome = "loss";
     expect(next({ ...alone, stage: "result" }).silver).toBe(silver);
@@ -259,13 +259,29 @@ describe("army and silver", () => {
     expect(spoiled(ford, "archers")).toMatch(/bows/);
     expect([spoiled(ford, "axemen"), spoiled(newJourney(1), "archers")]).toEqual([null, null]);
   });
+  it("R-105: a new company takes a sensible slot", () => {
+    const j = { ...newJourney(1), silver: 500 };
+    const last = (k: Journey) => { const id = k.army.at(-1)!.id; return k.line.find((p) => p.id === id); };
+    expect(last(hire(j, "axemen"))?.row).toBe(0);
+    const bows = hire({ ...j, forHire: ["archers"] }, "archers"), at = last(bows)!;
+    expect(at.row).toBe(1);
+    expect(bows.line.some((p) => p.row === 0 && p.col === at.col)).toBe(true);
+    expect(lineProblem(bows)).toBeNull();
+    expect(takeBack(bows).line).toEqual(j.line);
+  });
+  it("R-51: a battle that ended at nightfall is still remembered", () => {
+    const store = memory(), b = won(newJourney(1));
+    b.battle!.order = []; b.battle!.nightfall = true;
+    save(store, b);
+    expect(load(store)).toEqual(b);
+  });
   it("R-101: an honest retreat brings help, an early one keeps the same luck", () => {
     const b = begin(newJourney(1)); b.battle!.outcome = "retreat"; b.battle!.round = 4;
     const early = next({ ...b, stage: "result" });
     expect([early.silver, early.tries]).toEqual([b.silver, 0]);
     b.battle!.units.find((u) => u.side === "enemy")!.gone = "fallen";
     const fought = next({ ...b, stage: "result" });
-    expect([fought.silver, fought.tries]).toEqual([b.silver + 60, 1]);
+    expect([fought.silver, fought.tries]).toEqual([b.silver + 65, 1]);
   });
   it("R-97: a general who rests recovers", () => {
     const j = choose(next(won(newJourney(1))), "hild");
@@ -280,9 +296,9 @@ describe("army and silver", () => {
     const b = begin(newJourney(1)); b.battle!.outcome = "loss"; b.battle!.round = 2;
     const after = (j: Journey) => next({ ...j, stage: "result" }).silver - j.silver;
     expect(after(b)).toBe(0);
-    expect(after({ ...b, battle: { ...b.battle!, round: 4 } })).toBe(60);
+    expect(after({ ...b, battle: { ...b.battle!, round: 4 } })).toBe(65);
     b.battle!.units.find((u) => u.side === "enemy")!.gone = "fallen";
-    expect(after(b)).toBe(60);
+    expect(after(b)).toBe(65);
   });
   it("R-95: hiring into a full front row is flagged, and spares are placed behind", () => {
     let j = { ...choose(next(won(newJourney(1))), "horses"), silver: 500 };

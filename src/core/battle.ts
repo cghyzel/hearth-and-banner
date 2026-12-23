@@ -225,27 +225,35 @@ function striker(b: Battle, s: Strike): Unit | undefined {
 export const spearCover = (b: Battle, u: Unit): Unit | undefined => alive(b, u.side).find((x) => x.brace && x !== u
   && ((x.row === u.row && Math.abs(x.col - u.col) === 1) || (x.row === 1 && u.row === 0 && x.col === u.col)));
 
-/** R-13: what an action would do to each unit it strikes. */
+/** R-13, R-102: what an action would do, played out once with the weakest blows and once with the strongest. */
 export function forecast(b: Battle, a: Action): Forecast[] {
-  const out = new Map<string, Forecast>();
-  for (const s of strikes(b, a)) {
-    const d = damage(b, s);
-    const f = out.get(s.to.id) ?? { target: s.to.id, min: 0, max: 0, counter: false, cost: [0, 0] };
-    f.min += Math.max(1, Math.floor(d * LOW));
-    f.max += Math.max(1, Math.ceil(d * HIGH));
-    const back = striker(b, s);
-    if (back) {
-      // R-102: whoever strikes back does it with the men they have left.
-      f.counter = true;
-      const answer = (lost: number) => { const from = back === s.to ? { ...back, troops: back.troops - lost } : back; return from.troops > 0 ? damage(b, { from, to: s.from, power: 0.8, counter: true }) : 0; };
-      const least = answer(Math.ceil(d * HIGH)), most = answer(Math.floor(d * LOW));
-      f.cost = [Math.min(s.from.troops, f.cost[0] + Math.floor(least * LOW)), Math.min(s.from.troops, f.cost[1] + Math.ceil(most * HIGH))];
+  const runs = [LOW, HIGH].map((edge) => {
+    const c: Battle = { ...b, units: b.units.map((u) => ({ ...u })), log: [] };
+    const whole = edge === LOW ? Math.floor : Math.ceil, other = edge === LOW ? HIGH : LOW, back = edge === LOW ? Math.ceil : Math.floor;
+    const out = new Map<string, { lost: number; cost: number; counter: boolean }>();
+    const blow = (s: Strike, n: number) => {
+      const lost = Math.min(s.to.troops, Math.max(1, n));
+      s.to.troops -= lost;
+      if (s.to.troops <= 0) leave(c, s.to, "fallen", []); else shake(c, s.to, jolt(s, lost), []);
+      return lost;
+    };
+    for (const s of strikes(c, a)) {
+      const f = out.get(s.to.id) ?? { lost: 0, cost: 0, counter: false };
+      out.set(s.to.id, f);
+      const from = striker(c, s);
+      f.counter ||= !!from;
+      if (s.to.gone || s.from.gone) continue;
+      f.lost += blow(s, whole(damage(c, s) * edge));
+      if (!from || from.gone || s.from.gone) continue;
+      const answer: Strike = { from, to: s.from, power: 0.8, counter: true };
+      f.cost += blow(answer, back(damage(c, answer) * other));
     }
-    out.set(s.to.id, f);
-  }
-  return [...out.values()].map((f) => {
-    const troops = unit(b, f.target).troops;
-    return { ...f, min: Math.min(f.min, troops), max: Math.min(f.max, troops) };
+    return out;
+  });
+  const [weak, strong] = runs;
+  return [...weak].map(([target, w]) => {
+    const g = strong.get(target)!;
+    return { target, min: Math.min(w.lost, g.lost), max: Math.max(w.lost, g.lost), counter: w.counter, cost: [Math.min(w.cost, g.cost), Math.max(w.cost, g.cost)] };
   });
 }
 
@@ -280,6 +288,8 @@ function leave(b: Battle, u: Unit, how: Gone, ev: Event[]) {
   for (const a of alive(b, u.side)) shake(b, a, general ? 14 : 7, ev);
 }
 
+/** How far a blow shakes the company it lands on. */
+const jolt = (s: Strike, n: number) => n * 0.6 + (s.charge && s.to.type !== "spearmen" ? 8 : 0);
 function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   if (s.to.gone || s.from.gone) return;
   const d = damage(b, s) * (LOW + random(b) * (HIGH - LOW));
@@ -289,7 +299,7 @@ function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   ev.push({ kind: "hit", from: s.from.id, to: s.to.id, troops: n, counter });
   b.log.push(`${named(b, s.from)} ${counter ? does(s.from, "strikes back at", "strike back at") : does(s.from, "hits", "hit")} ${named(b, s.to)}: ${n} lost, ${s.to.troops} left.`);
   if (s.to.troops <= 0) leave(b, s.to, "fallen", ev);
-  else shake(b, s.to, n * 0.6 + (s.charge && s.to.type !== "spearmen" ? 8 : 0), ev);
+  else shake(b, s.to, jolt(s, n), ev);
 }
 
 export function perform(before: Battle, a: Action): { battle: Battle; events: Event[] } {
@@ -325,11 +335,11 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     if (skill === "wall") for (const x of alive(b, u.side)) if (x.row === u.row && Math.abs(x.col - u.col) <= 1) x.wall = u.id;
     if (skill === "brace") u.brace = true;
     if (skill === "tend") {
-      const x = unit(b, a.target);
+      const x = unit(b, a.target), give = { near: tending(u, true), full: tending(u, false) };
       for (const y of alive(b, u.side)) {
         const near = y.row === x.row && Math.abs(y.col - x.col) === 1;
         if (y !== x && !near) continue;
-        const n = Math.min(tending(u, near), y.max - y.troops);
+        const n = Math.min(near ? give.near : give.full, y.max - y.troops);
         y.troops += n;
         b.mended ??= { player: 0, enemy: 0 };
         b.mended[u.side] += n;
@@ -382,7 +392,7 @@ export const mends = (b: Battle, id: string) => Math.max(0, Math.min(tending(cur
 export const yielded = (b: Battle) => !!b.gaveUp || !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;
 const troops = (b: Battle, side: Side) => alive(b, side).filter((u) => u.type !== "chaplain").reduce((n, u) => n + u.troops, 0);
 const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain")
-  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / 4);
+  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 ? 2 : 4)); // R-107
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"

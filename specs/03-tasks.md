@@ -17,3 +17,4 @@
 | Generals | Major characters, recruited by story and conquest | Owner's choice. |
 | Army | Fewer than 8 companies is normal; silver is short | Owner: players will lack resources on the world map. |
 | Look | An embroidered hanging, seen from above the line | Suits the century, stays crisp on an iPad, and is its own style. |
+- 2026-12-23: Playtest rounds 8 to 13 done with three agents. Prototype published for hands-on feedback; a session on the real iPad is still to come.

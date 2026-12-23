@@ -14,7 +14,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
   let mode: Mode = "attack", target: string | null = null, looking: string | null = null;
   let picked: { id: number } | { hire: TypeId } | null = null;
   let reply: { choice: Choice; then: Journey } | null = null;
-  let marks: Event[] = [], fast = false, confirmLeave: "auto" | "retreat" | null = null, timer = 0;
+  let marks: Event[] = [], fast = false, confirmLeave: "auto" | "retreat" | null = null, timer = 0, acted = 0, askRestart = false;
   let ratings: { fun?: number; hard?: number; clear?: number } = {}, note = "", sent = "";
 
   const set = (n: Journey) => { j = n; save(store, j); };
@@ -27,6 +27,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     if (isPlayersTurn(j)) mode = firstMode();
   }
   function commit(a: Action) {
+    if (isPlayersTurn(j)) acted = Date.now();
     const r = act(j, a);
     set(r.journey); marks = r.events; ready(); draw(); schedule();
   }
@@ -148,11 +149,11 @@ export function mount(root: HTMLElement, store: Store | null): void {
     return `<main class="muster${s.field.ford ? " ford" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav><span class="purse">${j.silver} silver</span>${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button>${j.index || j.tries ? `<button data-do="restart">Start over</button>` : ""}</nav></header>
       <section class="lines"><div class="row enemy r1">${foe(1)}</div><div class="row enemy r0">${foe(0)}</div><div class="between"></div>
         <div class="row player r0">${[0, 1, 2, 3].map((c) => slot(0, c)).join("")}</div><div class="row player r1">${[0, 1, 2, 3].map((c) => slot(1, c)).join("")}</div></section>
-      <aside>${picked ? sheet() : `${s.intro.map(speech).join("")}<p>${s.field.ford ? "Bows and charges are 30% weaker all battle. Wading makes your front row 20% weaker for two rounds." : "Tap a company to improve or move it. Tap one below to hire it. You won't often fill every slot."}</p>
+      <aside>${askRestart ? `<h2>Start over?</h2><p>This army and everything it has won will be gone.</p><button data-do="restart-no">Keep this army</button><button data-do="restart-yes">Start from the first battle</button>` : picked ? sheet() : `${s.intro.map(speech).join("")}<p>${s.field.ford ? "Bows and charges are 30% weaker all battle. Wading makes your front row 20% weaker for two rounds." : "Tap a company to improve or move it. Tap one below to hire it. You won't often fill every slot."}</p>
           ${idle(j.line).length ? `<p>${idle(j.line).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
           ${fragile(j.line).length ? `<p>${fragile(j.line).join(" and ")}: lightly armoured for the front row, with sturdier men behind.</p>` : ""}
           ${bare(j.line).length ? `<p>${bare(j.line).join(" and ")} will stand exposed, behind an empty front slot.</p>` : ""}
-          ${waiting(j).filter((w) => !/not placed/.test(w)).map((w) => `<p>${w}.</p>`).join("")}
+          ${waiting(j).map((w) => `<p>${w}.</p>`).join("")}
           ${weak(j).length ? `<p>Under strength: ${weak(j).map((c) => `${UNITS[c.type].name} (${c.men} men)`).join(", ")}.</p>` : ""}
           <p class="prompt">${problem ?? `${j.line.length} in the line, ${s.enemy.length} against you.`}</p>${hurt.length ? `<button data-do="refill-all" ${hurt.some((c) => refillCost(c, j.silver).men > 0) ? "" : "disabled"}>Refill the army ${silver(hurt.reduce((n, c) => n + refillCost(c).cost, 0))}</button>` : ""}<button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button>`}</aside>
       <section class="reserve" aria-label="Waiting, and for hire">${out.map((c) => chip(c.type, c.men, "Yours, waiting", `data-own="${c.id}"`, !!picked && "id" in picked && picked.id === c.id)).join("")}${[...new Set(j.forHire)].map((t) => { const n = j.forHire.filter((x) => x === t).length; return chip(t, GREEN, `${UNITS[t].price} silver${n > 1 ? ` ×${n}` : ""}`, `data-hire="${t}"`, !!picked && "hire" in picked && picked.hire === t, UNITS[t].price > j.silver); }).join("") || (out.length ? "" : "<p>Nobody is left to hire.</p>")}</section></main>`;
@@ -181,7 +182,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
       : `${s.lines.map(speech).join("")}<div class="choices">${s.choices.map((c) => `<button data-flag="${c.flag}">${esc(c.label)}<small>${esc(c.hint)}</small></button>`).join("")}</div>`}</main>`;
   }
   const done = () => `<main class="page"><h1>The ford is open</h1>${closing(j.flags).map(speech).join("")}<p>That's the end of the prototype.</p>
-    <p>Send your feedback to whoever gave you this game. Nothing is sent unless you do it.</p>${sharing()}<button data-do="restart">Play again from the start</button></main>`;
+    <p>Send your feedback to whoever gave you this game. Nothing is sent unless you do it.</p>${sharing()}<button data-do="restart-yes">Play again from the start</button></main>`;
 
   // ---- Drawing and tapping ----
   function draw() {
@@ -202,6 +203,8 @@ export function mount(root: HTMLElement, store: Store | null): void {
   }
 
   function tap(d: DOMStringMap) {
+    // R-106: the second half of a double tap isn't an order.
+    if (Date.now() - acted < 350 && ((d.unit && isPlayersTurn(j)) || d.step || d.kit || ["commit", "guard", "swap"].includes(d.do ?? ""))) return;
     marks = [];
     if (d.unit) {
       if (isPlayersTurn(j) && targets(b(), mode).some((t) => t.id === d.unit)) {
@@ -219,17 +222,17 @@ export function mount(root: HTMLElement, store: Store | null): void {
     else switch (d.do) {
       case "commit": { const t = target ?? current(b()).id; return commit({ kind: mode, target: t }); }
       case "guard": case "swap": return commit({ kind: d.do });
-      case "fast": fast = !fast; schedule(); break;
+      case "fast": fast = !fast; if (!confirmLeave) schedule(); break;
       case "auto": case "retreat":
         if (d.do === "retreat" && !isPlayersTurn(j)) break;
         clearTimeout(timer); confirmLeave = d.do; break;
-      case "auto-yes": confirmLeave = null; set(autoBattle(j)); break;
+      case "auto-yes": clearTimeout(timer); confirmLeave = null; set(autoBattle(j)); break;
       case "retreat-yes": confirmLeave = null; return commit({ kind: "retreat" });
       case "leave-no": confirmLeave = null; schedule(); break;
       case "look-no": looking = null; break;
       case "unpick": picked = null; break;
       case "stand-down": { const { id } = picked as { id: number }; set(setLine(j, j.line.filter((p) => p.id !== id))); picked = null; break; }
-      case "hire": set(hire(j, (picked as { hire: TypeId }).hire)); picked = { id: j.army.at(-1)!.id }; break;
+      case "hire": set(hire(j, (picked as { hire: TypeId }).hire)); picked = { id: j.army.at(-1)!.id }; acted = Date.now(); break;
       case "refill": set(refill(j, (picked as { id: number }).id)); break;
       case "refill-all": set(refillAll(j)); break;
       case "take-back": set(takeBack(j)); picked = null; break;
@@ -237,7 +240,9 @@ export function mount(root: HTMLElement, store: Store | null): void {
       case "fight": set(begin(j)); ready(); draw(); return schedule();
       case "next": set(next(rated())); ratings = {}; note = ""; sent = ""; picked = null; break;
       case "march": set(reply!.then); reply = null; break;
-      case "restart": set(newJourney(newSeed())); picked = null; sent = ""; break;
+      case "restart": askRestart = true; picked = null; break;
+      case "restart-no": askRestart = false; break;
+      case "restart-yes": askRestart = false; set(newJourney(newSeed())); picked = null; sent = ""; break;
       case "copy": navigator.clipboard.writeText(report()).then(() => { sent = "Copied."; draw(); }, () => { sent = "This browser wouldn't copy."; draw(); }); return;
       case "share": navigator.share({ text: report() }).catch(() => { /* closed the share sheet */ }); return;
     }
@@ -249,7 +254,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
   });
   root.addEventListener("input", (e) => { if (e.target instanceof HTMLTextAreaElement) note = e.target.value; });
 
-  if (j.stage === "battle") ready();
-  draw();
+  // A save that passes the checks but still can't be shown is dropped.
+  try { if (j.stage === "battle") ready(); draw(); } catch { set(newJourney(newSeed())); draw(); }
   schedule();
 }

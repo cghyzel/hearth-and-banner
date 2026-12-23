@@ -12,8 +12,8 @@ export const HILD: Scene = {
     { who: "hild", text: "That's our grain. Forty farms. I'm not asking as a favour, I'm telling you whose it is." },
   ],
   choices: [
-    { flag: "hild", label: "Give the grain back to the dale", hint: "Hild and her archers", reply: { who: "hild", text: "Well. That's new. I've sixty bows and nobody worth pointing them for. Till now, maybe." },
-      effect: "Hild Ravensworth joins you, with sixty archers of the dale." },
+    { flag: "hild", label: "Give the grain back to the dale", hint: "Hild and her archers", reply: { who: "hild", text: "Well. That's new. I've my own company, sixty bows besides, and nobody worth pointing them for. Till now, maybe." },
+      effect: "Hild Ravensworth joins you with her own company, and sixty archers of the dale." },
     { flag: "horses", label: "Trade it for warhorses", hint: "A company of knights", reply: { who: "hild", text: "Then you're the third army this year. Mind the road." },
       effect: "Eighty knights join you. Hild does not." },
   ],

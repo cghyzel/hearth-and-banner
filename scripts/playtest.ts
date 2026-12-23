@@ -85,7 +85,7 @@ function show() {
     const resting = [t.skill && u.rest.skill && `${SKILLS[t.skill].name} ready in ${u.rest.skill}`, t.general && u.rest.command && `${COMMANDS[t.general.command].name} ready in ${u.rest.command}`, t.general && u.rest.rally && `Rally ready in ${u.rest.rally}`].filter(Boolean);
     if (resting.length) console.log(`Resting: ${resting.join(", ")} (turns)`);
     console.log("Commands: do <number> | auto | retreat (gives up the battle)");
-  } else if (j.stage === "result") console.log(`\nRESULT: ${outcomeText(j)}${j.index === 1 && j.battle!.outcome === "win" && !scene(j) ? `\n${DUNCAN_FLED}` : ""}${aftermath(j).map((l) => `\n${l}`).join("")}${j.battle!.outcome === "win" ? "" : `\nWhat went wrong: ${whyLost(j).replace("“Arrange for me”", "`suggest`")}`}\nCommand: next`);
+  } else if (j.stage === "result") console.log(`\nRESULT: ${outcomeText(j)}${j.index === 1 && j.battle!.outcome === "win" && !scene(j) ? `\n${DUNCAN_FLED}` : ""}${aftermath(j).filter((l) => !/rode away/.test(l)).map((l) => `\n${l}`).join("")}${j.battle!.outcome === "win" ? "" : `\nWhat went wrong: ${whyLost(j).replace("“Arrange for me”", "`suggest`")}`}\nCommand: next`);
   else if (j.stage === "story") {
     const c = scene(j)!;
     console.log(`\n${c.title}`);

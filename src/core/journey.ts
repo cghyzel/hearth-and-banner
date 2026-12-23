@@ -50,11 +50,13 @@ export function arrange(army: Company[], wary?: Wary): Placement[] {
   // R-103: somebody has to lead, however few of their men are left.
   if (![...front, ...back].some(isGeneral) && leaders.length) back.splice(3, 1, army.find((c) => c.type === leaders[0])!);
   const cols = [1, 2, 0, 3], held = cols.slice(0, front.length);
+  if (wary?.stand && front.some((c) => c.type === wary.stand) && !held.includes(wary.col)) held[held.length - 1] = wary.col;
+  const free = cols.filter((c) => !held.includes(c));
   // R-96: the advised stand-in takes the slot that broke.
   const from = front.map((c) => c.type === wary?.stand).lastIndexOf(true), to = held.indexOf(wary?.col ?? -1);
   if (from >= 0 && to >= 0) [front[from], front[to]] = [front[to], front[from]];
   const put = (c: Company, row: 0 | 1, col: number): Placement => ({ id: c.id, type: c.type, row, col });
-  return [...front.map((c, i) => put(c, 0, held[i])), ...back.map((c, i) => put(c, 1, [...held, ...cols.slice(held.length)][i]))];
+  return [...front.map((c, i) => put(c, 0, held[i])), ...back.map((c, i) => put(c, 1, [...held, ...free][i]))];
 }
 
 function pitch(j: Omit<Journey, "past" | "line">): Journey {
@@ -75,12 +77,21 @@ const before = (j: Journey): Purse[] => [...j.past, structuredClone({ army: j.ar
 const change = (j: Journey, c: Company, cost: number): Journey => ({ ...j, past: before(j), silver: j.silver - cost, army: j.army.map((x) => (x.id === c.id ? c : x)) });
 const atCamp = (j: Journey) => { if (j.stage !== "muster") throw new Error("Only at camp, before a battle"); };
 
+/** R-105: a covered slot for bows and the chaplain; for the rest a gap in the front, over somebody uncovered first. */
+function opening(line: Placement[], type: TypeId): { row: 0 | 1; col: number } | null {
+  const has = (row: 0 | 1, col: number) => line.some((p) => p.row === row && p.col === col), cols = [1, 2, 0, 3];
+  const behind = () => { const col = cols.find((c) => has(0, c) && !has(1, c)) ?? cols.find((c) => !has(1, c)); return col === undefined ? null : { row: 1 as const, col }; };
+  if (soft(type)) return behind();
+  const col = cols.find((c) => !has(0, c) && has(1, c)) ?? cols.find((c) => !has(0, c));
+  return col === undefined ? behind() : { row: 0, col };
+}
 export function hire(j: Journey, type: TypeId): Journey {
   atCamp(j);
   const i = j.forHire.indexOf(type);
   if (i < 0) throw new Error(`No ${UNITS[type]?.name ?? "such company"} for hire here.`);
   if (UNITS[type].price > j.silver) throw new Error("Not enough silver.");
-  return { ...j, past: before(j), silver: j.silver - UNITS[type].price, army: recruit(j.army, type, GREEN), forHire: j.forHire.filter((_, k) => k !== i) };
+  const army = recruit(j.army, type, GREEN), slot = opening(j.line, type);
+  return { ...j, line: slot ? [...j.line, { id: army.at(-1)!.id, type, ...slot }] : j.line, past: before(j), silver: j.silver - UNITS[type].price, army, forHire: j.forHire.filter((_, k) => k !== i) };
 }
 export function improve(j: Journey, id: number, kit: Kit): Journey {
   atCamp(j);
@@ -187,19 +198,20 @@ function homeward(j: Journey): string[] {
     `The dale pays you ${scenario(j).prize} silver, less ${scenario(j).prize - payday(j)} in wages.`];
 }
 
+const DRY = " The farms have no more silver to send.";
 /** Things worth knowing after a battle that the losses alone don't say. */
 export function aftermath(j: Journey): string[] {
   const b = j.battle!;
   const home = b.outcome === "win" ? homecoming(j) : [];
   const hurt = b.units.filter((u) => u.gone === "wounded").map((u) => typeOf(u).name);
   const runaway = b.units.find((u) => u.side === "enemy" && typeOf(u).general && u.gone === "fled");
-  return [...(yielded(b) ? [b.outcome === "win" ? "What was left of them yielded: too few against too many." : "There were too few of yours left to go on, and they yielded."] : []),
+  return [...(yielded(b) ? [b.outcome === "win" ? "What was left of them saw no way to win, and yielded." : "There were too few of yours left to go on, and they yielded."] : []),
     ...(b.outcome === "win" && b.gaveUp && runaway && !j.battle!.units.some((u) => u.gone === "captured") ? [`${typeOf(runaway).name} rode away.`] : []),
     ...(!home.length || !scenario(j).prize ? [] : b.units.filter((u) => u.gone === "wounded").map((u) => `${typeOf(u).name} will live, but with only ${home.find((c) => c.type === u.type)!.men} of 100 men fit to fight. Refill them, or leave them in camp to recover.`)),
     ...(hurt.length && b.outcome === "win" && !scenario(j).prize ? [`${hurt.join(" and ")} ${hurt.length > 1 ? "were" : "was"} wounded, but will mend.`] : []),
     ...(b.outcome === "win" ? homeward(j) : []),
-    ...(b.outcome === "loss" ? [`Your army is as it was before the battle.${helped(j) ? ` Farms round about send ${AID} silver so you can try again.` : token(j) ? " Nobody sends silver for a fight that was barely fought." : ""}`] : []),
-    ...(b.outcome === "retreat" ? [`Your army is as it was before the battle. ${helped(j) ? `You made a fight of it, so farms round about send ${AID} silver.` : "Beat at least one of their companies before you go, and the farms will send silver."}`] : [])];
+    ...(b.outcome === "loss" ? [`Your army is as it was before the battle.${helped(j) ? ` Farms round about send ${AID} silver so you can try again.` : token(j) ? " Nobody sends silver for a fight that was barely fought." : DRY}`] : []),
+    ...(b.outcome === "retreat" ? [`Your army is as it was before the battle. ${helped(j) ? `You made a fight of it, so farms round about send ${AID} silver.` : beaten(j) && !token(j) ? DRY.trim() : "Make a real fight of it before you go, and the farms will send silver."}`] : [])];
 }
 /** Swordsmen and riders behind the line can't strike until they step forward. */
 export const idle = (line: Placement[]) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain" && UNITS[p.type].general?.command !== "ride").map((p) => UNITS[p.type].name);
@@ -273,7 +285,7 @@ export function whyLost(j: Journey): string {
     else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
   }
   const thin = [...new Set(j.line.filter((p) => (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${UNITS[p.type].name} with ${company(j, p.id)!.men} men`))];
-  if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner: ${j.silver + helped(j) >= 10 ? "refill them, or leave them in camp" : "leave them in camp until you can refill them"}.`);
+  if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner, so refill them before you buy anything else.`);
   const cheapest = Math.min(...j.forHire.map((t) => UNITS[t].price), KIT_COST[0]);
   if (j.silver >= Math.max(30, cheapest)) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
@@ -295,7 +307,7 @@ export function scene(j: Journey): Scene | null {
   return null;
 }
 
-export const AID = 60, AID_TIMES = 4;
+export const AID = 65, AID_TIMES = 4;
 /** Those who could have fought: everyone, but only two of the generals. */
 const able = (j: Journey) => j.army.filter((c) => !isGeneral(c)).length + Math.min(2, j.army.filter(isGeneral).length);
 const beaten = (j: Journey) => j.battle!.units.some((u) => u.side === "enemy" && u.gone);

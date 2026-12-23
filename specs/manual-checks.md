@@ -6,3 +6,4 @@
 - [ ] R-62 Tap a target, read the forecast, tap again to commit.
 - [ ] R-63 With reduced motion on, nothing shakes or slides.
 - [ ] R-64 Art looks like nobody else's game.
+- [ ] R-106 In camp, tap "Start over": it asks first. In battle, double-tap Guard: only one company guards.

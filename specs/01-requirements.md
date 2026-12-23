@@ -77,7 +77,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-84** Each company SHALL have arms and armour that can each be improved twice. Arms SHALL raise its damage; armour
   SHALL reduce what it takes and slow it a little. Improvements SHALL stay with the company and be lost with it.
 - **R-85** Spending SHALL be shown before it is made, and SHALL be reversible one purchase at a time until the battle starts.
-- **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL say so and send 60 silver, up to four
+- **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL say so and send 65 silver, up to four
   times a battle, so nobody is stuck.
   A retreat, or a defeat with less than half the army fielded or over in two rounds without a single enemy company beaten, SHALL bring no silver. Purchases from before a defeat
   SHALL stand.
@@ -102,6 +102,9 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-102** The forecast SHALL show how many men a strike back would cost.
 - **R-103** A suggested line SHALL always have a general in it.
 - **R-104** Hiring SHALL warn first when the weather or ground spoils what that company does best.
+- **R-105** A company just hired SHALL take a sensible empty slot, if there is one.
+- **R-106** Starting over SHALL ask first, and a second tap right after an order SHALL NOT spend the next company's turn.
+- **R-107** From round 7, a side with three eighths or less of its companies SHALL yield below half the other side's troops.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey
