@@ -92,6 +92,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   armour and speed, improvements included.
 - **R-94** WHILE it is round 1, every blow SHALL do a fifth less, and the screen SHALL say so, so companies get to act.
 - **R-95** Hiring SHALL warn first when the front row has no room for another hand-to-hand company.
+- **R-96** After a defeat, the suggested line SHALL follow the advice just given about who to hold back.
+- **R-97** A general who sits a battle out SHALL recover 20 men.
+- **R-98** WHEN an enemy side yields with its general still on the field, the general SHALL be seen to ride away.
+- **R-99** Every state shown on a company SHALL be explained where it is shown.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey

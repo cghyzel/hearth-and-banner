@@ -7,7 +7,7 @@ export type Store = Pick<Storage, "getItem" | "setItem">;
 
 function valid(x: unknown): x is Journey {
   const j = x as Journey;
-  if (!j || typeof j !== "object" || j.version !== 4 || !BATTLES[j.index]) return false;
+  if (!j || typeof j !== "object" || j.version !== 5 || !BATTLES[j.index]) return false;
   if (!["muster", "battle", "result", "story", "done"].includes(j.stage)) return false;
   if (![j.seed, j.tries].every(Number.isFinite) || ![j.flags, j.line, j.ratings].every(Array.isArray)) return false;
   if (!j.line.every((p) => p && Object.hasOwn(UNITS, p.type))) return false;

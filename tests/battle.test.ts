@@ -160,7 +160,7 @@ describe("fighting", () => {
   });
   it("R-37: reports tell two of a kind apart", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("spearmen", 0, 0), p("spearmen", 1, 2)], open, 5), "p1");
-    expect(perform(b, attack("e1")).battle.log.join()).toMatch(/Axemen hits Enemy Spearmen \(front 1\)/);
+    expect(perform(b, attack("e1")).battle.log.join()).toMatch(/Axemen hit Enemy Spearmen \(front 1\)/);
   });
   it("R-26: a wall falls with the company that made it", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 0, 1)], open, 5), "p1");
@@ -224,6 +224,14 @@ describe("morale and ending", () => {
     };
     expect(start(30).outcome).toBe("win");
     expect(start(100).outcome).toBeNull();
+  });
+  it("R-98: a side that yields sees its general ride away", () => {
+    const b = turn(createBattle([p("axemen", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2)], [p("voss", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2), p("axemen", 0, 3), p("chaplain", 1, 0), p("axemen", 1, 1)], open, 3), "p1");
+    for (const id of ["e2", "e3", "e6"]) unit(b, id).gone = "fallen";
+    unit(b, "e4").troops = 1; unit(b, "e1").troops = 30; unit(b, "e1").morale = 100;
+    const after = perform(b, attack("e4")).battle;
+    expect([after.outcome, unit(after, "e1").gone]).toEqual(["win", "fled"]);
+    expect(after.log.join()).toMatch(/Voss rides away/);
   });
   it("R-94: round 1 blows are a fifth weaker", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("knights", 0, 0)], open, 1), "p1");

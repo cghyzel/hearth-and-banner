@@ -14,7 +14,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   wall: { name: "Lock shields", rest: 1, text: "This unit and its neighbours in the row take 45% less until it acts again. Can be held turn after turn." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at swords, axes and spears that attack this unit, those beside it or the one in front, until the next turn. Bows are out of reach. Enemies often look for someone else to hit." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
-  volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
+  volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for 60% damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. The riders are left unguarded, so have somebody near." },
@@ -75,3 +75,13 @@ export const KIT_TEXT = { arms: "25% more damage", armour: "hurt less, but acts 
 export const WAGE = 15;
 /** R-84: what one step of arms or armour does. The battle and the company sheet both use these. */
 export const STEP = { arms: 0.25, armour: 12, speed: 1 };
+/** R-14: how soon a skill or an order can be used again, in words. */
+export const again = (rest: number) => (rest > 1 ? ` Ready again on ${rest === 2 ? "the turn after next" : `their ${["", "", "", "third", "fourth"][rest]} turn from now`}.` : "");
+/** R-99: the states a company can be in. */
+export const STATES: Record<string, string> = {
+  Guarding: "45% less damage until its next turn.", "Shields locked": "45% less damage until the company that called it acts again.",
+  "Spears set": "45% less damage, and it strikes back at anyone but bows.", "Fired up": "Its next attack hits 20% harder.",
+  Wavering: "Morale is under 40: it hits 20% less hard. At no morale it runs.", Exposed: "Nobody stands in front, so any enemy can strike it.",
+  Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "A general with two companies beside, behind or in front takes 20% less damage.",
+  "Spears cover": "Set spears nearby strike back at anyone who attacks it hand to hand.",
+};

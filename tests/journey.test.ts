@@ -4,7 +4,7 @@ import { alive, createBattle, forecast, perform, speed, unit } from "../src/core
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
 import { BATTLES } from "../src/data/battles";
-import { COMMANDS, KIT_COST, UNITS } from "../src/data/units";
+import { COMMANDS, KIT_COST, SKILLS, STATES, UNITS, again } from "../src/data/units";
 import { KEY, load, save } from "../src/storage";
 import { HABITS, campaign, play, LINES, PLAYERS } from "../scripts/simulate";
 
@@ -224,6 +224,25 @@ describe("army and silver", () => {
     expect(payday(small) - payday(big)).toBe(15);
     expect(choose(next(small), "horses").silver).toBe(small.silver + payday(small));
   });
+  it("R-96: the next suggested line holds back whoever the advice named", () => {
+    let j = { ...choose(next(won(newJourney(1))), "horses"), silver: 500 };
+    // Without the knights, the axemen earn a place in front.
+    j = { ...j, army: j.army.filter((c) => c.type !== "knights") };
+    j = hire(hire(j, "axemen"), "spearmen"); j = { ...j, line: arrange(j.army) };
+    const b = begin(j), n = j.line.findIndex((p) => p.type === "axemen");
+    b.battle!.outcome = "loss"; Object.assign(b.battle!.units[n], { gone: "fallen", goneRound: 1, goneAt: 3 });
+    const retry = next({ ...b, stage: "result" }), row = (l: typeof j.line) => l.find((p) => p.type === "axemen")!.row;
+    expect([row(arrange(j.army)), row(arrange(retry.army, retry.wary))]).toEqual([0, 1]);
+  });
+  it("R-97: a general who rests recovers", () => {
+    const j = choose(next(won(newJourney(1))), "hild");
+    const tired = { ...j, army: j.army.map((c) => (c.type === "wymond" ? { ...c, men: 40 } : c)) };
+    expect(homecoming(won(tired)).find((c) => c.type === "wymond")!.men).toBe(60);
+  });
+  it("R-99: every state is explained, and orders say when they return", () => {
+    expect(Object.keys(STATES)).toHaveLength(9);
+    for (const x of [...Object.values(SKILLS), ...Object.values(COMMANDS)]) if (x.rest > 1) expect(again(x.rest)).toMatch(/Ready again/);
+  });
   it("R-86: a fight thrown away in two rounds earns nothing", () => {
     const b = begin(newJourney(1)); b.battle!.outcome = "loss"; b.battle!.round = 2;
     const after = (j: Journey) => next({ ...j, stage: "result" }).silver - j.silver;
@@ -252,6 +271,8 @@ describe("army and silver", () => {
     expect(bare([{ type: "aldith", row: 0, col: 1 }, { type: "archers", row: 1, col: 0 }, { type: "hild", row: 1, col: 1 }])).toEqual(["Archers"]);
     const j = choose(next(won(newJourney(1))), "hild");
     expect(waiting(j).join()).toMatch(/Wymond Carrow: only two generals/);
+    const two = { ...j, line: [] };
+    expect(waiting(two)).toHaveLength(1);
   });
   it("R-92: Duncan's camp pays when he escapes", () => {
     const w = won(choose(next(won(newJourney(1))), "hild"));
