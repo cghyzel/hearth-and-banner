@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, type Company, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
 import { alive, createBattle, forecast, perform, speed, unit } from "../src/core/battle";
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
@@ -118,7 +118,8 @@ describe("endings", () => {
     expect(whyLost(j)).toMatch(/right company for it/); // spears were already there
     const knights = LINES.spears.map((p, i) => (i ? p : { ...p, type: "knights" as const }));
     b.units[0].type = "knights";
-    expect(whyLost({ ...j, line: knights })).toMatch(/start shields or spears/);
+    expect(whyLost({ ...j, silver: 20, line: knights })).toMatch(/start a hired company of Spearmen/); // 20 and the farms' 60 will buy them
+    expect(whyLost({ ...j, line: knights })).not.toMatch(/hired/); // too dear, so not suggested
     b.units.filter((u) => u.side === "enemy").slice(0, 4).forEach((u) => { u.troops = 30; });
     expect(whyLost(j)).toMatch(/Finishing one/);
   });
@@ -190,12 +191,16 @@ describe("army and silver", () => {
     expect(unit(begin(j).battle!, `p${j.line.findIndex((p) => p.id === 1) + 1}`).arms).toBe(2);
     expect(company(choose(next(won(j)), "hild"), 1)!.arms).toBe(2);
   });
-  it("R-85: all spending can be handed back until the battle starts", () => {
+  it("R-85: spending can be handed back until the battle starts", () => {
     const j = newJourney(1);
     const k = refillAll(improve(j, 1, "arms"));
     expect(spent(k)).toBeGreaterThan(0);
-    expect(takeBack(k)).toEqual(j);
-    expect(() => takeBack(begin(j))).toThrow(/camp/);
+    expect(k.past).toHaveLength(1); // nobody needed refilling
+    const twice = improve(k, 1, "armour");
+    expect(company(takeBack(twice), 1)).toMatchObject({ arms: 1, armour: 0 });
+    expect(takeBack(takeBack(twice))).toEqual(j);
+    expect(() => takeBack(j)).toThrow(/Nothing/);
+    expect(() => takeBack(begin(k))).toThrow(/camp/);
   });
   it("R-86: a defeat costs no men, and help comes four times", () => {
     let j = newJourney(1);
@@ -203,7 +208,27 @@ describe("army and silver", () => {
     for (let i = 0; i < 5; i++) { const b = begin(j); b.battle!.outcome = "loss"; j = next({ ...b, stage: "result" }); }
     expect(j.army).toEqual(army);
     expect(j.silver).toBe(silver + 240);
-    expect(takeBack(j).silver).toBe(j.silver);
+    const k = begin(newJourney(1)); k.battle!.outcome = "retreat";
+    expect(next({ ...k, stage: "result" }).silver).toBe(silver);
+    const spentFirst = begin(improve(newJourney(1), 1, "arms")); spentFirst.battle!.outcome = "loss";
+    expect(takeBack(next({ ...spentFirst, stage: "result" })).silver).toBe(silver + 60);
+  });
+  it("R-89: wages come out of the prize, by the company", () => {
+    const small = won(newJourney(1)), big = won((() => { const j = hire(newJourney(1), "spearmen"); return { ...j, line: arrange(j.army) }; })());
+    expect(wages(small.army)).toBe(30);
+    expect(payday(small) - payday(big)).toBe(15);
+    expect(choose(next(small), "horses").silver).toBe(small.silver + payday(small));
+  });
+  it("R-90: weak companies are flagged, and fuller or better ones are suggested first", () => {
+    const j = newJourney(1);
+    const thin = { ...j, army: j.army.map((c) => (c.type === "archers" ? { ...c, men: 40 } : c)) };
+    expect(weak(thin).map((c) => c.type)).toEqual(["archers"]);
+    expect(thinned(thin).map((c) => c.type)).toEqual(["archers"]);
+    const more: Company[] = (["menatarms", "menatarms", "axemen", "axemen"] as const).map((type, i) => ({ id: 10 + i, type, men: 100, arms: i === 3 ? 2 : 0, armour: 0 }));
+    const line = arrange([...j.army.filter((c) => c.type !== "menatarms"), ...more]).map((p) => p.id);
+    expect(line).toContain(13);
+    const tired = arrange([...j.army.map((c) => (c.type === "wymond" ? { ...c, men: 40 } : c)), { id: 20, type: "hild", men: 100, arms: 0, armour: 0 }, { id: 21, type: "duncan", men: 100, arms: 0, armour: 0 }]);
+    expect(tired.some((p) => p.type === "wymond")).toBe(false);
   });
   it("R-88: the last enemy has better kit, and it reaches the field", () => {
     expect(BATTLES[2].enemy.some((p) => p.arms || p.armour)).toBe(true);
@@ -226,7 +251,7 @@ describe("journey", () => {
     for (let i = 0; i < 5; i++) j = act(j, isPlayersTurn(j) ? decide(j.battle!) : enemyAction(j)).journey;
     save(store, j);
     expect(load(store)).toEqual(j);
-    for (const bad of ["{", "null", "[]", JSON.stringify({ ...j, version: 9 }), JSON.stringify({ ...j, index: 7 }), JSON.stringify({ ...j, army: [] }), JSON.stringify({ ...j, camp: null }),
+    for (const bad of ["{", "null", "[]", JSON.stringify({ ...j, version: 9 }), JSON.stringify({ ...j, index: 7 }), JSON.stringify({ ...j, army: [] }), JSON.stringify({ ...j, past: null }),
       JSON.stringify({ ...j, battle: null }), JSON.stringify({ ...j, battle: { ...j.battle, order: ["zz"] } })]) {
       store.setItem(KEY, bad);
       expect(load(store)).toBeNull();

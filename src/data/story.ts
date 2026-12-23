@@ -15,7 +15,7 @@ export const HILD: Scene = {
     { flag: "hild", label: "Give the grain back to the dale", reply: { who: "hild", text: "Well. That's new. I've sixty bows and nobody worth pointing them for. Till now, maybe." },
       effect: "Hild Ravensworth joins you, with sixty archers of the dale." },
     { flag: "horses", label: "Trade it for warhorses", reply: { who: "hild", text: "Then you're the third army this year. Mind the road." },
-      effect: "Seventy knights join you. Hild does not." },
+      effect: "Eighty knights join you. Hild does not." },
   ],
 };
 
@@ -30,8 +30,8 @@ export const DUNCAN: Scene = {
   choices: [
     { flag: "duncan", label: "Give him back his axe and ask for his oath", reply: { who: "duncan", text: "Six barns, then. I'll build them back. After the fighting; I'm better at one than the other." },
       effect: "Duncan mac Raith joins you, with sixty axemen." },
-    { flag: "ransom", label: "Ransom him back to his own people", reply: { who: "duncan", text: "They'll pay. They'll moan about it, but they'll pay." },
-      effect: "You get 150 silver. Duncan goes home." },
+    { flag: "ransom", label: "Ransom him to his people for 150 silver", reply: { who: "duncan", text: "They'll pay. They'll moan about it, but they'll pay." },
+      effect: "150 silver. Duncan goes home." },
   ],
 };
 export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay.";

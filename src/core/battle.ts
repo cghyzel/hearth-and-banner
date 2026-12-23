@@ -179,8 +179,8 @@ function strikes(b: Battle, a: Action): Strike[] {
 
 function damage(b: Battle, s: Strike): number {
   const A = typeOf(s.from), D = typeOf(s.to);
-  const armour = (D.armour + 9 * s.to.armour) * (A.id === "crossbows" ? 0.5 : 1);
-  let n = A.attack * (1 + 0.2 * s.from.arms) * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
+  const armour = (D.armour + 12 * s.to.armour) * (A.id === "crossbows" ? 0.5 : 1);
+  let n = A.attack * (1 + 0.25 * s.from.arms) * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
   let power = s.power;
   if (s.charge && D.id === "spearmen") power = 0.8;
   if (s.charge && b.field.ford) power *= 0.7;
@@ -354,6 +354,9 @@ const share = (b: Battle, side: Side) => {
 
 /** R-35: what a chaplain can give back, to the company tended or to one beside it. */
 export const tending = (u: Unit, near: boolean) => Math.ceil((near ? 12 : 25) * Math.min(1, u.troops / 100));
+
+/** How many men tending this company would give back to it now. */
+export const mends = (b: Battle, id: string) => Math.max(0, Math.min(tending(current(b), false), unit(b, id).max - unit(b, id).troops));
 
 /** R-33: the beaten side still has somebody on the field, but no hope. */
 export const yielded = (b: Battle) => !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;

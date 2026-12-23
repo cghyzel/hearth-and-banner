@@ -18,7 +18,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back." },
-  tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Less as the chaplain's own company thins." },
+  tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Less as the chaplain's own company thins." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
@@ -30,7 +30,7 @@ export const COMMANDS: Record<CommandId, { name: string; rest: number; text: str
 };
 
 const list: UnitType[] = [
-  { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 90, skill: "wall",
+  { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 80, skill: "wall",
     note: "Mail and big shields. They hold the front." },
   { id: "spearmen", name: "Spearmen", reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, price: 65, skill: "brace",
     note: "Strongest in the front row, but they strike from the back too. Horses hate them: 40% more damage to riders." },
@@ -40,7 +40,7 @@ const list: UnitType[] = [
     note: "Shoot anyone in either row. Keep them behind somebody." },
   { id: "crossbows", name: "Crossbowmen", reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 80, skill: "aimed",
     note: "Slow. Their bolts ignore half of any armour." },
-  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 140, mounted: true, skill: "charge",
+  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 120, mounted: true, skill: "charge",
     note: "Fast and heavy. Ride them into a gap, not into spears." },
   { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
@@ -70,4 +70,6 @@ export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<Ty
 /** R-84: names for arms and armour as they improve, and what each step costs. */
 export const KIT = ["Plain", "Good", "Fine"];
 export const KIT_COST = [10, 20];
-export const KIT_TEXT = { arms: "20% more damage", armour: "hurt less, but acts later" };
+export const KIT_TEXT = { arms: "25% more damage", armour: "hurt less, but acts later" };
+/** R-89: what each company but the generals' draws after a win. */
+export const WAGE = 15;

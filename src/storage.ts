@@ -7,13 +7,13 @@ export type Store = Pick<Storage, "getItem" | "setItem">;
 
 function valid(x: unknown): x is Journey {
   const j = x as Journey;
-  if (!j || typeof j !== "object" || j.version !== 3 || !BATTLES[j.index]) return false;
+  if (!j || typeof j !== "object" || j.version !== 4 || !BATTLES[j.index]) return false;
   if (!["muster", "battle", "result", "story", "done"].includes(j.stage)) return false;
   if (![j.seed, j.tries].every(Number.isFinite) || ![j.flags, j.line, j.ratings].every(Array.isArray)) return false;
   if (!j.line.every((p) => p && Object.hasOwn(UNITS, p.type))) return false;
-  const purse = (p: Journey["camp"]) => !!p && Number.isFinite(p.silver) && Array.isArray(p.forHire) && p.forHire.every((t) => Object.hasOwn(UNITS, t))
+  const purse = (p: Journey["past"][number]) => !!p && Number.isFinite(p.silver) && Array.isArray(p.forHire) && p.forHire.every((t) => Object.hasOwn(UNITS, t))
     && Array.isArray(p.army) && p.army.every((c) => c && Object.hasOwn(UNITS, c.type) && [c.id, c.men].every(Number.isFinite) && [c.arms, c.armour].every((k) => [0, 1, 2].includes(k)));
-  if (!purse(j) || !purse(j.camp) || !j.line.every((p) => j.army.some((c) => c.id === p.id && c.type === p.type))) return false;
+  if (!purse(j) || !Array.isArray(j.past) || !j.past.every(purse) || !j.line.every((p) => j.army.some((c) => c.id === p.id && c.type === p.type))) return false;
   if (["battle", "result", "story"].includes(j.stage)) {
     const b = j.battle;
     if (!b || !Array.isArray(b.units) || !Array.isArray(b.order) || !Array.isArray(b.log) || !Number.isFinite(b.rng)) return false;

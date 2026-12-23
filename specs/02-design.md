@@ -34,7 +34,7 @@ close by shield them, so the way in is to clear a neighbour or two first, but no
 ## The army
 - Start with Aldith, Wymond, men-at-arms and archers. Prices, prizes and what is for hire live in `src/data/`.
 - Hired companies arrive 80 strong. Refilling costs half the hiring price, by the man. Improvements cost 10 silver, then 20.
-- Arms: +20% damage a step. Armour: +9 armour and −1 speed a step.
+- Arms: +25% damage a step. Armour: +12 armour and −1 speed a step. Wages: 15 silver a company after each win, none for generals.
 - The camp shares a screen with the muster, so a purchase and the place it will stand are seen together.
 
 ## Look

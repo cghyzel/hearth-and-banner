@@ -29,7 +29,7 @@ export const BATTLES: Scenario[] = [
       { who: "aldith", text: "That's no raid. Seven companies, and a man in front of them singing." },
       { who: "wymond", text: "Duncan mac Raith. Beat him, or break his nerve, while no more than two of his companies are gone, and he's ours. After that he'll have a way out. Take him or not, the rest will fight on." },
     ],
-    enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", null, "chaplain", "archers"]), ["duncan", 120]),
+    enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", null, "chaplain", "archers"]), ["duncan", 110], ["axemen", 90], ["menatarms", 90]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
   { name: "Carrow Ford", place: "The Tees in flood", field: { ford: true, rain: true }, prize: 0, wits: 0.75,
     intro: [
@@ -37,7 +37,7 @@ export const BATTLES: Scenario[] = [
       { who: "aldith", text: "Voss holds the far bank. The water will slow our front line for two rounds. The mud spoils a charge all day, and wet strings are no friend to a bow." },
       { who: "voss", text: "Come across, both of you! I've changed sides three times this year and one hardly feels it." },
     ],
-    enemy: strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 120]),
+    enemy: strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
 ];
 

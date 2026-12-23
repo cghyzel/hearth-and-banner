@@ -75,10 +75,15 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-83** Silver SHALL refill a thinned company for less than hiring a new one.
 - **R-84** Each company SHALL have arms and armour that can each be improved twice. Arms SHALL raise its damage; armour
   SHALL reduce what it takes and slow it a little. Improvements SHALL stay with the company and be lost with it.
-- **R-85** Spending SHALL be shown before it is made, and all of it SHALL be reversible until the battle starts.
-- **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL send 60 silver, up to four
+- **R-85** Spending SHALL be shown before it is made, and SHALL be reversible one purchase at a time until the battle starts.
+- **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL say so and send 60 silver, up to four
   times a battle, so nobody is stuck.
+  A retreat SHALL bring no silver.
 - **R-87** Hiring, arms and armour SHALL each be a sound use of silver: none SHALL be right every time.
+- **R-89** After each win, every company but the generals' SHALL draw wages from the prize, shown before hiring and in the
+  result, so a large army costs more to keep.
+- **R-90** The muster SHALL warn of a company going in under 60 men, and the suggested line SHALL prefer full and
+  improved companies.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey

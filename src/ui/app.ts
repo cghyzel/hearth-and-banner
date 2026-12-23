@@ -1,7 +1,7 @@
-import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, openings, sheltered, spearCover, label, targets, typeOf, unit, wading } from "../core/battle";
-import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
+import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading } from "../core/battle";
+import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { DUNCAN_FLED, closing, type Choice } from "../data/story";
-import { COMMANDS, KIT, KIT_TEXT, SKILLS, UNITS, type TypeId } from "../data/units";
+import { COMMANDS, KIT, KIT_TEXT, SKILLS, UNITS, WAGE, type TypeId } from "../data/units";
 import { company, portrait } from "../art/figures";
 import { type Store, load, save } from "../storage";
 
@@ -101,7 +101,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
         ${t.general ? button("command", COMMANDS[t.general.command].name, u.rest.command) + button("rally", "Rally", u.rest.rally) : ""}
         <button data-do="guard">Guard</button><button data-do="swap">${(() => { const o = alive(B, "player").find((x) => x.col === u.col && x.row !== u.row); return o ? `Swap with ${typeOf(o).name}` : u.row ? "Step forward" : "Fall back<small>stays exposed</small>"; })()}</button></div>
       <p class="help">${targets(B, mode).length ? text : "Nobody is in reach. Guard, or change row."}</p>
-      ${chosen ? `<div class="fore">${f.map((x) => `<p>${esc(label(unit(B, x.target)))}: <b>${x.min}–${x.max}</b> lost${x.min >= unit(B, x.target).troops ? ", beaten" : ""}${x.counter ? "<br>They will strike back." : ""}</p>`).join("") || (chosen !== u.id ? `<p>${esc(label(unit(B, chosen)))}</p>` : "")}</div>
+      ${chosen ? `<div class="fore">${f.map((x) => `<p>${esc(label(unit(B, x.target)))}: <b>${x.min}–${x.max}</b> lost${x.min >= unit(B, x.target).troops ? ", beaten" : ""}${x.counter ? "<br>They will strike back." : ""}</p>`).join("") || (chosen !== u.id ? `<p>${esc(label(unit(B, chosen)))}${mode === "skill" && t.skill === "tend" ? `: <b>${mends(B, chosen)}</b> men back` : ""}</p>` : "")}</div>
         <button class="big" data-do="commit">${verb}</button>` : targets(B, mode).length ? `<p class="prompt">Choose ${mode === "rally" || t.skill === "tend" && mode === "skill" ? "one of your companies" : "a target"}.</p>` : ""}
       ${j.index === 0 && B.round <= 3 ? `<p class="tip">${TIPS[B.round - 1]}</p>` : ""}`;
   }
@@ -131,13 +131,13 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const fill = c && refillCost(c, j.silver);
     return `<div class="who">${info.general ? portrait(info.id) : ""}<div><h2>${info.name}</h2><p>${c ? `${c.men} of 100 men` : `${GREEN} men, for hire`}${c && kitWords(c) ? ` · ${kitWords(c)}` : ""}</p></div></div>
       ${c ? `<div class="orders">${kit("arms")}${kit("armour")}${c.men < 100 ? `<button data-do="refill" ${fill!.men > 0 ? "" : "disabled"}>Refill ${silver(fill!.men > 0 ? fill!.cost : refillCost(c).cost)}<small>${fill!.men > 0 ? `${fill!.men} men` : "not enough silver"}</small></button>` : ""}${j.line.some((p) => p.id === c.id) ? `<button data-do="stand-down">Stand down</button>` : ""}</div><p class="prompt">Tap a slot to place them.</p>`
-        : `<button class="big" data-do="hire" ${info.price > j.silver ? "disabled" : ""}>Hire for ${info.price} silver</button>${info.price > j.silver ? `<p class="prompt">You have ${j.silver}.</p>` : ""}`}
+        : `<button class="big" data-do="hire" ${info.price > j.silver ? "disabled" : ""}>Hire for ${info.price} silver</button><p>They draw ${WAGE} silver in wages after each win. Your army draws ${wages(j.army)} now.</p>${info.price > j.silver ? `<p class="prompt">You have ${j.silver}.</p>` : ""}`}
       <button data-do="unpick">Done</button>
       <p>${esc(info.note)}</p>${info.skill ? `<p><b>${SKILLS[info.skill].name}.</b> ${SKILLS[info.skill].text}</p>` : ""}${info.general ? `<p><b>${COMMANDS[info.general.command].name}.</b> ${COMMANDS[info.general.command].text}</p><p>${info.general.trait}</p><p>${esc(info.general.bio)}</p>` : ""}`;
   }
 
   function muster(): string {
-    const s = scenario(j), problem = lineProblem(j), hurt = j.army.some((c) => c.men < 100);
+    const s = scenario(j), problem = lineProblem(j), hurt = thinned(j);
     const out = j.army.filter((c) => !j.line.some((p) => p.id === c.id));
     const slot = (r: 0 | 1, c: number) => {
       const p = j.line.find((x) => x.row === r && x.col === c), own = p && companyOf(j, p.id);
@@ -146,13 +146,14 @@ export function mount(root: HTMLElement, store: Store | null): void {
     };
     const foe = (r: number) => [0, 1, 2, 3].map((c) => { const p = s.enemy.find((x) => x.row === r && x.col === c); return p ? `<div class="slot enemy">${company(p.type, "enemy", 100, 100, !!UNITS[p.type].general)}<span class="name">${UNITS[p.type].name}</span><span class="count">${p.troops ?? 100}</span>${pips(p)}${kitWords(p) ? `<span class="tag">${kitWords(p)}</span>` : ""}</div>` : `<div class="slot enemy"></div>`; }).join("");
     const chip = (type: TypeId, men: number, foot: string, data: string, on: boolean, off = false) => `<button ${data} class="${on ? "aim" : ""}${off ? " dear" : ""}">${company(type, "player", men, 100, !!UNITS[type].general)}<span>${UNITS[type].name}</span><b>${foot}</b></button>`;
-    return `<main class="muster${s.field.ford ? " ford" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav><span class="purse">${j.silver} silver</span>${spent(j) ? `<button data-do="take-back">Undo spending</button>` : ""}<button data-do="suggest">Arrange for me</button>${j.index || j.tries ? `<button data-do="restart">Start over</button>` : ""}</nav></header>
+    return `<main class="muster${s.field.ford ? " ford" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav><span class="purse">${j.silver} silver</span>${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button>${j.index || j.tries ? `<button data-do="restart">Start over</button>` : ""}</nav></header>
       <section class="lines"><div class="row enemy r1">${foe(1)}</div><div class="row enemy r0">${foe(0)}</div><div class="between"></div>
         <div class="row player r0">${[0, 1, 2, 3].map((c) => slot(0, c)).join("")}</div><div class="row player r1">${[0, 1, 2, 3].map((c) => slot(1, c)).join("")}</div></section>
       <aside>${picked ? sheet() : `${s.intro.map(speech).join("")}<p>${s.field.ford ? "Rain weakens bows by 30% and mud weakens charges by 30%, all battle. Wading weakens your front row by 20% for the first two rounds." : "Tap a company to improve or move it. Tap one below to hire it. You won't often fill every slot."}</p>
           ${idle(j.line).length ? `<p>${idle(j.line).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
           ${fragile(j.line).length ? `<p>${fragile(j.line).join(" and ")}: lightly armoured for the front row, with sturdier men behind.</p>` : ""}
-          <p class="prompt">${problem ?? `${j.line.length} in the line, ${s.enemy.length} against you.`}</p>${hurt ? `<button data-do="refill-all" ${j.army.some((c) => refillCost(c, j.silver).men > 0) ? "" : "disabled"}>Refill every company ${silver(j.army.reduce((n, c) => n + refillCost(c).cost, 0))}</button>` : ""}<button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button>`}</aside>
+          ${weak(j).length ? `<p>${weak(j).map((c) => `${UNITS[c.type].name} would go in with only ${c.men} men.`).join(" ")}</p>` : ""}
+          <p class="prompt">${problem ?? `${j.line.length} in the line, ${s.enemy.length} against you.`}</p>${hurt.length ? `<button data-do="refill-all" ${hurt.some((c) => refillCost(c, j.silver).men > 0) ? "" : "disabled"}>Refill the army ${silver(hurt.reduce((n, c) => n + refillCost(c).cost, 0))}</button>` : ""}<button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button>`}</aside>
       <section class="reserve" aria-label="Waiting, and for hire">${out.map((c) => chip(c.type, c.men, "Yours, waiting", `data-own="${c.id}"`, !!picked && "id" in picked && picked.id === c.id)).join("")}${[...new Set(j.forHire)].map((t) => { const n = j.forHire.filter((x) => x === t).length; return chip(t, GREEN, `${UNITS[t].price} silver${n > 1 ? ` ×${n}` : ""}`, `data-hire="${t}"`, !!picked && "hire" in picked && picked.hire === t, UNITS[t].price > j.silver); }).join("") || (out.length ? "" : "<p>Nobody is left to hire.</p>")}</section></main>`;
   }
 
