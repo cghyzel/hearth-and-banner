@@ -38,6 +38,7 @@ export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith s
 
 /** R-110: the end of the later wars. */
 export const LATE_CLOSING: { who: TypeId; text: string }[] = [
+  { who: "voss", text: "My great-great-grandfather had the room without the view. I'd hoped the family was past all that." },
   { who: "maud", text: "Three hundred years that tower's stood, and it only needed one new door. I'd call that a good day." },
   { who: "aldith", text: "The tower stands. I'll want the shot dug out of it before supper." },
 ];

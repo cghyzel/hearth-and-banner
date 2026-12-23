@@ -9,7 +9,7 @@ export type Unit = {
   guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number; shot?: number };
   gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number;
 };
-export type Field = { ford: boolean; rain: boolean; width?: 3 | 4 };
+export type Field = { ford: boolean; rain: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean };
 export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number };
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
@@ -41,6 +41,10 @@ export const columns = (f: Field) => [0, 1, 2, 3].slice(0, f.width ?? 4);
 export const FREE = ["hold", "cry", "whisper", "relight"];
 /** R-112: fired, and not yet loaded again. */
 export const reloading = (u: Unit) => !!u.rest.shot;
+/** Loading is done by its next turn, unless it still has that turn to lose. */
+export const loadState = (b: Battle, u: Unit) => (!u.rest.shot ? null : u.rest.shot > 1 || current(b).id === u.id ? "Reloading" : "Nearly loaded");
+/** R-125: nothing to choose: a cannon that is reloading can only wait. */
+export const forced = (b: Battle) => !b.outcome && legalActions(b).every((a) => a.kind === "guard" || a.kind === "retreat");
 export const typeOf = (u: Unit) => UNITS[u.type];
 export const label = (u: Unit) => `${u.side === "enemy" && !typeOf(u).general ? "Enemy " : ""}${typeOf(u).name}`;
 /** R-37: names a company in the reports, with its place when its side has another like it. */
@@ -74,7 +78,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
   const b: Battle = { rng: seed >>> 0, round: 0, order: [], units: [...make("player", player), ...make("enemy", enemy)],
     field, outcome: null, nightfall: false, log: [] };
   // R-19: a planned line is ready before the first blow lands.
-  for (const u of b.units) if (u.row === 0 && ["menatarms", "aldith", "spearmen"].includes(u.type)) u.guard = true;
+  for (const u of b.units) if (u.row === 0 && (field.drilled || ["menatarms", "aldith", "spearmen"].includes(u.type))) u.guard = true;
   startRound(b);
   beginTurn(b);
   return b;
@@ -198,7 +202,7 @@ function strikes(b: Battle, a: Action): Strike[] {
     case "aimed": case "picked": return [{ from: u, to, power: 1.5, aimed: true }];
     case "hook": return [{ from: u, to, power: 1, aimed: true, hook: true }];
     case "ranks": return [{ from: u, to, power: 0.55 }];
-    case "hail": return alive(b, to.side).filter((x) => x.row === 0).map((x) => ({ from: u, to: x, power: 0.45 }));
+    case "hail": return alive(b, to.side).filter((x) => x.row === 0).map((x) => ({ from: u, to: x, power: 0.6 }));
     case "charge": return [{ from: u, to, power: 1.5, charge: true }];
     default: return [];
   }
@@ -383,7 +387,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     if (c === "whisper" || c === "cry") {
       const n = Math.round((c === "cry" ? 12 : 24) * (leads(b, foe(u.side), "aldith", "voss") ? 0.75 : 1));
       const steady = alive(b, foe(u.side)).find((x) => x.type === "aldith" || x.type === "voss");
-      b.log.push(`${c === "cry" ? "Every company facing them" : named(b, unit(b, a.target))} ${c === "cry" || one(unit(b, a.target)) ? "loses" : "lose"} ${n} morale${steady ? `; ${typeOf(steady).name} steadies them` : ""}.`);
+      b.log.push(`${c === "cry" ? "Every company facing them" : named(b, unit(b, a.target))} ${c === "cry" || one(unit(b, a.target)) ? "loses" : "lose"} ${n} morale${steady && (c === "cry" || steady !== unit(b, a.target)) ? `; ${typeOf(steady).name} steadies them` : ""}.`);
     }
     if (c === "relight") for (const x of alive(b, u.side)) x.rest.shot = 0; // R-119
     if (c === "whisper") shake(b, unit(b, a.target), 24, ev);
@@ -399,7 +403,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   }
   // R-112: whoever fired misses their next turn's shot, unless they fired by ranks.
   if (!(a.kind === "skill" && t.skill === "ranks")) for (const s of list) if (typeOf(s.from).gun) s.from.rest.shot = 2;
-  if (wasReady && list.some((s) => s.from === u)) u.ready = false;
+  for (const s of list) if (s.from !== u || wasReady) s.from.ready = false;
   if (isFree(before, a)) { settleOutcome(b); return { battle: b, events: ev }; }
   if (wasFired) u.fury = false; // R-16: the cry lasts through the next action
   advance(b);
@@ -434,9 +438,16 @@ function settleOutcome(b: Battle) {
   b.gaveUp = true;
   b.log.push(b.outcome === "win" ? "What is left of their side yields." : "What is left of your side yields.");
   // R-98
-  for (const u of b.outcome === "win" ? alive(b, "enemy") : []) if (typeOf(u).general) {
+  for (const u of b.outcome === "win" ? alive(b, "enemy") : []) {
+    if (!typeOf(u).general) continue;
+    if (b.field.corner) { // R-123
+      Object.assign(u, { gone: "captured", goneRound: b.round, goneAt: b.log.length });
+      b.log.push(`${typeOf(u).name} is taken, with nowhere left to ride.`);
+      continue;
+    }
+    const alone = alive(b, "enemy").length === 1;
     Object.assign(u, { gone: "fled", goneRound: b.round, goneAt: b.log.length });
-    b.log.push(`${typeOf(u).name} rides away while the others lay down their arms.`);
+    b.log.push(`${typeOf(u).name} ${alone ? "sees it is over, and rides away" : "rides away while the others lay down their arms"}.`);
   }
 }
 

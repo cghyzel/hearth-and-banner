@@ -1,6 +1,6 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, reloading } from "../src/core/battle";
+import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, forced, loadState } from "../src/core/battle";
 import { startAt, width, act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
 import { LATER } from "../src/data/battles";
@@ -37,18 +37,18 @@ function board(b: Battle) {
   const cell = (side: "player" | "enemy", row: number, col: number) => {
     const u = alive(b, side).find((x) => x.row === row && x.col === col);
     if (!u) return "·".padEnd(34);
-    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", reloading(u) && "RELOADING", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
+    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", loadState(b, u)?.toUpperCase(), row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
     return `${typeOf(u).name}[${u.id}]${u.arms ? ` a+${u.arms}` : ""}${u.armour ? ` m+${u.armour}` : ""} ${u.troops}t ${u.morale}m ${flags}`.padEnd(34);
   };
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
   console.log(`\nRound ${b.round}/15${b.field.rain ? " · rain" : ""}${b.field.ford ? " · ford" : ""}   (t = troops, a+ = better arms, m+ = better armour, m = morale; under 40 wavers, 0 flees; shielded = general with 2 companies directly beside, behind or in front, 20% less damage; spears cover = set spears strike back for it; wall/guard = 45% less; fury = next attack +20%)`);
-  const seen = [b.units.some((u) => !u.gone && u.row === 1 && exposed(b, u)) && "Exposed", b.units.some((u) => !u.gone && u.morale < 40) && "Wavering", b.units.some((u) => !u.gone && u.ready) && "Ready", b.units.some((u) => !u.gone && reloading(u)) && "Reloading", b.units.some((u) => !u.gone && wading(b, u)) && "Wading"].filter(Boolean) as string[];
+  const seen = [b.units.some((u) => !u.gone && u.row === 1 && exposed(b, u)) && "Exposed", b.units.some((u) => !u.gone && u.morale < 40) && "Wavering", b.units.some((u) => !u.gone && u.ready) && "Ready", b.units.some((u) => !u.gone && loadState(b, u) === "Reloading") && "Reloading", b.units.some((u) => !u.gone && loadState(b, u) === "Nearly loaded") && "Nearly loaded", b.units.some((u) => !u.gone && wading(b, u)) && "Wading"].filter(Boolean) as string[];
   for (const s of seen) console.log(`${s.toUpperCase()}: ${STATES[s]}`);
   for (const [s, r, n] of rows) console.log(`${n} | ${columns(b.field).map((c) => cell(s, r, c)).join("| ")}`);
   if (b.round === 1) console.log("Round 1: the lines are still closing, so every blow does 20% less.");
   console.log(`Turn order: ${b.order.map((id) => name(b, id)).join(" > ")}`);
 }
-function runEnemies() { while (j.stage === "battle" && !isPlayersTurn(j)) j = act(j, enemyAction(j)).journey; }
+function runEnemies() { while (j.stage === "battle" && (!isPlayersTurn(j) || forced(j.battle!))) j = act(j, isPlayersTurn(j) ? { kind: "guard" } : enemyAction(j)).journey; }
 
 function show() {
   const s = scenario(j);
@@ -60,7 +60,7 @@ function show() {
     const facts = (id: TypeId) => { const u = UNITS[id]; return `${u.reach}, attack ${u.attack}, armour ${u.armour}, speed ${u.speed}, morale ${u.morale}. ${u.note}${u.skill ? ` ${SKILLS[u.skill].name}: ${SKILLS[u.skill].text}${again(SKILLS[u.skill].rest)}` : ""}${u.general ? ` Command, ${COMMANDS[u.general.command].name}: ${COMMANDS[u.general.command].text}${again(COMMANDS[u.general.command].rest)} Trait: ${u.general.trait}` : ""}`; };
     const told = new Set<TypeId>();
     for (const c of j.army) {
-      const price = (k: "arms" | "armour") => { const n = kitCost(c, k); return n === null ? `${k} at best` : `${k} +1 for ${n}`; };
+      const price = (k: "arms" | "armour") => { const n = kitCost(c, k, j); return n === null ? `${k} at best` : `${k} +1 for ${n}`; };
       console.log(`  #${c.id} ${c.type}: ${sheet(c)} (of 100 men), now attack ${numbers(c).attack}, armour ${numbers(c).armour}, speed ${numbers(c).speed}. ${price("arms")}, ${price("armour")}${c.men < 100 ? `, refill for ${refillCost(c).cost}` : ""}${told.has(c.type) ? "" : `\n       ${facts(c.type)}`}`);
       told.add(c.type);
     }
@@ -116,7 +116,7 @@ try {
     const problem = lineProblem(j, line);
     if (problem) throw new Error(problem);
     j = { ...j, line };
-  } else if (cmd === "hire") { j = hire(j, rest[0] as TypeId); console.log(`Hired. ${sheet(j.army.at(-1) as Company)}: number #${j.army.at(-1)!.id}, not in the line yet.`); }
+  } else if (cmd === "hire") { j = hire(j, rest[0] as TypeId); console.log(`Hired. ${sheet(j.army.at(-1) as Company)}: number #${j.army.at(-1)!.id}, ${j.line.some((p) => p.id === j.army.at(-1)!.id) ? "placed in an open slot" : "not in the line yet"}.`); }
   else if (cmd === "arms" || cmd === "armour") { const id = Number(rest[0]?.replace("#", "")); j = improve(j, id, cmd); if (!j.line.some((p) => p.id === id)) console.log("Note: they are not in the line. `undo` hands this back."); }
   else if (cmd === "refill") j = rest[0] === "all" ? refillAll(j) : refill(j, Number(rest[0]?.replace("#", "")));
   else if (cmd === "undo") j = takeBack(j);

@@ -1,10 +1,10 @@
-// R-120: the same battles with lines 3 and 4 wide. Usage: vite-node scripts/width.ts <3|4>
+// R-120: the same battles with lines 3 and 4 wide. Usage: vite-node scripts/width.ts <wide3|wide4>
 import { alive, current, forecast, perform } from "../src/core/battle";
 import { arrange, begin, choose, next, NARROW, scenario, scene, captured, startAt, width } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { HABITS, PLAYERS } from "./simulate";
 
-const [, , ...rest] = process.argv, narrow = rest.includes("3"), N = Number(process.env.N ?? 100);
+const [, , ...rest] = process.argv, narrow = rest.includes("wide3"), N = Number(process.env.N ?? 100);
 if (process.env.K) NARROW.fill(Number(process.env.K));
 type Tally = { battles: number; wins: number; rounds: number; turns: number; mine: number; walls: number; covered: number; front: number; idle: number; fielded: number; lead: number };
 for (const who of ["sensible", "careless"]) for (const from of [0, 3, 4]) {

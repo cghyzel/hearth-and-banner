@@ -23,7 +23,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-17** Whoever arrives in the front row by a change of row SHALL arrive guarding, including a unit swapped forward.
 - **R-18** Locked shields SHALL cover the unit and its neighbours until the unit that called it acts again, and MAY be
   held turn after turn.
-- **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard.
+- **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard; in the later wars, every company
+  in the front row SHALL.
 - **R-25** Set spears SHALL strike back at hand-to-hand attacks, spears included, on the spearmen, the units beside them and the unit in front.
 - **R-26** Cover from locked shields SHALL end when the company that called it leaves the field.
 - **R-15** Rain SHALL weaken ranged attacks; the ford SHALL weaken charges and units wading.
@@ -119,6 +120,11 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-117** Billmen SHALL be able to pull a company out of its guard, shields or spears, without being struck back.
 - **R-118** Longbows SHALL hit the back row as hard as the front.
 - **R-119** Maud Ashlock's order SHALL load every gun on her side at once.
+- **R-121** Cannon SHALL be for hire in 1464 but not in 1402.
+- **R-122** Between 1402 and 1464 every surviving company SHALL be brought back to full strength.
+- **R-123** WHEN Voss's side yields in 1464, he SHALL be taken, not ride away.
+- **R-124** Arms and armour SHALL cost twice as much in the later wars, so that hiring and improving are both worth weighing.
+- **R-125** WHILE a cannon can do nothing but reload, its turn SHALL pass by itself, on guard.
 - **R-120** THE GAME SHALL be playable with a line 3 or 4 companies wide, by the same rules, so the two can be compared.
 
 ## Journey

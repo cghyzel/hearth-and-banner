@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Action, type Battle, type Placement, type Unit, canSwap, createBattle, current, damage, forecast, legalActions, perform, reloading, unit } from "../src/core/battle";
-import { arrange, begin, hire, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
+import { type Action, type Battle, type Placement, type Unit, canSwap, createBattle, current, damage, forced, loadState, forecast, legalActions, perform, reloading, unit } from "../src/core/battle";
+import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
 import { UNITS, type TypeId } from "../src/data/units";
@@ -28,9 +28,37 @@ describe("later wars", () => {
     expect(next({ ...w, stage: "result" })).toMatchObject({ index: 4, stage: "muster" });
     expect(BATTLES[3].place + BATTLES[4].place).toMatch(/1402.*1464/);
   });
-  it("R-111: the new companies are for hire only in the later battles", () => {
-    BATTLES.forEach((b, i) => { for (const t of NEW) expect(b.forHire.includes(t)).toBe(i >= LATER); });
-    expect(hire(startAt(1, 3), "cannon").army.at(-1)!.type).toBe("cannon");
+  it("R-19: everyone in front starts on guard in the later wars", () => {
+    expect(begin(startAt(1, 3)).battle!.units.filter((u) => u.row === 0 && !u.guard).length).toBeLessThanOrEqual(1); // whoever acts first has dropped it
+    expect(createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1).units.some((u) => u.guard)).toBe(false);
+  });
+  it("R-111, R-121: the new companies are for hire only in the later battles, and cannon only in 1464", () => {
+    BATTLES.forEach((b, i) => { for (const t of NEW) expect(b.forHire.includes(t)).toBe(i >= (t === "cannon" ? 4 : LATER)); });
+  });
+  it("R-122: the years between the later wars fill the companies up again", () => {
+    const j = startAt(1, 3); j.army.forEach((c) => { c.men = 60; });
+    const w = begin(j); w.battle!.outcome = "win";
+    expect(next({ ...w, stage: "result" }).army.every((c) => c.men === 100)).toBe(true);
+  });
+  it("R-123: Voss is taken when his side yields in 1464", () => {
+    const b = turn(createBattle([at("cannon", 1, 0), at("aldith", 0, 0), at("knights", 0, 1)], [at("voss", 0, 0), at("archers", 1, 1), ...([1, 2, 3] as const).map((c) => at("axemen", 0, c))], { ...dry, corner: true }, 1), "p1");
+    b.units.filter((u) => u.type === "axemen").forEach((u) => { u.gone = "fallen"; });
+    unit(b, "e1").troops = 30; unit(b, "e2").troops = 1; b.order = b.order.filter((id) => !unit(b, id).gone);
+    expect(unit(does(b, { kind: "attack", target: "e2" }), "e1").gone).toBe("captured");
+  });
+  it("R-124: arms cost twice as much in the later wars", () => {
+    const j = startAt(1, 3), c = j.army[0];
+    expect(kitCost(c, "arms", j)).toBe(2 * kitCost(c, "arms", newJourney(1))!);
+    expect(j.silver - improve(j, c.id, "arms").silver).toBe(kitCost(c, "arms", j));
+  });
+  it("R-125: a reloading cannon has nothing to decide", () => {
+    const b = turn(field(), "p2");
+    expect(forced(b)).toBe(false);
+    unit(b, "p2").rest.shot = 1;
+    expect([forced(b), loadState(b, unit(b, "p2"))]).toEqual([true, "Reloading"]);
+    unit(b, "p1").rest.shot = 1;
+    expect(loadState(b, unit(b, "p1"))).toBe("Nearly loaded");
+    expect(hire({ ...startAt(1, 4) }, "cannon").army.at(-1)!.type).toBe("cannon");
   });
   it("R-112: a gun that fires misses its next turn's shot, then can fire again", () => {
     let b = does(turn(field(), "p1"), { kind: "attack", target: "e1" });
@@ -125,7 +153,8 @@ describe("later balance", () => {
   it("R-71: no one kind of company is the answer to both later battles", () => {
     const wins = (i: number, l: Placement[]) => Array.from({ length: 50 }, (_, s) => +(play(i, PLAYERS.sensible, s * 31 + 7, l).outcome === "win")).reduce((a, b) => a + b);
     const mixed = [3, 4].map((i) => wins(i, line("maud", "handgunners", "longbowmen", "cannon")));
-    for (const t of ["handgunners", "cannon", "longbowmen"] as TypeId[]) {
+    // Cannon can't be had in 1402 at all, so it can't be the answer to both.
+    for (const t of ["handgunners", "longbowmen"] as TypeId[]) {
       const same = [3, 4].map((i) => wins(i, line("maud", t, t, t)));
       expect(same[0] - mixed[0] > 5 && same[1] - mixed[1] > 5).toBe(false);
     }

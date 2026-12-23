@@ -45,7 +45,7 @@ const kitOut = (kits: Kit[]): Habit => (j) => {
   const lined = new Set(arrange(j.army, undefined, width(j)).map((p) => p.id));
   for (let level = 0; level < 2; level++) for (const c of j.army) for (const kit of kits) {
     const now = j.army.find((x) => x.id === c.id)!;
-    if (lined.has(c.id) && c.type !== "chaplain" && now[kit] === level && kitCost(now, kit)! <= j.silver) j = improve(j, c.id, kit);
+    if (lined.has(c.id) && c.type !== "chaplain" && now[kit] === level && kitCost(now, kit, j)! <= j.silver) j = improve(j, c.id, kit);
   }
   return j;
 };
@@ -69,10 +69,10 @@ export const HABITS: Record<string, Habit> = {
   mixed: chain(refillAll, hireAll(["billmen", "handgunners", "longbowmen", "cannon", ...BODIES]), kitOut(["arms", "armour"])),
   knights: chain(refillAll, hireAll(["knights", ...BODIES]), kitOut(["armour", "arms"])),
 };
-export function campaign(habit: Habit, seed: number, grain: "hild" | "horses", singer: "duncan" | "ransom", player = PLAYERS.sensible, from = 0, narrow = false) {
+export function campaign(habit: Habit, seed: number, grain: "hild" | "horses", singer: "duncan" | "ransom", player = PLAYERS.sensible, from = 0, narrow = false, most = 18) {
   let j = from || narrow ? startAt(seed, from, narrow) : newJourney(seed);
   const log: { index: number; win: boolean; fielded: number; unspent: number; tries: number }[] = [];
-  while (j.stage !== "done" && log.length < 18) {
+  while (j.stage !== "done" && log.length < most) {
     j = habit(j);
     j = begin({ ...j, line: arrange(j.army, j.wary, width(j)) });
     let b = j.battle!;
@@ -85,7 +85,7 @@ export function campaign(habit: Habit, seed: number, grain: "hild" | "horses", s
   }
   return { log, finished: j.stage === "done", flags: j.flags };
 }
-if (process.argv.some((a) => a.endsWith("simulate.ts"))) {
+if (process.argv[1]?.includes("vite-node") && !process.argv.at(-1)!.startsWith("wide")) {
   const part = process.argv.at(-1), N = 100, avg = (l: number[]) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN);
   const row = (name: string, habit: Habit, grain: "hild" | "horses", singer: "duncan" | "ransom", player: Player) => {
     const runs = Array.from({ length: N }, (_, s) => campaign(habit, s * 7919 + 3, grain, singer, player));
@@ -102,9 +102,9 @@ if (process.argv.some((a) => a.endsWith("simulate.ts"))) {
     process.exit();
   }
   console.log(`First-try wins, with companies fielded; ${N} campaigns a row`);
-  if (part !== "2" && part !== "3") for (const [n, h] of Object.entries(HABITS).slice(0, 5)) row(`hild, ${n}`, h, "hild", "duncan", PLAYERS.sensible);
-  if (part === "late") {
-    for (const narrow of [false, true]) for (const n of ["one hire, then arms", "armour first", "bows", "mixed", "guns", "knights"]) for (const who of ["sensible", "careless"]) {
+  if (!["2", "3", "late3", "late4"].includes(part!)) for (const [n, h] of Object.entries(HABITS).slice(0, 5)) row(`hild, ${n}`, h, "hild", "duncan", PLAYERS.sensible);
+  if (part === "late3" || part === "late4") {
+    for (const narrow of [part === "late3"]) for (const n of ["one hire, then arms", "armour first", "bows", "mixed", "guns", "knights"]) for (const who of ["sensible", "careless"]) {
       const f = [3, 4].map((i) => Math.round(avg(Array.from({ length: 60 }, (_, s) => +campaign(HABITS[n], s * 7919 + 3, "hild", "duncan", PLAYERS[who], i, narrow).log[0].win)) * 100));
       console.log(`${narrow ? 3 : 4} wide ${n.padEnd(20)} ${who.padEnd(8)} | 1402 ${f[0]}% | 1464 ${f[1]}%`);
     }

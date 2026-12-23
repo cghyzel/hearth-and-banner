@@ -1,4 +1,4 @@
-import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, columns, reloading } from "../core/battle";
+import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, columns, forced, loadState, reloading } from "../core/battle";
 import { startAt, width, act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { LATER } from "../data/battles";
 import { DUNCAN_FLED, LATE_CLOSING, closing, type Choice } from "../data/story";
@@ -34,15 +34,16 @@ export function mount(root: HTMLElement, store: Store | null): void {
   }
   function schedule() {
     clearTimeout(timer);
-    if (j.stage !== "battle" || isPlayersTurn(j)) return;
-    timer = window.setTimeout(() => commit(enemyAction(j)), fast ? 250 : 950);
+    const waits = isPlayersTurn(j) && forced(b());
+    if (j.stage !== "battle" || confirmLeave || (isPlayersTurn(j) && !waits)) return;
+    timer = window.setTimeout(() => commit(waits ? { kind: "guard" } : enemyAction(j)), fast ? 250 : 950);
   }
 
   const pct = (n: number) => `${Math.max(0, Math.min(100, n))}%`;
   /** One stitch for each improvement: gold for arms, blue for armour. */
   const pips = (k: { arms?: number; armour?: number }) => (k.arms || k.armour ? `<span class="pips" aria-hidden="true">${"<i></i>".repeat(k.arms ?? 0)}${"<i class=\"mail\"></i>".repeat(k.armour ?? 0)}</span>` : "");
   const kitWords = (k: { arms?: number; armour?: number }) => [k.arms && `${KIT[k.arms]} arms`, k.armour && `${KIT[k.armour]} armour`].filter(Boolean).join(", ");
-  const states = (u: Unit): string[] => { const B = b(); return [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", reloading(u) && "Reloading", u.ready && "Ready", u.morale < WAVER && "Wavering", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near"].filter((x): x is string => !!x); };
+  const states = (u: Unit): string[] => { const B = b(); return [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.morale < WAVER && "Wavering", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near"].filter((x): x is string => !!x); };
   function tile(u: Unit | undefined, side: string, row: number, col: number): string {
     if (!u && side === "player" && row === 0 && isPlayersTurn(j) && openings(b(), current(b())).includes(col)) return `<button class="slot player open" data-step="${col}">Step in here</button>`;
     if (!u) return `<div class="slot ${side}" aria-hidden="true"></div>`;
@@ -126,7 +127,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const c = picked && "id" in picked ? companyOf(j, picked.id) : undefined;
     const type = c?.type ?? (picked as { hire: TypeId }).hire, info = UNITS[type];
     const kit = (k: Kit) => {
-      const cost = kitCost(c!, k);
+      const cost = kitCost(c!, k, j);
       return `<button data-kit="${k}" ${cost === null || cost > j.silver ? "disabled" : ""}>${cost === null ? `${KIT[2]} ${k}` : `${KIT[c![k] + 1]} ${k} ${silver(cost)}`}<small>${cost === null ? "as good as it gets" : KIT_TEXT[k]}</small></button>`;
     };
     const fill = c && refillCost(c, j.silver);

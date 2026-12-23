@@ -1,6 +1,6 @@
 import { BATTLES, LATE_START, LATER, START, type Scenario } from "../data/battles";
 import { DUNCAN, HILD, type Flag, type Scene } from "../data/story";
-import { KIT, KIT_COST, STEP, UNITS, WAGE, type TypeId } from "../data/units";
+import { KIT, KIT_COST, LATE_KIT_COST, STEP, UNITS, WAGE, type TypeId } from "../data/units";
 import { columns, type Action, type Battle, type Event, type Placement, alive, typeOf, yielded, createBattle, current, legalActions, perform, unit } from "./battle";
 import { autoResolve, decide } from "./tactics";
 
@@ -69,7 +69,7 @@ export function startAt(seed: number, index = 0, narrow = false): Journey {
   const s = LATE_START[index];
   if (index && !s) throw new Error("No army is waiting there");
   const j = { ...newJourney(seed), ...(narrow ? { narrow } : {}) };
-  return pitch(!s ? j : { ...j, index, silver: s.silver, forHire: [...BATTLES[index].forHire], army: s.army.reduce<Company[]>((a, t) => recruit(a, t), []) });
+  return pitch(!s ? j : { ...j, index, silver: s.silver - (narrow ? s.less : 0), forHire: [...BATTLES[index].forHire], army: (narrow ? s.army.filter((t) => t !== "spearmen" && t !== "billmen") : s.army).reduce<Company[]>((a, t) => recruit(a, t), []) });
 }
 
 // ---- Camp ----
@@ -79,7 +79,7 @@ export function refillCost(c: Company, silver = Infinity): { men: number; cost: 
   const each = UNITS[c.type].price * 0.5 / FULL, men = Math.min(FULL - c.men, Math.floor(silver / each));
   return { men, cost: Math.ceil(men * each) };
 }
-export const kitCost = (c: Company, kit: Kit): number | null => KIT_COST[c[kit]] ?? null;
+export const kitCost = (c: Company, kit: Kit, j?: { index: number }): number | null => (j && j.index >= LATER ? LATE_KIT_COST : KIT_COST)[c[kit]] ?? null;
 const before = (j: Journey): Purse[] => [...j.past, structuredClone({ army: j.army, silver: j.silver, forHire: j.forHire })];
 const change = (j: Journey, c: Company, cost: number): Journey => ({ ...j, past: before(j), silver: j.silver - cost, army: j.army.map((x) => (x.id === c.id ? c : x)) });
 const atCamp = (j: Journey) => { if (j.stage !== "muster") throw new Error("Only at camp, before a battle"); };
@@ -102,7 +102,7 @@ export function hire(j: Journey, type: TypeId): Journey {
 }
 export function improve(j: Journey, id: number, kit: Kit): Journey {
   atCamp(j);
-  const c = company(j, id), cost = c && kitCost(c, kit);
+  const c = company(j, id), cost = c && kitCost(c, kit, j);
   if (!c) throw new Error("No such company.");
   if (cost === null || cost === undefined) throw new Error("That can't be made any better.");
   if (cost > j.silver) throw new Error("Not enough silver.");
@@ -151,7 +151,7 @@ export function homecoming(j: Journey): Company[] {
 }
 
 /** R-120: fewer enemies, so each is larger, to keep the battle as hard as the wide one. */
-export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.6, 1.55];
+export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.15, 1.08];
 export function scenario(j: Journey): Scenario {
   const s = BATTLES[j.index];
   return j.narrow ? { ...s, enemy: s.narrow.map((p) => ({ ...p, troops: Math.round((p.troops ?? 100) * NARROW[j.index]) })), field: { ...s.field, width: 3 } } : s;
@@ -209,7 +209,8 @@ function homeward(j: Journey): string[] {
   }));
   if (!scenario(j).prize) return lost.length ? [`Lost: ${lost.join(", ")}.`] : [];
   return [...(lost.length ? [`Lost for good, with all they carried: ${lost.join(", ")}.`] : []), ...(back ? [`${back} of the hurt will be back on their feet.`] : []),
-    `The dale pays you ${scenario(j).prize} silver, less ${scenario(j).prize - payday(j)} in wages.`];
+    `The dale pays you ${scenario(j).prize} silver, ${wages(homecoming(j)) ? `less ${scenario(j).prize - payday(j)} in wages` : "and there is nobody left to draw wages"}.`,
+    ...(j.index === LATER ? ["Sixty years pass. Sons and daughters fill the old companies back to full strength."] : [])];
 }
 
 const DRY = " The farms have no more silver to send.";
@@ -284,7 +285,7 @@ export function whyLost(j: Journey): string {
   const first = lost[0], name = typeOf(first).name;
   const began = j.line[Number(first.id.slice(1)) - 1] ?? first; // where the company stood at the muster
   const beside = j.line.filter((p) => (p.row === began.row && Math.abs(p.col - began.col) === 1) || (p.col === began.col && p.row !== began.row)).length;
-  const reasons: string[] = [];
+  const reasons: string[] = [], foes = b.units.filter((u) => u.side === "enemy").length;
   const hurt = alive(b, "enemy").filter((u) => u.troops < u.max * 0.75).length;
   const healed = b.mended?.enemy ?? 0;
   const fled = lost.filter((u) => u.gone === "fled").length;
@@ -308,6 +309,7 @@ export function whyLost(j: Journey): string {
   const refilled = lost.some((u) => u !== first && u.col === first.col && u.row === 0);
   if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. A reserve can step into any gap in the front."
     : "The rest went one after another. Guard whoever they're all hitting, and set your own companies on one of theirs together."}`);
+  if (j.line.length <= foes - 3) reasons.splice(1, 0, `You had ${j.line.length} companies against ${foes}. Numbers tell, so fill another slot if you can.`);
   return reasons.slice(0, 2).join(" ");
 }
 
@@ -350,6 +352,8 @@ function march(j: Journey, won?: Flag): Journey {
   if (won === "duncan") army = recruit(recruit(army, "duncan"), "axemen", 80);
   if (won === "ransom") silver += 160;
   if (j.index === 1 && !captured(j, "duncan")) silver += 90; // R-92
+  // R-122: between the later wars there is time to make good.
+  if (j.index === LATER) army = army.map((c) => ({ ...c, men: FULL }));
   if (j.index === LATER - 1 || j.index === BATTLES.length - 1) return { ...j, army, stage: "done", flags: j.index < LATER && captured(j, "voss") ? [...j.flags, "voss"] : j.flags, battle: null };
   return pitch({ ...j, army, silver, forHire: [...BATTLES[j.index + 1].forHire], index: j.index + 1, tries: 0, wary: undefined, stage: "muster", battle: null, auto: false });
 }

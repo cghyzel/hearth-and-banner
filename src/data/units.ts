@@ -21,7 +21,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. The riders are left unguarded, so have somebody near." },
   hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears on that company. Nobody strikes back." },
   ranks: { name: "Fire by ranks", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
-  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 45% damage each. Then reload." },
+  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 60% damage each. Then reload." },
   tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Less as the chaplain's own company thins." },
 };
 
@@ -29,7 +29,7 @@ export const COMMANDS: Record<CommandId, { name: string; rest: number; text: str
   hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn, or ready a harder blow." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
   loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side that is loaded shoots one enemy for 60% damage. Best with three or more shooters." },
-  relight: { name: "Matches lit", rest: 3, text: "Every gun and cannon on your side is loaded at once. Doesn't use the turn." },
+  relight: { name: "Matches lit", rest: 4, text: "Every gun and cannon on your side is loaded at once. Doesn't use the turn." },
   whisper: { name: "A better offer", rest: 4, text: "One enemy company loses 24 morale. Doesn't use the turn." },
   cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
@@ -49,13 +49,13 @@ const list: UnitType[] = [
     note: "Fast and heavy. Ride them into a gap, not into spears." },
   { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
-  { id: "billmen", name: "Billmen", reach: "melee", attack: 23, armour: 12, speed: 8, morale: 75, price: 80, skill: "hook",
+  { id: "billmen", name: "Billmen", reach: "melee", attack: 25, armour: 12, speed: 8, morale: 76, price: 80, skill: "hook",
     note: "Long hooked blades. They drag a company out of its guard, and hit riders 30% harder." },
-  { id: "longbowmen", name: "Longbowmen", reach: "ranged", attack: 19, armour: 4, speed: 12, morale: 68, price: 80, skill: "volley",
+  { id: "longbowmen", name: "Longbowmen", reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 68, price: 80, skill: "volley",
     note: "Shoot every turn, and hit the back row as hard as the front." },
-  { id: "handgunners", name: "Handgunners", reach: "ranged", attack: 27, armour: 6, speed: 6, morale: 62, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
-    note: "Shot ignores 60% of armour and frightens. They fire, then reload for a turn." },
-  { id: "cannon", name: "Cannon", reach: "ranged", attack: 38, armour: 3, speed: 3, morale: 60, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
+  { id: "handgunners", name: "Handgunners", reach: "ranged", attack: 32, armour: 10, speed: 6, morale: 70, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
+    note: "Shot ignores 60% of armour and frightens. They shoot from behind stout wooden screens. They fire, then reload for a turn." },
+  { id: "cannon", name: "Cannon", reach: "ranged", attack: 40, armour: 10, speed: 3, morale: 68, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
     note: "The ball goes through the front company into the one behind, for half. Guarding doesn't help. Slow, reloads for a turn, and can't be moved in battle." },
   { id: "aldith", name: "Aldith Thorne", reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
     note: "Shield company. Holds the front.",
@@ -73,7 +73,7 @@ const list: UnitType[] = [
     note: "Axe company. Wants the front.",
     general: { epithet: "The Tanner's Son", command: "cry", invented: true, trait: "Your axemen hit 15% harder.",
       bio: "Rose from a tannery to a warband by never once asking a man to go first. Sings badly before battles." } },
-  { id: "maud", name: "Maud Ashlock", reach: "ranged", attack: 28, armour: 7, speed: 7, morale: 80, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
+  { id: "maud", name: "Maud Ashlock", reach: "ranged", attack: 32, armour: 10, speed: 7, morale: 84, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
     note: "Gun company. Best in the back row. They fire, then reload for a turn.",
     general: { epithet: "Bell-founder of Yarm", command: "relight", invented: true, trait: "Your guns and cannon hit 10% harder.",
       bio: "Cast bells until somebody asked what else would hold a loud noise. Deaf in the left ear, and sits accordingly." } },
@@ -87,6 +87,8 @@ export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<Ty
 /** R-84: names for arms and armour as they improve, and what each step costs. */
 export const KIT = ["Plain", "Good", "Fine"];
 export const KIT_COST = [10, 20];
+/** R-124: harness and weapons of the later wars cost more. */
+export const LATE_KIT_COST = [20, 40];
 export const KIT_TEXT = { arms: "25% more damage", armour: "hurt less, but acts later" };
 /** R-89: what each company but the generals' draws after a win. */
 export const WAGE = 15;
@@ -100,7 +102,8 @@ export const STATES: Record<string, string> = {
   "Spears set": "45% less damage, and it strikes back at anyone but bows.", "Fired up": "Its next attack hits 20% harder.",
   Ready: "It held last turn, so its next blow lands 50% harder.",
   Wavering: "Morale is under 40: it hits 20% less hard. At no morale it runs.", Exposed: "Nobody stands in front, so any enemy can strike it.",
-  Reloading: "It has fired, and can't fire again until its turn after next. It can still guard, or fire by ranks.",
+  Reloading: "It has fired, and spends its next turn loading. Handgunners can still fire by ranks.",
+  "Nearly loaded": "It can fire on its next turn.",
   Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "A general with two companies beside, behind or in front takes 20% less damage.",
   "Spears near": "They don't protect it, but set spears nearby strike back at anyone who attacks it hand to hand.",
 };

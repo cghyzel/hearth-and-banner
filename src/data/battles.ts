@@ -46,29 +46,29 @@ export const BATTLES: Scenario[] = [
     enemy: strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
     narrow: strong(kitted(line(["menatarms", "voss", "axemen"], ["chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
-  { name: "Sorley Moor", place: "The border, autumn 1402", field: { ford: false, rain: false }, prize: 220, wits: 0.75,
+  { name: "Sorley Moor", place: "The border, autumn 1402", field: { ford: false, rain: false, drilled: true }, prize: 240, wits: 0.75,
     intro: [
-      { who: "maud", text: "They fire once, then they want feeding. Keep somebody large in front of them while they eat." },
-      { who: "aldith", text: "My great-grandmother held this moor with shields. She'd have hated the smell." },
+      { who: "maud", text: "Maud Ashlock, bells and other loud noises. They fire once, then they want feeding. Keep somebody large in front of them while they eat." },
+      { who: "aldith", text: "Every Thorne names a daughter Aldith. The first one held this moor with shields. She'd have hated the smell." },
       { who: "voss", text: "A Thorne, on a moor, being stubborn! My family has always found yours so easy to find." },
     ],
     enemy: strong(kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["longbowmen", "chaplain", "handgunners", "longbowmen"]), ["voss", 0, 1]), ["voss", 110]),
     narrow: strong(kitted(line(["billmen", "voss", "menatarms"], ["longbowmen", "chaplain", "handgunners"]), ["voss", 0, 1]), ["voss", 110]),
-    forHire: ["billmen", "billmen", "menatarms", "spearmen", "longbowmen", "longbowmen", "handgunners", "handgunners", "cannon", "chaplain", "knights"] },
-  { name: "The Guns at Thornbeck", place: "Under the old tower, spring 1464", field: { ford: false, rain: false }, prize: 0, wits: 0.8,
+    forHire: ["billmen", "billmen", "menatarms", "spearmen", "longbowmen", "longbowmen", "handgunners", "handgunners", "crossbows", "chaplain", "knights"] },
+  { name: "The Guns at Thornbeck", place: "Under the old tower, spring 1464", field: { ford: false, rain: false, drilled: true, corner: true }, prize: 0, wits: 0.8,
     intro: [
       { who: "aldith", text: "He's brought a cannon to my tower. It has stood three hundred years and he's brought a cannon." },
-      { who: "maud", text: "One gun, one crew, and it can't be moved. It's as slow as a Sunday. Ours needn't be." },
+      { who: "maud", text: "One gun, one crew, and it can't be moved. Put a ball in it before it puts two in us." },
       { who: "voss", text: "Open the gate and I'll swear to anything you like! I've brought my own Bible." },
     ],
-    enemy: strong(kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["handgunners", "cannon", "chaplain", "longbowmen"]), ["voss", 0, 1]), ["voss", 110]),
-    narrow: strong(kitted(line(["billmen", "voss", "menatarms"], ["handgunners", "cannon", "chaplain"]), ["voss", 0, 1], ["menatarms", 0, 1]), ["voss", 110]),
+    enemy: strong(kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["handgunners", "cannon", "chaplain", "longbowmen"]), ["voss", 0, 1]), ["cannon", 80], ["handgunners", 80]),
+    narrow: strong(kitted(line(["billmen", "voss", "menatarms"], ["handgunners", "cannon", "chaplain"]), ["voss", 0, 1]), ["cannon", 80], ["handgunners", 80]),
     forHire: ["billmen", "billmen", "menatarms", "spearmen", "longbowmen", "longbowmen", "handgunners", "handgunners", "cannon", "cannon", "chaplain", "knights"] },
 ];
 /** R-110: an army for each later battle, for those who start there. */
-export const LATE_START: Record<number, { army: TypeId[]; silver: number }> = {
-  3: { army: ["aldith", "maud", "menatarms", "spearmen", "longbowmen"], silver: 190 },
-  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 300 },
+export const LATE_START: Record<number, { army: TypeId[]; silver: number; /** Fewer slots to fill when the line is three wide. */ less: number }> = {
+  3: { army: ["aldith", "maud", "menatarms", "spearmen", "longbowmen"], silver: 330, less: 50 },
+  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 430, less: 10 },
 };
 
 /** What you begin with (R-80). */
