@@ -26,14 +26,16 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   Riders SHALL reach the whole enemy front and any back-row company with nobody in front of it, wherever it stands. (The owner:
   "backline units should be attackable by cavalry if there is not a frontline unit ahead of them".)
 - **R-134** Locked shields SHALL also shelter the company right behind the one that calls them.
+- **R-136** Aldith SHALL be able to stand in for a company beside or behind her: until she acts again, a blow aimed at that company
+  alone SHALL land on her, and the forecast SHALL say so. Blows that sweep several companies SHALL get past.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
 - **R-14** Skills and commands SHALL need turns to recover before they can be used again.
 - **R-16** A battle cry's extra damage SHALL last through each ally's next action.
 - **R-17** Whoever arrives in the front row by a change of row SHALL arrive guarding, including a unit swapped forward.
-- **R-18** Locked shields SHALL cover the unit and up to two on each side of it, so a middle slot covers all four, until the unit that called it acts again, and MAY be
-  held turn after turn.
+- **R-18** Locked shields SHALL cover the unit and up to two on each side of it, so a middle slot covers all four, until the unit that called it acts again. It
+  SHALL NOT be called on two turns running.
 - **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard.
 - **R-25** Set spears SHALL strike back at hand-to-hand attacks, spears included, on the spearmen, the units beside them and the unit in front.
 - **R-26** Cover from locked shields SHALL end when the company that called it leaves the field.
@@ -47,8 +49,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-23** WHILE a general has two or more companies beside or behind them, their household SHALL take part of any blow
   aimed at them, so no general falls before acting to a simple rush.
 
-- **R-24** Words SHALL be free and blows SHALL cost the turn: after a rally, "Not one step" or "Burning-day cry", the
-  general SHALL still act.
+- **R-24** Words SHALL be free and blows SHALL cost the turn: after a rally or "Burning-day cry", the general SHALL
+  still act. "Not one step" SHALL cost the turn, and SHALL NOT put a dragged company back under cover.
 
 ## Ending
 - **R-30** A battle SHALL end when one side has nobody left, when the player retreats, or at nightfall after round 15,

@@ -18,7 +18,7 @@ describe("formation and turns", () => {
     expect(createBattle(nine.slice(0, 8), [p("archers", 0, 0)], open, 1).units).toHaveLength(9);
   });
   it("R-02: everyone acts once a round, faster units generally first", () => {
-    const b = createBattle([p("crossbows", 0, 0), p("knights", 0, 1)], [p("chaplain", 0, 0)], open, 3);
+    const b = createBattle([p("cannon", 0, 0), p("knights", 0, 1)], [p("chaplain", 0, 0)], open, 3);
     expect([...b.order].sort()).toEqual(["e1", "p1", "p2"]);
     expect(b.order[0]).toBe("p2");
     expect(b.order[2]).toBe("p1");
@@ -128,11 +128,14 @@ describe("fighting", () => {
     const b = turn(createBattle([p("aldith", 0, 0), p("crossbows", 1, 0)], [p("axemen", 0, 0)], open, 5), "p1");
     expect(unit(perform(b, { kind: "swap" }).battle, "p2")).toMatchObject({ row: 0, guard: true });
   });
-  it("R-18: locked shields last until their caller acts again, and can be held", () => {
+  it("R-18: locked shields last until their caller acts again, and not twice running", () => {
     let b = turn(createBattle([p("menatarms", 0, 0), p("spearmen", 0, 1)], [p("axemen", 0, 0)], open, 5), "p1");
     b = perform(b, { kind: "skill", target: "p1" }).battle;
     for (let i = 0; i < 6 && current(b).id !== "p1"; i++) { expect(unit(b, "p2").wall).toBe("p1"); b = perform(b, { kind: "guard" }).battle; }
     expect(unit(b, "p2").wall).toBeNull();
+    expect(legalActions(b).some((a) => a.kind === "skill")).toBe(false);
+    b = perform(b, { kind: "guard" }).battle;
+    while (current(b).id !== "p1") b = perform(b, { kind: "guard" }).battle;
     expect(legalActions(b).some((a) => a.kind === "skill")).toBe(true);
   });
   it("R-23: two companies close by shield a general", () => {
@@ -200,9 +203,15 @@ describe("morale and ending", () => {
     expect(legalActions(turn(b, "p2")).some((a) => a.kind === "rally")).toBe(false);
   });
   it("R-24: words are free, blows are not", () => {
-    const b = turn(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0)], open, 2), "p1");
+    const b = turn(createBattle([p("duncan", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0)], open, 2), "p1");
     const held = perform(b, { kind: "command", target: "p1" }).battle;
     expect(current(held).id).toBe("p1");
+    const line = turn(createBattle([p("aldith", 0, 0), p("axemen", 0, 1)], [p("axemen", 0, 0)], open, 2), "p1");
+    unit(line, "p2").dragged = true;
+    const firm = perform(line, { kind: "command", target: "p1" }).battle;
+    expect(firm.log.join()).toMatch(/Not one step/);
+    expect(firm.order).not.toContain("p1"); // it takes the turn
+    expect(unit(firm, "p2").guard).toBe(false); // and can't put a dragged company back under cover
     const rallied = perform(held, { kind: "rally", target: "p2" }).battle;
     expect(current(rallied).id).toBe("p1");
     expect(legalActions(rallied).some((a) => a.kind === "command" || a.kind === "rally")).toBe(false);

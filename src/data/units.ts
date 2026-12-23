@@ -5,7 +5,7 @@ export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbow
 /** R-130: what a company is, for who beats whom. */
 export type Kind = "shields" | "spears" | "blades" | "riders" | "shooters" | "clergy";
 export type CommandId = "hold" | "ride" | "loose" | "cry" | "whisper" | "relight";
-export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend" | "hook" | "ranks" | "hail";
+export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend" | "hook" | "ranks" | "hail" | "ward";
 
 export type UnitType = {
   id: TypeId; name: string; reach: Reach; attack: number; armour: number; speed: number; morale: number;
@@ -14,7 +14,8 @@ export type UnitType = {
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  wall: { name: "Lock shields", rest: 1, text: "This unit and up to two on each side of it take 45% less until it acts again. Called from a middle slot, that is the whole row. It shelters the company right behind it too. Its own next blow lands 50% harder." },
+  ward: { name: "Stand in front", rest: 2, text: "Choose a company beside or behind her. Until she acts again she guards, and any blow aimed at that company alone lands on her instead. Volleys, Hew and cannon get past. Her next blow lands 50% harder." },
+  wall: { name: "Lock shields", rest: 2, text: "This unit and up to two on each side of it take 45% less until it acts again. Called from a middle slot, that is the whole row. It shelters the company right behind it too. Its own next blow lands 50% harder." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less until the next turn, and strike back at riders and anyone on foot who attack this unit, those beside it or the one in front. The next blow after that lands 50% harder." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for 60% damage each." },
@@ -28,7 +29,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
-  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn, or ready a harder blow." },
+  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards, each until it next acts, and gains 6 morale. No harder blow after it." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
   loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side that is loaded shoots one enemy for 60% damage. Best with three or more shooters." },
   relight: { name: "Matches lit", rest: 4, text: "Every gun and cannon on your side is loaded at once. Doesn't use the turn." },
@@ -39,16 +40,16 @@ export const COMMANDS: Record<CommandId, { name: string; rest: number; text: str
 /** R-130: the edge a company has over the kind it beats. */
 export const EDGE = (globalThis as { EDGE?: number }).EDGE ?? 0.35;
 const list: UnitType[] = [
-  { id: "menatarms", name: "Men-at-arms", kind: "shields", job: "Hold the line", beats: ["spears"], reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 75, skill: "wall",
-    note: "Mail and big shields. They hold the front." },
+  { id: "menatarms", name: "Men-at-arms", kind: "shields", job: "Hold the line", beats: ["spears"], reach: "melee", attack: 23, armour: 16, speed: 9, morale: 78, price: 70, skill: "wall",
+    note: "Mail and big shields. Locked together, they cover the whole row." },
   { id: "spearmen", name: "Spearmen", kind: "spears", job: "Stop horses", beats: ["riders"], reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, price: 65, skill: "brace",
     note: "Strongest in the front row, but they strike from the back too." },
   { id: "axemen", name: "Axemen", kind: "blades", job: "Break shields", beats: ["shields"], reach: "melee", attack: 24, armour: 8, speed: 11, morale: 72, price: 70, skill: "cleave",
     note: "Hit hard, die easily." },
   { id: "archers", name: "Archers", kind: "shooters", job: "Shoot down axemen", beats: ["blades"], reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 62, price: 65, skill: "volley",
     note: "Shoot anyone in either row. Keep them behind somebody." },
-  { id: "crossbows", name: "Crossbowmen", kind: "shooters", job: "Pierce armour", beats: ["shields"], reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 70, skill: "aimed",
-    note: "Slow. Their bolts ignore half of any armour." },
+  { id: "crossbows", name: "Crossbowmen", kind: "shooters", job: "Pierce armour", beats: ["shields"], reach: "ranged", attack: 23, armour: 7, speed: 8, morale: 64, price: 70, skill: "aimed",
+    note: "Their bolts ignore half of any armour." },
   { id: "knights", name: "Knights", kind: "riders", job: "Ride down bowmen", beats: ["shooters"], reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 90, mounted: true, skill: "charge",
     note: "Fast and heavy. They ride round to anyone left uncovered." },
   { id: "chaplain", name: "Chaplain", kind: "clergy", job: "Heal and hearten", beats: [], reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
@@ -61,8 +62,8 @@ const list: UnitType[] = [
     note: "Shot ignores 60% of armour and frightens. They shoot from behind stout wooden screens. They fire, then reload for a turn." },
   { id: "cannon", name: "Cannon", kind: "shooters", job: "Hit two companies deep", beats: [], reach: "ranged", attack: 40, armour: 10, speed: 3, morale: 68, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
     note: "The ball goes through the front company into the one behind, for half. Guarding doesn't help. The crew work behind stout wooden screens. Slow, reloads for a turn, and can't be moved in battle." },
-  { id: "aldith", name: "Aldith Thorne", kind: "shields", job: "Holds the line", beats: ["spears"], reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
-    note: "Shield company. Holds the front.",
+  { id: "aldith", name: "Aldith Thorne", kind: "shields", job: "Takes blows for others", beats: ["spears"], reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "ward",
+    note: "Shield company. Put her beside or in front of whoever you can't afford to lose.",
     general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
       bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },
   { id: "wymond", name: "Wymond Carrow", kind: "riders", job: "Rides down bowmen", beats: ["shooters"], reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, price: 70, mounted: true, skill: "charge",
@@ -99,11 +100,11 @@ export const KIT = ["Plain", "Good", "Fine"];
 export const KIT_COST = [10, 20];
 /** R-124: harness and weapons of the later wars cost more. */
 export const LATE_KIT_COST = [20, 40];
-export const KIT_TEXT = { arms: "25% more damage", armour: "hurt less, but acts later" };
+export const KIT_TEXT = { arms: "25% more damage", armour: "+9 armour, but acts later" };
 /** R-89: what each company but the generals' draws after a win. */
 export const WAGE = 15;
 /** R-84: what one step of arms or armour does. The battle and the company sheet both use these. */
-export const STEP = { arms: 0.25, armour: 12, speed: 1 };
+export const STEP = { arms: 0.25, armour: 9, speed: 1 };
 /** R-14: how soon a skill or an order can be used again, in words. */
 export const again = (rest: number) => (rest > 1 ? ` Ready again on ${rest === 2 ? "the turn after next" : `their ${["", "", "", "third", "fourth"][rest]} turn from now`}.` : "");
 /** R-99: the states a company can be in. */
@@ -116,12 +117,13 @@ export const STATES: Record<string, string> = {
   Reloading: "It has fired, and spends its next turn loading. Handgunners can still fire by ranks.",
   "Nearly loaded": "It can fire on its next turn.",
   Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "With two companies close by, a general takes 20% less damage.",
+  "Stood in for": "Blows aimed at it alone land on Aldith Thorne instead, until she acts again.",
   "Spears near": "They don't protect it, but set spears nearby strike back at anyone who attacks it hand to hand.",
 };
 /** R-135: each state in a few words, and whether it helps or hurts. */
 export const EFFECTS: Record<string, [good: boolean, short: string]> = {
   Guarding: [true, "45% less damage"], "Shields locked": [true, "45% less damage"], "Spears set": [true, "strikes back"],
-  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "20% less damage"], "Spears near": [true, "they strike back"],
+  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "20% less damage"], "Stood in for": [true, "Aldith takes the blows"], "Spears near": [true, "they strike back"],
   Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't take cover"],
   Reloading: [false, "can't shoot yet"], "Nearly loaded": [false, "fires next turn"], Wading: [false, "hits 20% less"],
 };

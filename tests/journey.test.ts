@@ -289,7 +289,7 @@ describe("army and silver", () => {
     expect(homecoming(won(tired)).find((c) => c.type === "wymond")!.men).toBe(60);
   });
   it("R-99: every state is explained, and orders say when they return", () => {
-    expect(Object.keys(STATES)).toHaveLength(13);
+    expect(Object.keys(STATES)).toHaveLength(14);
     expect(Object.keys(EFFECTS).sort()).toEqual(Object.keys(STATES).sort()); // R-135: each has a short form too
     for (const x of [...Object.values(SKILLS), ...Object.values(COMMANDS)]) if (x.rest > 1) expect(again(x.rest)).toMatch(/Ready again/);
   });
@@ -332,7 +332,7 @@ describe("army and silver", () => {
   it("R-93: choices say what they bring, and sheets show improved numbers", () => {
     const s = scene(won(newJourney(1)))!;
     expect(s.choices.every((c) => c.hint)).toBe(true);
-    expect(numbers({ type: "archers", arms: 2, armour: 1 })).toEqual({ attack: 26, armour: 16, speed: 11 });
+    expect(numbers({ type: "archers", arms: 2, armour: 1 })).toEqual({ attack: 26, armour: 13, speed: 11 });
   });
   it("R-32: an exposed company is named as the cause", () => {
     const j = newJourney(1), line = [{ id: 1, type: "aldith" as const, row: 0 as const, col: 1 }, { id: 4, type: "archers" as const, row: 1 as const, col: 3 }];

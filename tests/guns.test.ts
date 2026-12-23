@@ -208,6 +208,22 @@ describe("jobs", () => {
     unit(b, "e1").troops = f.min + 4;
     expect(["fled", "fallen"]).toContain(unit(does(b, { kind: "attack", target: "e1" }), "e1").gone);
   });
+  it("R-136: Aldith takes blows meant for one neighbour, until she acts again", () => {
+    const b = turn(createBattle([at("aldith", 0, 1), at("archers", 0, 0), at("spearmen", 0, 3)], [at("axemen", 0, 0), at("archers", 1, 0)], dry, 1), "p1");
+    expect(legalActions(b).flatMap((a) => (a.kind === "skill" ? [a.target] : []))).toEqual(["p2"]); // only somebody beside or behind her
+    const a = does(b, { kind: "skill", target: "p2" });
+    expect([unit(a, "p2").ward, unit(a, "p1").guard, unit(a, "p1").ready]).toEqual(["p1", true, true]);
+    const axes = turn(a, "e1");
+    expect(forecast(axes, { kind: "attack", target: "p2" }).map((f) => f.target)).toEqual(["p1"]);
+    const after = does(axes, { kind: "attack", target: "p2" });
+    expect([unit(after, "p2").troops, unit(after, "p1").troops < 100]).toEqual([100, true]);
+    expect(forecast(axes, { kind: "skill", target: "p2" }).map((f) => f.target)).toEqual(["p2", "p1"]); // Hew sweeps past
+    expect(unit(turn(a, "p1"), "p2").ward).toBe("p1");
+    let c = a; while (current(c).id !== "p1") c = does(c, { kind: "guard" });
+    expect(unit(c, "p2").ward ?? null).toBeNull();
+    const fallen = structuredClone(axes); unit(fallen, "p1").troops = 5;
+    expect(unit(does(fallen, { kind: "attack", target: "p2" }), "p2").ward).toBeNull();
+  });
   it("R-134: locked shields shelter whoever stands behind the caller", () => {
     const b = turn(createBattle([at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)], [at("archers", 0, 0)], dry, 1), "p1");
     const a = does(b, { kind: "skill", target: "p1" });

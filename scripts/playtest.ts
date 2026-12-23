@@ -13,7 +13,7 @@ mkdirSync(".playtest", { recursive: true });
 const file = `.playtest/${session}.json`;
 let j: Journey = existsSync(file) && cmd !== "restart" ? JSON.parse(readFileSync(file, "utf8")) as Journey : newJourney([...session].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) >>> 0);
 
-const foeName = (p: { type: TypeId; troops?: number; arms?: number; armour?: number }) => `${p.type}${[UNITS[p.type].general && `a ${UNITS[p.type].kind} company`, p.troops && `${p.troops} strong`, p.arms && `arms +${p.arms}`, p.armour && `armour +${p.armour}`].filter(Boolean).map((x, i) => `${i ? ", " : " ("}${x}`).join("")}${UNITS[p.type].general || p.troops || p.arms || p.armour ? ")" : ""}`;
+const foeName = (p: { type: TypeId; troops?: number; arms?: number; armour?: number }) => `${p.type}${[UNITS[p.type].general && `${({ blades: "an axe", riders: "a rider", shields: "a shield", shooters: "a shooting", spears: "a spear", clergy: "a" })[UNITS[p.type].kind]} company`, p.troops && `${p.troops} strong`, p.arms && `arms +${p.arms}`, p.armour && `armour +${p.armour}`].filter(Boolean).map((x, i) => `${i ? ", " : " ("}${x}`).join("")}${UNITS[p.type].general || p.troops || p.arms || p.armour ? ")" : ""}`;
 const name = (b: Battle, id: string) => `${label(unit(b, id))}[${id}]`;
 const menu = (j: Journey) => actions(j).filter((a) => a.kind !== "retreat" && a.kind !== "rally");
 function describe(b: Battle, a: Action): string {
@@ -22,7 +22,7 @@ function describe(b: Battle, a: Action): string {
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
-    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards; free, you still act" : t.general!.command === "relight" ? "all your guns loaded; free, you still act" : "whole side; free, you still act")}`;
+    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards, +6 morale; uses the turn" : t.general!.command === "relight" ? "all your guns loaded; free, you still act" : "whole side; free, you still act")}`;
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
     case "swap": {
@@ -39,7 +39,7 @@ function board(b: Battle) {
   const cell = (side: "player" | "enemy", row: number, col: number) => {
     const u = alive(b, side).find((x) => x.row === row && x.col === col);
     if (!u) return "·".padEnd(34);
-    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", loadState(b, u)?.toUpperCase(), u.dragged && "DRAGGED OUT", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
+    const flags = [u.guard && "guard", u.wall && "wall", u.brace && "braced", u.fury && "fury", u.ready && "READY", loadState(b, u)?.toUpperCase(), u.dragged && "DRAGGED OUT", row === 1 && exposed(b, u) && "EXPOSED", wading(b, u) && "wading", sheltered(b, u) && "shielded -20%", u.ward && "aldith stands in for it", spearCover(b, u) && "spears cover"].filter(Boolean).join(",");
     return `${typeOf(u).name}[${u.id}]${u.arms ? ` a+${u.arms}` : ""}${u.armour ? ` m+${u.armour}` : ""} ${u.troops}t ${u.morale}m ${flags}`.padEnd(34);
   };
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
@@ -57,7 +57,7 @@ function show() {
   if (j.stage === "muster") {
     console.log(`\nBATTLE ${j.index + 1}: ${s.name} (${s.place})${s.field.rain ? " · rain: ranged -30%" : ""}${s.field.ford ? " · ford: charges -30% all battle; your front hits 20% weaker for the first 2 rounds" : ""}`);
     for (const l of s.intro) console.log(`  ${UNITS[l.who].name}: "${l.text}"`);
-    console.log(`Enemy: front ${s.enemy.filter((p) => !p.row).map(foeName).join(", ")} / back ${s.enemy.filter((p) => p.row).map((p) => foeName(p)).join(", ")}`);
+    for (const r of [1, 0]) console.log(`Enemy ${r ? "back " : "front"}, columns 1 to ${width(j)}: ${columns(s.field).map((c) => { const p = s.enemy.find((x) => x.row === r && x.col === c); return p ? foeName(p) : "-"; }).join(" | ")}`);
     console.log(`\nSILVER ${j.silver}${spent(j) ? ` (${spent(j)} spent here)` : ""}. ${s.prize ? `After a win your present army draws ${wages(j.army)} in wages from the prize of ${s.prize} (15 a company, none for generals).` : "This is the last battle: no prize and no wages."} One or two generals must lead; empty slots are normal.\nYour army:`);
     const facts = (id: TypeId) => { const u = UNITS[id]; return `${u.job.toUpperCase()}. ${u.beats.length ? `+${EDGE * 100}% against ${beaten(u, j.index >= LATER).join(" and ")}. ` : ""}${fears(u, j.index >= LATER).length ? `Beware ${fears(u, j.index >= LATER).join(", ")}.` : ""} ${u.reach}, attack ${u.attack}, armour ${u.armour}, speed ${u.speed}, morale ${u.morale}. ${u.note}${u.skill ? ` ${SKILLS[u.skill].name}: ${SKILLS[u.skill].text}${again(SKILLS[u.skill].rest)}` : ""}${u.general ? ` Command, ${COMMANDS[u.general.command].name}: ${COMMANDS[u.general.command].text}${again(COMMANDS[u.general.command].rest)} Trait: ${u.general.trait}` : ""}`; };
     const told = new Set<TypeId>();
