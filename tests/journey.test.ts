@@ -88,8 +88,8 @@ describe("endings", () => {
     const b = createBattle(line, BATTLES[2].enemy, BATTLES[2].field, 1);
     b.outcome = "retreat";
     b.units[0].gone = "wounded"; b.units[0].goneRound = 1;
-    expect(whyLost({ ...newJourney(1), silver: 0, index: 2, battle: b, line })).not.toMatch(/two companies touching/);
-    expect(whyLost({ ...newJourney(1), silver: 0, index: 2, battle: b, line: line.slice(0, 1) })).toMatch(/two companies touching/);
+    expect(whyLost({ ...newJourney(1), silver: 0, index: 2, battle: b, line })).not.toMatch(/two companies close by/);
+    expect(whyLost({ ...newJourney(1), silver: 0, index: 2, battle: b, line: line.slice(0, 1) })).toMatch(/two companies close by/);
   });
   it("R-45: Voss has his own order and speaks first", () => {
     expect(UNITS.voss.general!.command).toBe("whisper");
@@ -175,7 +175,7 @@ describe("army and silver", () => {
     expect(company(k, 1)!.men).toBeLessThan(100);
     expect(refillAll({ ...j, silver: 500 }).army.every((c) => c.men === 100)).toBe(true);
   });
-  it("R-84: arms hit harder, armour protects and slows, twice each", () => {
+  it("R-84: arms hit harder, armour protects, twice each", () => {
     const show = (mine: object, theirs: object) => {
       const b = createBattle([{ type: "axemen", row: 0, col: 0, ...mine }], [{ type: "axemen", row: 0, col: 0, ...theirs }], BATTLES[0].field, 1);
       b.order = ["p1", "e1"];
@@ -185,7 +185,7 @@ describe("army and silver", () => {
     expect(show({ arms: 1 }, {}).hit).toBeGreaterThan(plain.hit);
     expect(show({ arms: 2 }, {}).hit).toBeGreaterThan(show({ arms: 1 }, {}).hit);
     expect(show({}, { armour: 1 }).hit).toBeLessThan(plain.hit);
-    expect(show({ armour: 2 }, {}).pace).toBe(plain.pace - 2);
+    expect(show({ armour: 2 }, {}).pace).toBe(plain.pace);
     let j = rich();
     for (const cost of KIT_COST) { expect(kitCost(company(j, 1)!, "arms")).toBe(cost); j = improve(j, 1, "arms"); }
     expect(() => improve(j, 1, "arms")).toThrow(/any better/);
@@ -332,7 +332,7 @@ describe("army and silver", () => {
   it("R-93: choices say what they bring, and sheets show improved numbers", () => {
     const s = scene(won(newJourney(1)))!;
     expect(s.choices.every((c) => c.hint)).toBe(true);
-    expect(numbers({ type: "archers", arms: 2, armour: 1 })).toEqual({ attack: 26, armour: 13, speed: 11 });
+    expect(numbers({ type: "archers", arms: 2, armour: 1 })).toEqual({ attack: 26, armour: 16, speed: 12 });
   });
   it("R-32: an exposed company is named as the cause", () => {
     const j = newJourney(1), line = [{ id: 1, type: "aldith" as const, row: 0 as const, col: 1 }, { id: 4, type: "archers" as const, row: 1 as const, col: 3 }];
@@ -395,7 +395,7 @@ describe("journey", () => {
 
 describe("balance", () => {
   it("R-87: hiring, arms and armour each pay, and arms suit bows while armour suits the front", () => {
-    const base = [...["menatarms", "aldith", "axemen", "spearmen"].map((type, col) => ({ type, row: 0, col })), ...["crossbows", "hild", "archers"].map((type, col) => ({ type, row: 1, col }))] as typeof LINES.axes;
+    const base = [...["menatarms", "aldith", "axemen", "spearmen"].map((type, col) => ({ type, row: 0, col })), ...["crossbows", "hild", "archers"].map((type, col) => ({ type, row: 1, col }))].map((p) => ({ ...p, troops: 88 })) as typeof LINES.axes;
     const wins = (line: typeof base) => Array.from({ length: 120 }, (_, s) => +(play(2, PLAYERS.sensible, s * 31 + 7, line).outcome === "win")).reduce((a, b) => a + b);
     const plain = wins(base), kit = (i: number, k: object) => wins(base.map((p, n) => (n === i ? { ...p, ...k } : p)));
     expect(wins([...base, { type: "spearmen", row: 1, col: 3, troops: 80 }])).toBeGreaterThan(plain);

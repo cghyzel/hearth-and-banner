@@ -27,7 +27,7 @@ export const BATTLES: Scenario[] = [
   { name: "Smoke at Thornbeck", place: "The Tees valley, summer 1138", field: { ford: false, rain: false }, prize: 150, wits: 0.55,
     intro: [
       { who: "wymond", text: "Thirty head of cattle, two barns, and they stopped to eat the pig. No hurry in them, Aldith. Their bows are off on the end with nobody in front. I could be among them before they'd swallowed." },
-      { who: "aldith", text: "Then go. Keep somebody in front of our own bows, or their riders will do the same to us." },
+      { who: "aldith", text: "You'd be among everybody else a moment later. Start at the end, away from the axes, or let them come to us first. And keep somebody in front of our own bows." },
     ],
     enemy: [...strong(line(["axemen", "menatarms", "knights", null], [null, null, null, "archers"]), ["knights", 90]), { type: "archers", row: 1, col: 1, troops: 80 }],
     narrow: strong(line(["axemen", "menatarms", null], [null, "archers", "archers"]), ["archers", 60]),
@@ -64,14 +64,14 @@ export const BATTLES: Scenario[] = [
       { who: "maud", text: "One gun, one crew, and it can't be moved. Put a ball in it before it puts two in us." },
       { who: "voss", text: "Open the gate and I'll swear to anything you like! I've brought my own Bible." },
     ],
-    enemy: sized(0.93, kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["handgunners", "cannon", "chaplain", "longbowmen"]), ["voss", 0, 1])),
+    enemy: sized(1.15, kitted(line(["billmen", "voss", "menatarms", "spearmen"], ["handgunners", "cannon", "chaplain", "longbowmen"]), ["voss", 0, 1])),
     narrow: strong(kitted(line(["billmen", "voss", "menatarms"], ["handgunners", "cannon", "chaplain"]), ["voss", 0, 1]), ["cannon", 80], ["handgunners", 80]),
     forHire: ["billmen", "billmen", "menatarms", "spearmen", "longbowmen", "longbowmen", "handgunners", "handgunners", "cannon", "cannon", "chaplain", "knights"] },
 ];
 /** R-110: an army for each later battle, for those who start there. */
 export const LATE_START: Record<number, { army: TypeId[]; silver: number; /** Fewer slots to fill when the line is three wide. */ less: number }> = {
   3: { army: ["aldith", "maud", "menatarms", "spearmen", "longbowmen"], silver: 450, less: 90 },
-  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 500, less: 140 },
+  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 700, less: 180 },
 };
 
 /** What you begin with (R-80). */

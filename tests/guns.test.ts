@@ -134,10 +134,10 @@ describe("later wars", () => {
     expect(shot("longbowmen", 1)).toBeCloseTo(shot("longbowmen", 0));
     expect(shot("archers", 1)).toBeLessThan(shot("archers", 0));
   });
-  it("R-119: Maud loads every gun and still has her turn", () => {
+  it("R-119: Maud loads every gun but her own, and still has her turn", () => {
     const b = turn(field(), "p3"); for (const id of ["p1", "p2", "p3"]) unit(b, id).rest.shot = 2;
     const after = does(b, { kind: "command", target: "p3" });
-    expect(["p1", "p2", "p3"].some((id) => reloading(unit(after, id)))).toBe(false);
+    expect(["p1", "p2", "p3"].map((id) => reloading(unit(after, id)))).toEqual([false, false, true]);
     expect(current(after).id).toBe("p3");
   });
   it("R-120: a line can be three wide everywhere, and nothing stands outside it", () => {
@@ -218,11 +218,22 @@ describe("jobs", () => {
     const after = does(axes, { kind: "attack", target: "p2" });
     expect([unit(after, "p2").troops, unit(after, "p1").troops < 100]).toEqual([100, true]);
     expect(forecast(axes, { kind: "skill", target: "p2" }).map((f) => f.target)).toEqual(["p2", "p1"]); // Hew sweeps past
+    expect(after.log.join()).toMatch(/Aldith Thorne takes the blow meant for Archers/);
+    expect(unit(after, "e1").troops).toBeLessThan(100); // she strikes back
+    const gun = turn(createBattle([at("aldith", 0, 1), at("spearmen", 0, 0)], [at("cannon", 1, 0), at("axemen", 0, 0)], dry, 1), "p1");
+    const shot = turn(does(gun, { kind: "skill", target: "p2" }), "e1");
+    expect(forecast(shot, { kind: "attack", target: "p2" }).map((f) => f.target)).toEqual(["p2"]); // a cannon gets past, even at one company
     expect(unit(turn(a, "p1"), "p2").ward).toBe("p1");
     let c = a; while (current(c).id !== "p1") c = does(c, { kind: "guard" });
     expect(unit(c, "p2").ward ?? null).toBeNull();
     const fallen = structuredClone(axes); unit(fallen, "p1").troops = 5;
     expect(unit(does(fallen, { kind: "attack", target: "p2" }), "p2").ward).toBeNull();
+  });
+  it("R-12: guarding and locked shields don't add together", () => {
+    const b = turn(createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1), "p1"), low = () => forecast(b, { kind: "attack", target: "e1" })[0].max;
+    unit(b, "e1").guard = true; const guarded = low();
+    unit(b, "e1").wall = "e1";
+    expect(low()).toBe(guarded);
   });
   it("R-134: locked shields shelter whoever stands behind the caller", () => {
     const b = turn(createBattle([at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)], [at("archers", 0, 0)], dry, 1), "p1");

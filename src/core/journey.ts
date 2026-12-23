@@ -153,7 +153,7 @@ export function homecoming(j: Journey): Company[] {
 }
 
 /** R-120: fewer enemies, so each is larger, to keep the battle as hard as the wide one. */
-export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.05, 1.08];
+export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.05, 1];
 export function scenario(j: Journey): Scenario {
   const s = BATTLES[j.index];
   return j.narrow ? { ...s, enemy: s.narrow.map((p) => ({ ...p, troops: Math.round((p.troops ?? 100) * NARROW[j.index]) })), field: { ...s.field, width: 3 } } : s;
@@ -297,7 +297,7 @@ export function whyLost(j: Journey): string {
   if (first.goneRound <= 2 && open) reasons.push(`${name} stood behind an empty front slot, where anyone could reach them. Put somebody in front of them, or move them behind a company that holds.`);
   else if (first.goneRound === 1) {
     if (began.row === 1 && first.row === 0) reasons.push(`${name} came forward in round 1 and went down there. Let the first blows land on shields before you send anyone up.`);
-    else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies touching theirs is harder to bring down.`);
+    else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies close by, beside, behind or in front, is harder to bring down.`);
     else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. The enemy goes for the easiest kill in front. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
     else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
   }

@@ -232,7 +232,8 @@ describe("morale and ending", () => {
       return perform(b, attack("e4")).battle;
     };
     expect(start(30).outcome).toBe("win");
-    expect(start(100).outcome).toBeNull();
+    expect(start(100).outcome).toBe("win"); // a last company, outnumbered more than two to one
+    expect(start(220).outcome).toBeNull();
   });
   it("R-98: a side that yields sees its general ride away", () => {
     const b = turn(createBattle([p("axemen", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2)], [p("voss", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2), p("axemen", 0, 3), p("chaplain", 1, 0), p("axemen", 1, 1)], open, 3), "p3");
@@ -265,10 +266,11 @@ describe("morale and ending", () => {
   it("R-107: late in the day a beaten side yields sooner", () => {
     const line = ["axemen", "axemen", "axemen", "axemen"].map((t, c) => p(t as TypeId, 0, c));
     const end = (round: number) => {
-      const b = turn({ ...createBattle(line, line, open, 3), round }, "p4");
-      for (const id of ["e2", "e3"]) unit(b, id).gone = "fallen";
-      unit(b, "e4").troops = 1; unit(b, "e1").troops = 100;
-      for (const id of ["p1", "p2", "p3"]) unit(b, id).troops = 60;
+      const six = [...line, p("axemen", 1, 0), p("axemen", 1, 1)];
+      const b = turn({ ...createBattle(six, six, open, 3), round }, "p4");
+      for (const id of ["e2", "e3", "e6"]) unit(b, id).gone = "fallen";
+      unit(b, "e4").troops = 1; unit(b, "e1").troops = 70; unit(b, "e5").troops = 30;
+      for (const id of ["p1", "p2", "p3", "p5", "p6"]) unit(b, id).troops = 30;
       return perform(b, attack("e4")).battle.outcome;
     };
     expect([end(6), end(7)]).toEqual([null, "win"]);

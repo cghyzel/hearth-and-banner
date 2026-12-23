@@ -1,6 +1,6 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { breaks, type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, forced, loadState } from "../src/core/battle";
+import { covers, breaks, type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, forced, loadState } from "../src/core/battle";
 import { startAt, width, act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { EDGE, beaten, fears, again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
 import { LATER } from "../src/data/battles";
@@ -21,7 +21,7 @@ function describe(b: Battle, a: Action): string {
   const f = forecast(b, a).map((x) => `${name(b, x.target)}${t.beats.includes(typeOf(unit(b, x.target)).kind) ? " [+35% edge]" : ""} ${breaks(unit(b, x.target), x.min) ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter && x.cost[1] ? ` (it strikes back: you lose ${x.cost[0]}..${x.cost[1]})` : ""}`).join(", ");
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
-    case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
+    case "skill": return `${SKILLS[t.skill!].name}: ${t.skill === "wall" ? `covers ${covers(b, current(b)).map((x) => name(b, x.id)).join(", ")}` : f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
     case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards, +6 morale; uses the turn" : t.general!.command === "relight" ? "all your guns loaded; free, you still act" : "whole side; free, you still act")}`;
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
@@ -131,7 +131,7 @@ try {
   } else if (cmd === "retreat") { if (j.stage !== "battle") throw new Error("Not in battle"); j = act(j, { kind: "retreat" }).journey;
   } else if (cmd === "rally") {
     const a = j.stage === "battle" ? actions(j).find((x) => x.kind === "rally" && x.target === `p${rest[0]?.replace("p", "")}`) : undefined;
-    if (!a) throw new Error("No such rally");
+    if (!a) throw new Error("No such rally: only a general whose turn it is, and whose Rally is ready, can rally a company under 100 morale");
     j = act(j, a).journey;
   } else if (cmd === "auto") { if (j.stage !== "battle") throw new Error("Not in battle"); j = autoBattle(j); }
   else if (cmd === "next") j = next(j);

@@ -27,9 +27,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   "backline units should be attackable by cavalry if there is not a frontline unit ahead of them".)
 - **R-134** Locked shields SHALL also shelter the company right behind the one that calls them.
 - **R-136** Aldith SHALL be able to stand in for a company beside or behind her: until she acts again, a blow aimed at that company
-  alone SHALL land on her, and the forecast SHALL say so. Blows that sweep several companies SHALL get past.
+  alone SHALL land on her, the forecast and the report SHALL say so, and she SHALL strike back if it was hand to hand. Volleys, Hew,
+  hail shot and cannon SHALL get past.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
-- **R-12** Guarding SHALL reduce damage until the unit's next turn.
+- **R-12** Guarding SHALL reduce damage until the unit's next turn. Guarding, locked shields and set spears SHALL NOT add together.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
 - **R-14** Skills and commands SHALL need turns to recover before they can be used again.
 - **R-16** A battle cry's extra damage SHALL last through each ally's next action.
@@ -62,7 +63,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 - **R-33** WHEN a side has three eighths or less of its companies standing, and less than a quarter of the other side's
   troops, chaplains left out of the count,
-  it SHALL yield, so decided battles don't drag.
+  it SHALL yield, so decided battles don't drag. A side's last company SHALL yield below half.
 - **R-34** Healing SHALL never take a company above the size it started at.
 
 - **R-35** Healing SHALL shrink as the chaplain's own company does, and SHALL NOT give back more men than still stand.
@@ -88,7 +89,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   SHALL be gone for good, and a general SHALL always return with at least 40 men.
 - **R-83** Silver SHALL refill a thinned company for less than hiring a new one.
 - **R-84** Each company SHALL have arms and armour that can each be improved twice. Arms SHALL raise its damage; armour
-  SHALL reduce what it takes and slow it a little. Improvements SHALL stay with the company and be lost with it.
+  SHALL reduce what it takes. Improvements SHALL stay with the company and be lost with it.
 - **R-85** Spending SHALL be shown before it is made, and SHALL be reversible one purchase at a time until the battle starts.
 - **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL say so and send 65 silver, up to four
   times a battle, so nobody is stuck.
@@ -132,7 +133,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-117** Billmen SHALL be able to pull a company out of its guard, shields or spears, without being struck back, and that
   company SHALL NOT take cover on its next turn.
 - **R-118** Longbows SHALL hit the back row as hard as the front.
-- **R-119** Maud Ashlock's order SHALL load every gun on her side at once.
+- **R-119** Maud Ashlock's order SHALL load every gun on her side at once, except her own.
 - **R-121** Cannon SHALL be for hire in 1464 but not in 1402.
 - **R-122** Between 1402 and 1464 every surviving company SHALL be brought back to full strength, and every lost one raised
   again, 60 strong and with plain arms.

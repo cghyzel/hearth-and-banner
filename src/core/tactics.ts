@@ -28,7 +28,7 @@ export function worth(b: Battle, a: Action): number {
     return 150 - x.morale / 2 + (x.morale <= loss ? 60 : x.troops < 40 ? -40 : 0);
   }
   if (a.kind === "command" && t.general!.command === "cry") return 150;
-  if (a.kind === "command" && t.general!.command === "relight") return mates.filter((m) => m.rest.shot).length > 1 || u.rest.shot ? 150 : -5;
+  if (a.kind === "command" && t.general!.command === "relight") return 150;
   // A hook is best spent on somebody under cover.
   const covered = a.kind === "skill" && t.skill === "hook" ? ((x) => (x.guard || x.wall || x.brace ? 10 : -8))(unit(b, a.target)) : 0;
   return covered + forecast(b, a).reduce((sum, f) => {
@@ -48,7 +48,7 @@ function defend(b: Battle, a: Action): number {
   const friend = skill === "ward" && "target" in a ? unit(b, a.target) : undefined;
   const stood = friend ? 0.35 * danger(friend) * (2 - friend.troops / friend.max) * (u.troops < 45 ? 0.3 : 1) : 0;
   const best = Math.max(0, ...reachable(b, u).map((f) => damage(b, { from: u, to: f, power: 1 }))) / (u.ready ? 1 + READY : 1) / (b.round === 1 ? CLOSING : 1);
-  if (a.kind === "command") return saved + covered.reduce((n, m) => n + (m.morale < 60 ? 3 : 1), 0) - 4; // no harder blow after it
+  if (a.kind === "command") return saved + covered.reduce((n, m) => n + (m.morale < 60 ? 6 : 2), 0) - 4; // no harder blow after it
   return saved + stood + (skill === "brace" ? 5 : 0) + (u.ready ? 0 : READY * best * 0.9) - 4;
 }
 

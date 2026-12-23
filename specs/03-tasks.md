@@ -5,7 +5,7 @@
 - [x] T-03 Generals and journey — R-40 – R-52
 - [x] T-04 Text version and simulations — R-53, R-70
 - [x] T-05 iPad screen — R-60 – R-64
-- [ ] T-06 Three AI playtests: armchair strategist, min-maxer, scrub
+- [x] T-06 AI playtests: armchair strategist, min-maxer, scrub, and from round 14 a game critic
 - [ ] T-08 Army building: silver, hiring, losses, arms and armour — R-80 – R-88
 - [ ] T-07 Playtest on a real iPad
 
@@ -18,3 +18,11 @@
 | Army | Fewer than 8 companies is normal; silver is short | Owner: players will lack resources on the world map. |
 | Look | An embroidered hanging, seen from above the line | Suits the century, stays crisp on an iPad, and is its own style. |
 - 2026-12-23: Playtest rounds 8 to 13 done with three agents. Prototype published for hands-on feedback; a session on the real iPad is still to come.
+- 2026-12-23: Playtest rounds 14 to 18 done with four agents. Fun for battle 1: owner 2/5, then critic and strategist 3.5/5, scrub 4/5 in round 18.
+| Area | Decision | Why |
+|---|---|---|
+| Width | Lines stay 4 wide; 3 wide is still offered to compare | Split 2-2 in rounds 14 and 15. Once a middle slot could cover the whole row, all four chose 4, though most played no 3-wide battle that round. |
+| Cavalry | Only riders reach an uncovered back row from anywhere; foot reach one column either side | Owner's rule. It gave riders a job and made place in the line matter. |
+| Units | Each kind beats another by 35%, and Aldith stands in for others instead of locking shields | Owner: units weren't told apart beyond front and back. |
+| Unit screens | Description, effects and actions in three titled parts | Owner's request. |
+| Guns | Earned through city technology in the campaign; two later battles test them now | Owner's decision. |

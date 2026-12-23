@@ -14,25 +14,25 @@ export type UnitType = {
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  ward: { name: "Stand in front", rest: 2, text: "Choose a company beside or behind her. Until she acts again she guards, and any blow aimed at that company alone lands on her instead. Volleys, Hew and cannon get past. Her next blow lands 50% harder." },
+  ward: { name: "Stand in front", rest: 2, text: "Choose a company beside or behind her. Until she acts again she guards, and any blow aimed at that company alone lands on her instead. If it was hand to hand, she strikes back. Volleys, Hew and cannon get past. Her next blow lands 50% harder." },
   wall: { name: "Lock shields", rest: 2, text: "This unit and up to two on each side of it take 45% less until it acts again. Called from a middle slot, that is the whole row. It shelters the company right behind it too. Its own next blow lands 50% harder." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less until the next turn, and strike back at riders and anyone on foot who attack this unit, those beside it or the one in front. The next blow after that lands 50% harder." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for 60% damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
-  charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. The riders are left unguarded, so have somebody near." },
+  charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. At a ford it is little better than a plain attack." },
   hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears on that company. It can't take cover on its next turn. Nobody strikes back." },
   ranks: { name: "Fire by ranks", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
-  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 80% damage each. Then reload." },
+  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 65% damage each. Then reload." },
   tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Never more than are still standing, and less as the chaplain's own company thins." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
-  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards, each until it next acts, and gains 6 morale. No harder blow after it." },
+  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards, each until it next acts, and gains 12 morale. No harder blow after it." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
   loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side that is loaded shoots one enemy for 60% damage. Best with three or more shooters." },
-  relight: { name: "Matches lit", rest: 4, text: "Every gun and cannon on your side is loaded at once. Doesn't use the turn." },
+  relight: { name: "Matches lit", rest: 4, text: "Every other gun and cannon on your side is loaded at once. Her own still takes its turn. Doesn't use the turn." },
   whisper: { name: "A better offer", rest: 4, text: "One enemy company loses 24 morale. Doesn't use the turn." },
   cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
@@ -60,9 +60,9 @@ const list: UnitType[] = [
     note: "Shoot every turn, and hit the back row as hard as the front." },
   { id: "handgunners", name: "Handgunners", kind: "shooters", job: "Blast through armour", beats: ["shields"], reach: "ranged", attack: 32, armour: 10, speed: 6, morale: 70, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
     note: "Shot ignores 60% of armour and frightens. They shoot from behind stout wooden screens. They fire, then reload for a turn." },
-  { id: "cannon", name: "Cannon", kind: "shooters", job: "Hit two companies deep", beats: [], reach: "ranged", attack: 40, armour: 10, speed: 3, morale: 68, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
+  { id: "cannon", name: "Cannon", kind: "shooters", job: "Hit two companies deep", beats: [], reach: "ranged", attack: 34, armour: 10, speed: 3, morale: 68, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
     note: "The ball goes through the front company into the one behind, for half. Guarding doesn't help. The crew work behind stout wooden screens. Slow, reloads for a turn, and can't be moved in battle." },
-  { id: "aldith", name: "Aldith Thorne", kind: "shields", job: "Takes blows for others", beats: ["spears"], reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "ward",
+  { id: "aldith", name: "Aldith Thorne", kind: "shields", job: "Takes blows for others", beats: ["spears"], reach: "melee", attack: 19, armour: 21, speed: 8, morale: 92, price: 70, skill: "ward",
     note: "Shield company. Put her beside or in front of whoever you can't afford to lose.",
     general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
       bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },
@@ -100,16 +100,16 @@ export const KIT = ["Plain", "Good", "Fine"];
 export const KIT_COST = [10, 20];
 /** R-124: harness and weapons of the later wars cost more. */
 export const LATE_KIT_COST = [20, 40];
-export const KIT_TEXT = { arms: "25% more damage", armour: "+9 armour, but acts later" };
+export const KIT_TEXT = { arms: "25% more damage", armour: "+12 armour" };
 /** R-89: what each company but the generals' draws after a win. */
 export const WAGE = 15;
 /** R-84: what one step of arms or armour does. The battle and the company sheet both use these. */
-export const STEP = { arms: 0.25, armour: 9, speed: 1 };
+export const STEP = { arms: 0.25, armour: 12, speed: 0 };
 /** R-14: how soon a skill or an order can be used again, in words. */
 export const again = (rest: number) => (rest > 1 ? ` Ready again on ${rest === 2 ? "the turn after next" : `their ${["", "", "", "third", "fourth"][rest]} turn from now`}.` : "");
 /** R-99: the states a company can be in. */
 export const STATES: Record<string, string> = {
-  Guarding: "45% less damage until its next turn.", "Shields locked": "45% less damage until the company that called it acts again.",
+  Guarding: "45% less damage until its next turn. It doesn't add to locked shields.", "Shields locked": "45% less damage until the company that called it acts again.",
   "Spears set": "45% less damage, and it strikes back at anyone but bows.", "Fired up": "Its next attack hits 20% harder.",
   Ready: "It held last turn, so its next blow lands 50% harder.",
   Wavering: "Morale is under 40: it hits 20% less hard. At no morale it runs.", Exposed: "Nobody stands in front. Riders can reach it from anywhere, and foot from close by.",
