@@ -47,7 +47,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-32** After a defeat or a retreat, THE GAME SHALL say in one or two lines what went wrong, drawn from that battle.
   It SHALL NOT advise something the player had already done.
 
-- **R-33** WHEN a side has three eighths or less of its companies standing, and less than a fifth of the other side's troops,
+- **R-33** WHEN a side has three eighths or less of its companies standing, and less than a quarter of the other side's
+  troops, chaplains left out of the count,
   it SHALL yield, so decided battles don't drag.
 - **R-34** Healing SHALL never take a company above the size it started at.
 
@@ -78,7 +79,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-85** Spending SHALL be shown before it is made, and SHALL be reversible one purchase at a time until the battle starts.
 - **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL say so and send 60 silver, up to four
   times a battle, so nobody is stuck.
-  A retreat, or a defeat with less than half the army fielded, SHALL bring no silver. Purchases from before a defeat
+  A retreat, or a defeat with less than half the army fielded or over in two rounds without a single enemy company beaten, SHALL bring no silver. Purchases from before a defeat
   SHALL stand.
 - **R-87** Hiring, arms and armour SHALL each be a sound use of silver: none SHALL be right every time.
 - **R-89** After each win, every company but the generals' SHALL draw wages from the prize, shown before hiring and in the
@@ -89,6 +90,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-92** WHEN Duncan escapes, his camp SHALL yield silver, so bad luck doesn't decide the last battle.
 - **R-93** A story choice SHALL say what it brings before it is made, and a company's sheet SHALL show its real attack,
   armour and speed, improvements included.
+- **R-94** WHILE it is round 1, every blow SHALL do a fifth less, and the screen SHALL say so, so companies get to act.
+- **R-95** Hiring SHALL warn first when the front row has no room for another hand-to-hand company.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey

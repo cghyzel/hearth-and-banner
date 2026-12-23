@@ -1,5 +1,5 @@
 import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading } from "../core/battle";
-import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
+import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { DUNCAN_FLED, closing, type Choice } from "../data/story";
 import { COMMANDS, KIT, KIT_TEXT, SKILLS, UNITS, WAGE, type TypeId } from "../data/units";
 import { company, portrait } from "../art/figures";
@@ -110,7 +110,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const B = b(), s = scenario(j);
     const row = (side: "enemy" | "player", r: 0 | 1) => `<div class="row ${side} r${r}">${[0, 1, 2, 3].map((c) => tile(alive(B, side).find((u) => u.row === r && u.col === c), side, r, c)).join("")}</div>`;
     return `<main class="battle${B.field.rain ? " rain" : ""}${B.field.ford ? " ford" : ""}">
-      <header><div><h1>${s.name}</h1><span>Round ${B.round} of 15${B.field.rain ? " · Rain" : ""}</span></div>
+      <header><div><h1>${s.name}</h1><span>Round ${B.round} of 15${B.round === 1 ? " · lines closing: blows 20% weaker" : ""}${B.field.rain ? " · Rain" : ""}</span></div>
         <nav><button data-do="fast" aria-pressed="${fast}">${fast ? "Fast" : "Steady"}</button><button data-do="auto">Auto</button><button data-do="retreat">Retreat</button></nav></header>
       <ol class="order" aria-label="Turn order">${B.order.slice(0, 7).map((id) => { const u = unit(B, id); return `<li class="${u.side}">${typeOf(u).name}</li>`; }).join("")}${B.order.length > 7 ? `<li class="more">+${B.order.length - 7}</li>` : ""}</ol>
       <section class="field" aria-label="Battlefield">${row("enemy", 1)}${row("enemy", 0)}<div class="between"></div>${row("player", 0)}${row("player", 1)}</section>
@@ -132,7 +132,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     return `<div class="who">${info.general ? portrait(info.id) : ""}<div><h2>${info.name}</h2><p>${c ? `${c.men} of 100 men` : `${GREEN} men, for hire`}${c && kitWords(c) ? ` · ${kitWords(c)}` : ""}</p></div></div>
       ${c ? `<div class="orders">${kit("arms")}${kit("armour")}${c.men < 100 ? `<button data-do="refill" ${fill!.men > 0 ? "" : "disabled"}>Refill ${silver(fill!.men > 0 ? fill!.cost : refillCost(c).cost)}<small>${fill!.men > 0 ? `${fill!.men} men` : "not enough silver"}</small></button>` : ""}${j.line.some((p) => p.id === c.id) ? `<button data-do="stand-down">Stand down</button>` : ""}</div><p class="prompt">Tap a slot to place them.</p>`
         : `<button class="big" data-do="hire" ${info.price > j.silver ? "disabled" : ""}>Hire for ${info.price} silver</button>${scenario(j).prize ? `<p>They draw ${WAGE} silver in wages after each win. Your army draws ${wages(j.army)} now.</p>` : ""}${info.price > j.silver ? `<p class="prompt">You have ${j.silver}.</p>` : ""}`}
-      <button data-do="unpick">Done</button>
+      ${!c && crowded(j, type) ? "<p><b>Your front row is full.</b> They'd wait behind it until a gap opens.</p>" : ""}<button data-do="unpick">Done</button>
       <p>${(() => { const n = numbers(c ?? { type, arms: 0, armour: 0 }); return `Attack ${n.attack} · armour ${n.armour} · speed ${n.speed}`; })()}</p><p>${esc(info.note)}</p>${info.skill ? `<p><b>${SKILLS[info.skill].name}.</b> ${SKILLS[info.skill].text}</p>` : ""}${info.general ? `<p><b>${COMMANDS[info.general.command].name}.</b> ${COMMANDS[info.general.command].text}</p><p>${info.general.trait}</p><p>${esc(info.general.bio)}</p>` : ""}`;
   }
 

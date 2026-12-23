@@ -1,7 +1,7 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading } from "../src/core/battle";
-import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { COMMANDS, KIT_TEXT, SKILLS, UNITS, type TypeId } from "../src/data/units";
 import { DUNCAN_FLED, closing } from "../src/data/story";
 
@@ -41,6 +41,7 @@ function board(b: Battle) {
   const rows: ["player" | "enemy", number, string][] = [["enemy", 1, "enemy back "], ["enemy", 0, "enemy front"], ["player", 0, "YOUR front "], ["player", 1, "YOUR back  "]];
   console.log(`\nRound ${b.round}/15${b.field.rain ? " · rain" : ""}${b.field.ford ? " · ford" : ""}   (t = troops, a+ = better arms, m+ = better armour, m = morale; under 40 wavers, 0 flees; shielded = general with 2 companies directly beside, behind or in front, 20% less damage; spears cover = set spears strike back for it; wall/guard = 45% less; fury = next attack +20%)`);
   for (const [s, r, n] of rows) console.log(`${n} | ${[0, 1, 2, 3].map((c) => cell(s, r, c)).join("| ")}`);
+  if (b.round === 1) console.log("Round 1: the lines are still closing, so every blow does 20% less.");
   console.log(`Turn order: ${b.order.map((id) => name(b, id)).join(" > ")}`);
 }
 function runEnemies() { while (j.stage === "battle" && !isPlayersTurn(j)) j = act(j, enemyAction(j)).journey; }
@@ -61,7 +62,7 @@ function show() {
     }
     console.log(`Each step of arms: ${KIT_TEXT.arms}. Each step of armour: ${KIT_TEXT.armour}. Kit stays with a company, and is lost if the company is destroyed.`);
     console.log("For hire (they arrive 80 strong):");
-    for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}`);
+    for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}${crowded(j, id) ? " NOTE: your front row is full, so they would only wait in reserve." : ""}`);
     const r = (n: number) => [0, 1, 2, 3].map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
     if (weak(j).length) console.log(`Warning: ${weak(j).map((c) => `${c.type}#${c.id} goes in with only ${c.men} men`).join(", ")}.`);
     if (bare(j.line).length) console.log(`Warning: ${bare(j.line).join(", ")} will stand EXPOSED, behind an empty front slot.`);

@@ -223,7 +223,12 @@ describe("morale and ending", () => {
       return perform(b, attack("e4")).battle;
     };
     expect(start(30).outcome).toBe("win");
-    expect(start(95).outcome).toBeNull();
+    expect(start(100).outcome).toBeNull();
+  });
+  it("R-94: round 1 blows are a fifth weaker", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("knights", 0, 0)], open, 1), "p1");
+    const later = { ...b, round: 2 };
+    expect(hit(b, attack("e1")) / hit(later, attack("e1"))).toBeCloseTo(0.8, 1);
   });
   it("R-35: a thinned chaplain heals less", () => {
     const heal = (own: number) => {

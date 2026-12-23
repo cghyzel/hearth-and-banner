@@ -38,6 +38,9 @@ export function arrange(army: Company[]): Placement[] {
   const front = fights.slice(0, 4).sort((x, y) => +isGeneral(y) - +isGeneral(x) || sturdy(y) - sturdy(x));
   const back = able.filter((c) => !front.includes(c) && !(UNITS[c.type].reach === "melee" && c.type !== "chaplain"))
     .sort((x, y) => +isGeneral(y) - +isGeneral(x) || +(y.type === "chaplain") - +(x.type === "chaplain") || value(y) - value(x)).slice(0, 4);
+  // Spare fighters wait behind, ready to step into a gap. Bows get the covered slots first.
+  for (const c of fights) if (back.length < 4 && !front.includes(c) && !back.includes(c)) back.push(c);
+  back.sort((x, y) => +(UNITS[y.type].reach === "ranged") - +(UNITS[x.type].reach === "ranged"));
   const cols = [1, 2, 0, 3], held = cols.slice(0, front.length);
   const put = (c: Company, row: 0 | 1, col: number): Placement => ({ id: c.id, type: c.type, row, col });
   return [...front.map((c, i) => put(c, 0, held[i])), ...back.map((c, i) => put(c, 1, [...held, ...cols.slice(held.length)][i]))];
@@ -162,13 +165,13 @@ export function outcomeText(j: Journey): string {
 }
 
 function homeward(j: Journey): string[] {
-  if (!scenario(j).prize) return [];
   const after = homecoming(j), men = (l: Company[]) => l.reduce((n, c) => n + c.men, 0);
   const lost = j.army.filter((c) => !after.some((x) => x.id === c.id)).map((c) => UNITS[c.type].name);
   const back = men(after) - men(j.army.flatMap((c) => {
     const i = j.line.findIndex((p) => p.id === c.id), u = i < 0 ? null : unit(j.battle!, `p${i + 1}`);
     return !u ? [c] : u.gone === "fallen" ? [] : [{ ...c, men: u.troops }];
   }));
+  if (!scenario(j).prize) return lost.length ? [`Lost: ${lost.join(", ")}.`] : [];
   return [...(lost.length ? [`Lost for good, with all they carried: ${lost.join(", ")}.`] : []), ...(back ? [`${back} of the hurt will be back on their feet.`] : []),
     `The dale pays you ${scenario(j).prize} silver, less ${scenario(j).prize - payday(j)} in wages.`];
 }
@@ -178,9 +181,9 @@ export function aftermath(j: Journey): string[] {
   const b = j.battle!;
   const hurt = b.units.filter((u) => u.gone === "wounded").map((u) => typeOf(u).name);
   return [...(yielded(b) ? [b.outcome === "win" ? "What was left of them yielded: too few against too many." : "There were too few of yours left to go on, and they yielded."] : []),
-    ...(hurt.length ? [`${hurt.join(" and ")} ${hurt.length > 1 ? "were" : "was"} wounded, but will be fit for the next fight.`] : []),
+    ...(hurt.length ? [`${hurt.join(" and ")} ${hurt.length > 1 ? "were" : "was"} wounded, but will ${scenario(j).prize ? "be fit for the next fight" : "mend"}.`] : []),
     ...(b.outcome === "win" ? homeward(j) : []),
-    ...(b.outcome === "loss" ? [`Your army is as it was before the battle.${helped(j) ? ` Farms round about send ${AID} silver so you can try again.` : token(j) ? " Nobody sends silver when most of your army never took the field." : ""}`] : []),
+    ...(b.outcome === "loss" ? [`Your army is as it was before the battle.${helped(j) ? ` Farms round about send ${AID} silver so you can try again.` : token(j) ? " Nobody sends silver for a fight that was barely fought." : ""}`] : []),
     ...(b.outcome === "retreat" ? ["Your army is as it was before the battle. Nobody sends silver to a side that walked away."] : [])];
 }
 /** Swordsmen and riders behind the line can't strike until they step forward. */
@@ -200,6 +203,8 @@ export function waiting(j: Journey): string[] {
   return out.map((c) => `${UNITS[c.type].name}: ${isGeneral(c) && led ? "only two generals can lead"
     : j.line.length >= 8 ? "the line is full" : full && UNITS[c.type].reach === "melee" && c.type !== "chaplain" ? "fights hand to hand, and the front row is full" : "not placed yet"}`);
 }
+/** R-95: another hand-to-hand company would have to wait behind. */
+export const crowded = (j: Journey, type: TypeId) => UNITS[type].reach === "melee" && type !== "chaplain" && j.line.filter((p) => p.row === 0 && !soft(p.type)).length >= 4;
 /** R-93 */
 export const numbers = (c: { type: TypeId; arms: number; armour: number }) => ({ attack: Math.round(UNITS[c.type].attack * (1 + STEP.arms * c.arms)),
   armour: UNITS[c.type].armour + STEP.armour * c.armour, speed: UNITS[c.type].speed - STEP.speed * c.armour });
@@ -207,7 +212,7 @@ export const numbers = (c: { type: TypeId; arms: number; armour: number }) => ({
 /** R-32: what went wrong, drawn from the battle itself. */
 export function whyLost(j: Journey): string {
   const b = j.battle!;
-  const lost = b.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound);
+  const lost = b.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound || x.goneAt - y.goneAt);
   if (b.outcome === "retreat" && !lost.length) return "Nothing yet: you left before you'd lost a company.";
   if (b.nightfall) return "Night fell with more of them standing than of yours. Guarding holds a line, but it doesn't win one.";
   const first = lost[0], name = typeOf(first).name;
@@ -228,7 +233,7 @@ export function whyLost(j: Journey): string {
   else if (first.goneRound === 1) {
     if (began.row === 1 && first.row === 0) reasons.push(`${name} came forward in round 1 and went down there. Let the first blows land on shields before you send anyone up.`);
     else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies touching theirs is harder to bring down.`);
-    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. They pile onto whoever stands out${steady ? `: start ${steady} in that slot, and bring ${typeOf(first).general ? "your general" : "them"} up later.` : ". Guard with them at first, or start them further from the ends of the line."}`);
+    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. They pile onto whoever stands out${steady ? `: start ${steady} in that slot, and bring ${typeOf(first).general ? "your general" : "them"} up later.` : ". Guard with them at first, or start them behind the line and bring them up once the first blows have landed."}`);
     else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, and fewer land.`);
   }
   const thin = [...new Set(j.line.filter((p) => (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${UNITS[p.type].name} with ${company(j, p.id)!.men} men`))];
@@ -257,7 +262,7 @@ export function scene(j: Journey): Scene | null {
 export const AID = 60, AID_TIMES = 4;
 /** Those who could have fought: everyone, but only two of the generals. */
 const able = (j: Journey) => j.army.filter((c) => !isGeneral(c)).length + Math.min(2, j.army.filter(isGeneral).length);
-const token = (j: Journey) => j.line.length < able(j) / 2;
+const token = (j: Journey) => j.line.length < able(j) / 2 || (j.battle!.round <= 2 && !j.battle!.units.some((u) => u.side === "enemy" && u.gone));
 const helped = (j: Journey) => (j.battle!.outcome === "loss" && j.tries < AID_TIMES && !token(j) ? AID : 0);
 
 export function next(j: Journey): Journey {
@@ -280,7 +285,7 @@ function march(j: Journey, won?: Flag): Journey {
   if (won === "hild") army = recruit(recruit(army, "hild"), "archers", 60);
   if (won === "horses") army = recruit(army, "knights", 80);
   if (won === "duncan") army = recruit(recruit(army, "duncan"), "axemen", 80);
-  if (won === "ransom") silver += 120;
+  if (won === "ransom") silver += 160;
   if (j.index === 1 && !captured(j, "duncan")) silver += 90; // R-92
   if (j.index === BATTLES.length - 1) return { ...j, army, stage: "done", flags: captured(j, "voss") ? [...j.flags, "voss"] : j.flags, battle: null };
   return pitch({ ...j, army, silver, forHire: [...BATTLES[j.index + 1].forHire], index: j.index + 1, tries: 0, stage: "muster", battle: null, auto: false });

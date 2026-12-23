@@ -7,7 +7,7 @@ export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
   id: string; type: TypeId; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
   guard: boolean; wall: string | null; brace: boolean; fury: boolean; rest: { skill: number; command: number; rally: number };
-  gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number;
+  gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number;
 };
 export type Field = { ford: boolean; rain: boolean };
 export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number };
@@ -29,6 +29,8 @@ export type Forecast = { target: string; min: number; max: number; counter: bool
 
 export const MAX_ROUNDS = 15;
 export const WAVER = 40;
+/** R-94: the lines are still closing in round 1. */
+export const CLOSING = 0.8;
 export const WADING_ROUNDS = 2;
 
 export const typeOf = (u: Unit) => UNITS[u.type];
@@ -55,7 +57,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
     return list.map((p, i): Unit => ({
       id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: UNITS[p.type].morale,
       guard: false, wall: null, brace: false, fury: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
-      arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0,
+      arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0, goneAt: 0,
     }));
   };
   const b: Battle = { rng: seed >>> 0, round: 0, order: [], units: [...make("player", player), ...make("enemy", enemy)],
@@ -185,6 +187,7 @@ function damage(b: Battle, s: Strike): number {
   if (s.charge && D.id === "spearmen") power = 0.8;
   if (s.charge && b.field.ford) power *= 0.7;
   n *= power;
+  if (b.round === 1) n *= CLOSING;
   if (A.id === "spearmen" && D.mounted) n *= 1.4;
   if (A.id === "axemen" && D.id === "menatarms") n *= 1.2;
   if (A.id === "spearmen") n *= s.from.row === 0 ? 1.2 : 0.85;
@@ -256,6 +259,7 @@ function leave(b: Battle, u: Unit, how: Gone, ev: Event[]) {
   if (general) u.gone = u.side === "player" ? "wounded" : side.length - alive(b, u.side).length <= 2 ? "captured" : "fled";
   else u.gone = how;
   u.goneRound = b.round;
+  u.goneAt = b.log.length;
   for (const x of b.units) if (x.wall === u.id) x.wall = null; // R-26
   ev.push({ kind: "gone", to: u.id, how: u.gone });
   b.log.push(`${named(b, u)} ${u.gone === "fled" ? (u.troops <= 0 ? "is beaten, and slips away" : "flees the field") : u.gone === "captured" ? "is taken prisoner" : u.gone === "wounded" ? "is carried from the field, wounded" : "is destroyed"}.`);
@@ -360,9 +364,9 @@ export const mends = (b: Battle, id: string) => Math.max(0, Math.min(tending(cur
 
 /** R-33: the beaten side still has somebody on the field, but no hope. */
 export const yielded = (b: Battle) => !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;
-const troops = (b: Battle, side: Side) => alive(b, side).reduce((n, u) => n + u.troops, 0);
+const troops = (b: Battle, side: Side) => alive(b, side).filter((u) => u.type !== "chaplain").reduce((n, u) => n + u.troops, 0);
 const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain")
-  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / 5);
+  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / 4);
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"

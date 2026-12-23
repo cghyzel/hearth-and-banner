@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, bare, numbers, waiting, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, bare, crowded, numbers, waiting, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
 import { alive, createBattle, forecast, perform, speed, unit } from "../src/core/battle";
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
@@ -43,7 +43,7 @@ describe("generals", () => {
     const w = won(horses);
     w.battle!.units.find((u) => u.type === "duncan")!.gone = "captured";
     const singer = next(w);
-    expect(choose(singer, "ransom").silver - choose(singer, "duncan").silver).toBe(120);
+    expect(choose(singer, "ransom").silver - choose(singer, "duncan").silver).toBe(160);
   });
   it("R-43: Duncan can be asked only if captured", () => {
     const two = won(choose(next(won(newJourney(1))), "hild"));
@@ -114,6 +114,7 @@ describe("endings", () => {
     const b = createBattle(LINES.spears, BATTLES[2].enemy, BATTLES[2].field, 1);
     b.outcome = "loss";
     b.units.filter((u) => u.side === "player").forEach((u, i) => { u.gone = "fallen"; u.goneRound = i ? 5 : 1; });
+    b.round = 6;
     const j = { ...newJourney(1), silver: 0, index: 2, battle: b, line: LINES.spears };
     expect(whyLost(j)).toMatch(/right company for it/); // spears were already there
     const knights = LINES.spears.map((p, i) => (i ? p : { ...p, type: "knights" as const }));
@@ -205,12 +206,12 @@ describe("army and silver", () => {
   it("R-86: a defeat costs no men, and help comes four times", () => {
     let j = newJourney(1);
     const army = j.army, silver = j.silver;
-    for (let i = 0; i < 5; i++) { const b = begin(j); b.battle!.outcome = "loss"; j = next({ ...b, stage: "result" }); }
+    for (let i = 0; i < 5; i++) { const b = begin(j); b.battle!.outcome = "loss"; b.battle!.round = 5; j = next({ ...b, stage: "result" }); }
     expect(j.army).toEqual(army);
     expect(j.silver).toBe(silver + 240);
     const k = begin(newJourney(1)); k.battle!.outcome = "retreat";
     expect(next({ ...k, stage: "result" }).silver).toBe(silver);
-    const spentFirst = begin(improve(newJourney(1), 1, "arms")); spentFirst.battle!.outcome = "loss";
+    const spentFirst = begin(improve(newJourney(1), 1, "arms")); spentFirst.battle!.outcome = "loss"; spentFirst.battle!.round = 5;
     const again = next({ ...spentFirst, stage: "result" });
     expect(again.silver).toBe(silver + 50);
     expect(() => takeBack(again)).toThrow(/Nothing/);
@@ -222,6 +223,30 @@ describe("army and silver", () => {
     expect(wages(small.army)).toBe(30);
     expect(payday(small) - payday(big)).toBe(15);
     expect(choose(next(small), "horses").silver).toBe(small.silver + payday(small));
+  });
+  it("R-86: a fight thrown away in two rounds earns nothing", () => {
+    const b = begin(newJourney(1)); b.battle!.outcome = "loss"; b.battle!.round = 2;
+    const after = (j: Journey) => next({ ...j, stage: "result" }).silver - j.silver;
+    expect(after(b)).toBe(0);
+    expect(after({ ...b, battle: { ...b.battle!, round: 4 } })).toBe(60);
+    b.battle!.units.find((u) => u.side === "enemy")!.gone = "fallen";
+    expect(after(b)).toBe(60);
+  });
+  it("R-95: hiring into a full front row is flagged, and spares are placed behind", () => {
+    let j = { ...choose(next(won(newJourney(1))), "horses"), silver: 500 };
+    j = hire(j, "axemen"); j = { ...j, line: arrange(j.army) };
+    expect(crowded(j, "menatarms")).toBe(true);
+    expect(crowded(j, "archers")).toBe(false);
+    j = hire(j, "menatarms");
+    expect(arrange(j.army)).toHaveLength(6 + 1);
+    expect(waiting({ ...j, line: arrange(j.army) })).toEqual([]);
+  });
+  it("R-32: the first to fall in a round is the one named", () => {
+    const b = begin({ ...newJourney(1), silver: 0 });
+    b.battle!.outcome = "loss";
+    Object.assign(unit(b.battle!, "p1"), { gone: "wounded", goneRound: 2, goneAt: 30 });
+    Object.assign(unit(b.battle!, "p3"), { gone: "fallen", goneRound: 2, goneAt: 20 });
+    expect(whyLost(b)).toContain(UNITS[unit(b.battle!, "p3").type].name);
   });
   it("R-91: exposed and waiting companies are explained", () => {
     expect(bare([{ type: "aldith", row: 0, col: 1 }, { type: "archers", row: 1, col: 0 }, { type: "hild", row: 1, col: 1 }])).toEqual(["Archers"]);

@@ -20,12 +20,13 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
   Ranged against the back row −20%. Rain: ranged −30%. Ford: charges −30%, your front row −20% for two rounds.
 - A charge does 1.5× and 8 extra morale damage; into spears it does 0.8× and is struck back.
 - Morale falls by 0.6 per troop lost, 7 when a comrade goes, 14 when a general does. The other side gains 4 or 8.
+- Round 1: every blow −20% while the lines close.
 - Turn order: speed plus a seeded 0–4, rolled each round.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 
 - A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back, at 80%, for the units
   beside them and the one in front, against anything but bows. Tend returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength.
-- A side with three eighths of its companies and under a fifth of the other side's troops yields.
+- A side with three eighths of its companies and under a quarter of the other side's fighting troops yields.
 
 ## Taking a general
 A beaten enemy general is captured while no more than two of their companies are gone, and slips away after that. Two companies

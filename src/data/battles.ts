@@ -24,7 +24,7 @@ export const BATTLES: Scenario[] = [
     ],
     enemy: line(["axemen", "spearmen", "axemen", null], [null, "archers", null, null]),
     forHire: ["spearmen", "archers", "axemen"] },
-  { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, prize: 180, wits: 0.95,
+  { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, prize: 180, wits: 0.8,
     intro: [
       { who: "aldith", text: "That's no raid. Seven companies, and a man in front of them singing." },
       { who: "wymond", text: "Duncan mac Raith. Beat him, or break his nerve, while no more than two of his companies are gone, and he's ours. After that he'll have a way out. Take him or not, the rest will fight on." },

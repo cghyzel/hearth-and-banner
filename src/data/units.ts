@@ -17,7 +17,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
-  charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back." },
+  charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. The riders are left unguarded, so have somebody near." },
   tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Less as the chaplain's own company thins." },
 };
 
