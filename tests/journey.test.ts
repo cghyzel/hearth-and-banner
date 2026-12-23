@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scene, whyLost, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scene, whyLost, fragile, type Journey } from "../src/core/journey";
 import { createBattle, perform } from "../src/core/battle";
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
@@ -78,6 +78,28 @@ describe("endings", () => {
       const b = play(2, PLAYERS.careless, s, LINES.spears);
       if (b.outcome === "loss") expect(whyLost({ ...j, battle: b })).toMatch(/round \d+|Night fell|companies|chaplain/);
     }
+  });
+  it("R-36: no suggested line puts a fragile company in front", () => {
+    expect(fragile(LINES.axes)).toContain("Axemen");
+    for (const a of ["hild", "horses"] as const) {
+      const two = choose(next(won(newJourney(1))), a);
+      expect(fragile(two.line)).toEqual([]);
+      for (const b of ["duncan", "ransom"] as const) {
+        const w = won(two);
+        w.battle!.units.find((u) => u.type === "duncan" && u.side === "enemy")!.gone = "captured";
+        expect(fragile(choose(next(w), b).line)).toEqual([]);
+      }
+    }
+  });
+  it("R-32: a gap is blamed only if it stayed empty", () => {
+    const b = createBattle(LINES.spears, BATTLES[2].enemy, BATTLES[2].field, 1);
+    b.outcome = "loss";
+    const mine = b.units.filter((u) => u.side === "player");
+    mine.forEach((u) => { u.gone = "fallen"; u.goneRound = u.id === "p1" ? 2 : 6; });
+    const j = { ...newJourney(1), index: 2, battle: b };
+    expect(whyLost(j)).toMatch(/stayed empty/);
+    mine.find((u) => u.id === "p5")!.row = 0;
+    expect(whyLost(j)).not.toMatch(/stayed empty/);
   });
   it("R-32: the advice fits the cause", () => {
     const b = createBattle(LINES.spears, BATTLES[2].enemy, BATTLES[2].field, 1);

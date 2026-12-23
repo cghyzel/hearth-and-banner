@@ -124,6 +124,10 @@ describe("fighting", () => {
     const b = turn(createBattle([p("knights", 1, 0), p("aldith", 0, 1)], [p("axemen", 0, 0)], open, 5), "p1");
     expect(unit(perform(b, { kind: "swap" }).battle, "p1").guard).toBe(true);
   });
+  it("R-17: a unit swapped forward by another arrives guarding too", () => {
+    const b = turn(createBattle([p("aldith", 0, 0), p("crossbows", 1, 0)], [p("axemen", 0, 0)], open, 5), "p1");
+    expect(unit(perform(b, { kind: "swap" }).battle, "p2")).toMatchObject({ row: 0, guard: true });
+  });
   it("R-18: locked shields last until their caller acts again, and can be held", () => {
     let b = turn(createBattle([p("menatarms", 0, 0), p("spearmen", 0, 1)], [p("axemen", 0, 0)], open, 5), "p1");
     b = perform(b, { kind: "skill", target: "p1" }).battle;
@@ -209,6 +213,16 @@ describe("morale and ending", () => {
     };
     expect(start(30).outcome).toBe("win");
     expect(start(95).outcome).toBeNull();
+  });
+  it("R-35: a thinned chaplain heals less", () => {
+    const heal = (own: number) => {
+      const b = turn(createBattle([p("aldith", 0, 0), p("chaplain", 1, 0)], [p("axemen", 0, 0)], open, 3), "p2");
+      unit(b, "p1").troops = 40; unit(b, "p2").troops = own;
+      const after = perform(b, { kind: "skill", target: "p1" }).battle;
+      expect(after.mended!.player).toBe(unit(after, "p1").troops - 40);
+      return after.mended!.player;
+    };
+    expect([heal(100), heal(4)]).toEqual([25, 1]);
   });
   it("R-34: healing stops at the starting size", () => {
     const b = turn(createBattle([p("aldith", 0, 0), p("chaplain", 1, 1), { ...p("spearmen", 1, 0), troops: 60 }], [p("axemen", 0, 0)], open, 3), "p2");

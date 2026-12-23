@@ -2,7 +2,7 @@ export type Reach = "melee" | "reach" | "ranged";
 export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbows" | "knights" | "chaplain"
   | "aldith" | "wymond" | "hild" | "duncan" | "voss";
 export type CommandId = "hold" | "ride" | "loose" | "cry";
-export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "charge" | "tend";
+export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend";
 
 export type UnitType = {
   id: TypeId; name: string; reach: Reach; attack: number; armour: number; speed: number; morale: number;
@@ -16,14 +16,15 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
+  picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back." },
-  tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it." },
+  tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Less as the chaplain's own company thins." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
   hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
-  loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage." },
+  loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage. Best with three or more shooters." },
   cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
 
@@ -50,7 +51,7 @@ const list: UnitType[] = [
     note: "Light riders. Quick, not sturdy.",
     general: { epithet: "Rider of the debatable land", command: "ride", invented: true, trait: "Your side acts sooner: +1 speed.",
       bio: "Knows every ford between two kingdoms, mostly from leaving in a hurry. Owes money in both." } },
-  { id: "hild", name: "Hild Ravensworth", reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, skill: "aimed",
+  { id: "hild", name: "Hild Ravensworth", reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, skill: "picked",
     note: "Bow company. Best in the back row.",
     general: { epithet: "Bow-reeve of the dale", command: "loose", invented: true, trait: "Your ranged units hit 10% harder.",
       bio: "Speaks for forty farms that have been burned by both sides. Will follow anyone who feeds people first." } },

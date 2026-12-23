@@ -1,5 +1,5 @@
 import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, openings, sheltered, spearCover, label, targets, typeOf, unit, wading } from "../core/battle";
-import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scenario, scene, setLine, aftermath, idle, whyLost, type Journey } from "../core/journey";
+import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { DUNCAN_FLED, closing, type Choice } from "../data/story";
 import { COMMANDS, SKILLS, UNITS, type TypeId } from "../data/units";
 import { company, portrait } from "../art/figures";
@@ -136,6 +136,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
           <p class="prompt">Tap a slot to place them.</p>${picked!.from === "line" ? `<button data-do="stand-down">Stand down</button>` : ""}<button data-do="unpick">Done</button>`
         : `${s.intro.map(speech).join("")}<p>${s.field.ford ? "Rain weakens bows by 30% and mud weakens charges by 30%, all battle. Wading weakens your front row by 20% for the first two rounds." : `Room for ${s.limit}, with one or two generals. Tap a company, then a slot.`}</p>
           ${idle(j.line).length ? `<p>${idle(j.line).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
+          ${fragile(j.line).length ? `<p>${fragile(j.line).join(" and ")}: lightly armoured for the front row, and most at risk at the ends of the line.</p>` : ""}
           <p class="prompt">${problem ?? `${j.line.length} of ${s.limit} mustered.`}</p><button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button>`}</aside>
       <section class="reserve" aria-label="Not yet placed">${left.map((id, i) => `<button data-pool="${id}" class="${picked?.from === "pool" && picked.type === id && left.indexOf(id) === i ? "aim" : ""}">${company(id, "player", 100, 100, !!UNITS[id].general)}<span>${UNITS[id].name}</span></button>`).join("") || "<p>Everyone is in the line.</p>"}</section></main>`;
   }

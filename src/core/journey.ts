@@ -23,7 +23,7 @@ function fresh(index: number, flags: Flag[] = []): Placement[] {
   const newest = flags.at(-1);
   for (const old of ["wymond", "hild", "aldith"] as TypeId[]) {
     const spot = line.find((p) => p.type === old);
-    if (spot && old !== newest && line.filter((p) => UNITS[p.type].general).length > 2) spot.type = spot.row ? "archers" : "axemen";
+    if (spot && old !== newest && line.filter((p) => UNITS[p.type].general).length > 2) spot.type = spot.row ? "archers" : "spearmen";
   }
   return line;
 }
@@ -93,6 +93,9 @@ export function aftermath(j: Journey): string[] {
 /** Swordsmen and riders behind the line can't strike until they step forward. */
 export const idle = (line: Placement[]) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain" && UNITS[p.type].general?.command !== "ride").map((p) => UNITS[p.type].name);
 
+/** R-36: lightly armoured companies in the front row. */
+export const fragile = (line: Placement[]) => [...new Set(line.filter((p) => p.row === 0 && UNITS[p.type].armour < 9).map((p) => UNITS[p.type].name))];
+
 /** R-32: what went wrong, drawn from the battle itself. */
 export function whyLost(j: Journey): string {
   const b = j.battle!;
@@ -102,7 +105,7 @@ export function whyLost(j: Journey): string {
   const first = lost[0], name = typeOf(first).name;
   const reasons: string[] = [];
   const hurt = alive(b, "enemy").filter((u) => u.troops < u.max * 0.75).length;
-  const healed = b.log.reduce((n, l) => n + (/^Enemy .* gets (\d+) back/.exec(l) ? Number(/gets (\d+) back/.exec(l)![1]) : 0), 0);
+  const healed = b.mended?.enemy ?? 0;
   const fled = lost.filter((u) => u.gone === "fled").length;
   if (first.goneRound === 1) reasons.push(first.row === 0 && typeOf(first).general
     ? `${name} was beaten in round 1. A general with a company beside and another behind is harder to bring down.`
@@ -110,7 +113,9 @@ export function whyLost(j: Journey): string {
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
   if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow can reach him.`);
   if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);
-  if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}, and the gap was never closed. A reserve can step into any empty front slot.`);
+  const refilled = lost.some((u) => u !== first && u.col === first.col && u.row === 0);
+  if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. A reserve can step into any gap in the front."
+    : "The rest went one after another. Guard whoever they're all hitting, and set your own companies on one of theirs together."}`);
   return reasons.slice(0, 2).join(" ");
 }
 

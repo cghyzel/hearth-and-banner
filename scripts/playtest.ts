@@ -1,7 +1,7 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, label, typeOf, unit, wading } from "../src/core/battle";
-import { act, actions, autoBattle, begin, aftermath, choose, idle, enemyAction, isPlayersTurn, lineProblem, newJourney, next, outcomeText, pool, scenario, scene, whyLost, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, isPlayersTurn, lineProblem, newJourney, next, outcomeText, pool, scenario, scene, whyLost, type Journey } from "../src/core/journey";
 import { COMMANDS, SKILLS, UNITS, type TypeId } from "../src/data/units";
 import { DUNCAN_FLED, closing } from "../src/data/story";
 
@@ -57,6 +57,7 @@ function show() {
     }
     const r = (n: number) => [0, 1, 2, 3].map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
     if (idle(j.line).length) console.log(`Note: ${idle(j.line).join(", ")} can't strike from the back row.`);
+    if (fragile(j.line).length) console.log(`Note: ${fragile(j.line).join(", ")}: lightly armoured for the front row, most at risk at the ends of the line.`);
     console.log(`Current line: ${r(0)} / ${r(1)}\nCommands: line <front a,b,c,d> <back a,b,c,d> (use - for empty) | fight`);
   } else if (j.stage === "battle") {
     board(j.battle!);

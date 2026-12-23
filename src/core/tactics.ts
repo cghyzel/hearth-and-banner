@@ -1,4 +1,4 @@
-import { type Action, type Battle, alive, current, exposed, forecast, legalActions, perform, typeOf, unit } from "./battle";
+import { type Action, type Battle, alive, current, exposed, forecast, legalActions, perform, tending, typeOf, unit } from "./battle";
 import { roll } from "./random";
 
 /** Scores an action by what it is likely to be worth, in troops. Used by the enemy and by auto-resolve alike (R-31). */
@@ -21,7 +21,7 @@ export function worth(b: Battle, a: Action): number {
   if (a.kind === "rally") { const x = unit(b, a.target); return x.morale < 55 ? 200 - x.morale : -5; }
   if (a.kind === "skill") {
     const x = unit(b, a.target);
-    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? Math.min(25, y.max - y.troops) : y.row === x.row && Math.abs(y.col - x.col) === 1 ? Math.min(12, y.max - y.troops) : 0), 0) + (x.morale < 45 ? 12 : 3);
+    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? Math.min(tending(u, false), y.max - y.troops) : y.row === x.row && Math.abs(y.col - x.col) === 1 ? Math.min(tending(u, true), y.max - y.troops) : 0), 0) + (x.morale < 45 ? 12 : 3);
     if (t.skill === "wall") return mates.filter((m) => m.row === u.row && Math.abs(m.col - u.col) <= 1).length * 7;
     if (t.skill === "brace") return u.row === 0 ? 11 + foes.filter((f) => typeOf(f).mounted).length * 4 : 0;
   }

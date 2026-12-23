@@ -20,7 +20,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
 - **R-14** Skills and commands SHALL need turns to recover before they can be used again.
 - **R-16** A battle cry's extra damage SHALL last through each ally's next action.
-- **R-17** Stepping forward SHALL leave a unit guarding, so a reserve can arrive alive.
+- **R-17** Whoever arrives in the front row by a change of row SHALL arrive guarding, including a unit swapped forward.
 - **R-18** Locked shields SHALL cover the unit and its neighbours until the unit that called it acts again, and MAY be
   held turn after turn.
 - **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard.
@@ -46,9 +46,13 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 - **R-32** After a defeat, THE GAME SHALL say in one or two lines what went wrong, drawn from that battle.
 
-- **R-33** WHEN a side has a quarter or less of its companies standing, and less than a fifth of the other side's troops,
+- **R-33** WHEN a side has three eighths or less of its companies standing, and less than a fifth of the other side's troops,
   it SHALL yield, so decided battles don't drag.
 - **R-34** Healing SHALL never take a company above the size it started at.
+
+- **R-35** Healing SHALL shrink as the chaplain's own company does.
+- **R-36** The muster SHALL warn when a lightly armoured company stands in the front row, and no suggested line SHALL put
+  one there in a newcomer's place.
 
 ## Generals
 - **R-40** Generals SHALL each have a portrait, a voice, a signature command and a trait that helps their side.

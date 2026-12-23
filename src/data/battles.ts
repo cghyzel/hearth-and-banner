@@ -25,7 +25,7 @@ export const BATTLES: Scenario[] = [
   { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, limit: 8, wits: 0.95,
     intro: [
       { who: "aldith", text: "That's no raid. Eight companies, and a man in front of them singing." },
-      { who: "wymond", text: "Duncan mac Raith. If you want him taken, clear a neighbour or two, then go for him. Once three of his companies are gone he'll have a way out. Take him or not, the rest will fight on." },
+      { who: "wymond", text: "Duncan mac Raith. Beat him, or break his nerve, while no more than two of his companies are gone, and he's ours. After that he'll have a way out. Take him or not, the rest will fight on." },
     ],
     enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", "spearmen", "chaplain", "archers"]), ["duncan", 130], ["menatarms", 130], ["axemen", 120]),
     pool: ["aldith", "wymond", "menatarms", "spearmen", "spearmen", "axemen", "archers", "archers", "crossbows", "knights", "chaplain"],

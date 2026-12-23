@@ -14,7 +14,7 @@ export type Placement = { type: TypeId; row: Row; col: number; troops?: number }
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
   rng: number; round: number; order: string[]; units: Unit[]; field: Field; outcome: Outcome | null; nightfall: boolean;
-  log: string[];
+  log: string[]; mended?: Record<Side, number>;
 };
 export type Action =
   | { kind: "attack" | "skill" | "command" | "rally"; target: string }
@@ -167,7 +167,7 @@ function strikes(b: Battle, a: Action): Strike[] {
     case "cleave": return [{ from: u, to, power: 0.85 }, ...alive(b, to.side)
       .filter((x) => x.row === to.row && Math.abs(x.col - to.col) === 1 && exposed(b, x)).map((x) => ({ from: u, to: x, power: 0.55 }))];
     case "volley": return alive(b, to.side).filter((x) => x.row === to.row).map((x) => ({ from: u, to: x, power: 0.5 }));
-    case "aimed": return [{ from: u, to, power: 1.5, aimed: true }];
+    case "aimed": case "picked": return [{ from: u, to, power: 1.5, aimed: true }];
     case "charge": return [{ from: u, to, power: 1.5, charge: true }];
     default: return [];
   }
@@ -289,7 +289,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   if (a.kind === "swap") {
     if (a.col !== undefined) u.col = a.col;
     const other = at(b, u.side, u.row ? 0 : 1, u.col);
-    if (other) other.row = u.row;
+    if (other) { other.row = u.row; if (other.row === 0) other.guard = true; }
     u.row = u.row ? 0 : 1;
     if (u.row === 0) u.guard = true; // R-17
     say(u.row ? "Falls back" : "Steps forward");
@@ -306,8 +306,10 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
       for (const y of alive(b, u.side)) {
         const near = y.row === x.row && Math.abs(y.col - x.col) === 1;
         if (y !== x && !near) continue;
-        const n = Math.min(near ? 12 : 25, y.max - y.troops);
+        const n = Math.min(tending(u, near), y.max - y.troops);
         y.troops += n;
+        b.mended ??= { player: 0, enemy: 0 };
+        b.mended[u.side] += n;
         if (n) { ev.push({ kind: "heal", to: y.id, amount: n }); b.log.push(`${label(y)} gets ${n} back, ${y.troops} standing.`); }
         lift(y, near ? 6 : 12, ev);
       }
@@ -339,11 +341,14 @@ const share = (b: Battle, side: Side) => {
   return alive(b, side).reduce((n, u) => n + u.troops, 0) / all.reduce((n, u) => n + u.max, 0);
 };
 
+/** R-35: what a chaplain can give back, to the company tended or to one beside it. */
+export const tending = (u: Unit, near: boolean) => Math.ceil((near ? 12 : 25) * Math.min(1, u.troops / 100));
+
 /** R-33: the beaten side still has somebody on the field, but no hope. */
 export const yielded = (b: Battle) => !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;
 const troops = (b: Battle, side: Side) => alive(b, side).reduce((n, u) => n + u.troops, 0);
 const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain")
-  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length / 4 && troops(b, side) < troops(b, foe(side)) / 5);
+  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / 5);
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"
