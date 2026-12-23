@@ -38,12 +38,17 @@ export function arrange(army: Company[], wary?: Wary): Placement[] {
     // Spears can work from the back, so they give way first when the front is full.
     .sort((x, y) => +(x.id === wary?.id) - +(y.id === wary?.id) || +(y.type === wary?.stand) - +(x.type === wary?.stand)
       || +(x.men < WEAK) - +(y.men < WEAK) || +isGeneral(y) - +isGeneral(x) || +(x.type === "spearmen") - +(y.type === "spearmen") || value(y) - value(x) || sturdy(y) - sturdy(x));
-  const front = fights.slice(0, 4).sort((x, y) => +isGeneral(y) - +isGeneral(x) || sturdy(y) - sturdy(x));
+  // R-96: whoever broke waits behind the stand-in, if three others can hold and nobody is left uncovered by it.
+  const bows = able.filter((c) => UNITS[c.type].reach === "ranged" || c.type === "chaplain").length;
+  const hold = wary?.stand && fights.length === 4 && fights[3].id === wary.id && bows <= 2;
+  const front = fights.slice(0, hold ? 3 : 4).sort((x, y) => +isGeneral(y) - +isGeneral(x) || sturdy(y) - sturdy(x));
   const back = able.filter((c) => !front.includes(c) && !(UNITS[c.type].reach === "melee" && c.type !== "chaplain"))
     .sort((x, y) => +isGeneral(y) - +isGeneral(x) || +(y.type === "chaplain") - +(x.type === "chaplain") || value(y) - value(x)).slice(0, 4);
   // Spare fighters wait behind, ready to step into a gap. Bows get the covered slots first.
   for (const c of fights) if (back.length < 4 && !front.includes(c) && !back.includes(c)) back.push(c);
   back.sort((x, y) => +(UNITS[y.type].reach === "ranged") - +(UNITS[x.type].reach === "ranged"));
+  // R-103: somebody has to lead, however few of their men are left.
+  if (![...front, ...back].some(isGeneral) && leaders.length) back.splice(3, 1, army.find((c) => c.type === leaders[0])!);
   const cols = [1, 2, 0, 3], held = cols.slice(0, front.length);
   // R-96: the advised stand-in takes the slot that broke.
   const from = front.map((c) => c.type === wary?.stand).lastIndexOf(true), to = held.indexOf(wary?.col ?? -1);
@@ -217,6 +222,11 @@ export function waiting(j: Journey): string[] {
 }
 /** R-95: another hand-to-hand company would have to wait behind. */
 export const crowded = (j: Journey, type: TypeId) => UNITS[type].reach === "melee" && type !== "chaplain" && j.line.filter((p) => p.row === 0 && !soft(p.type)).length >= 4;
+/** R-104 */
+export const spoiled = (j: Journey, type: TypeId): string | null => {
+  const f = scenario(j).field;
+  return f.ford && UNITS[type].skill === "charge" ? "The mud here weakens a charge by 30%, all battle." : f.rain && UNITS[type].reach === "ranged" ? "The rain here weakens bows by 30%, all battle." : null;
+};
 /** R-93 */
 export const numbers = (c: { type: TypeId; arms: number; armour: number }) => ({ attack: Math.round(UNITS[c.type].attack * (1 + STEP.arms * c.arms)),
   armour: UNITS[c.type].armour + STEP.armour * c.armour, speed: UNITS[c.type].speed - STEP.speed * c.armour });
@@ -226,7 +236,9 @@ const firstLost = (j: Journey) => j.battle!.units.filter((u) => u.side === "play
 function standIn(j: Journey): { type: TypeId; hired: boolean } | null {
   const shields = ["menatarms", "spearmen", "aldith"] as TypeId[], funds = j.silver + helped(j);
   const inFront = (t: TypeId) => j.line.filter((p) => p.type === t && p.row === 0).length;
-  const own = shields.find((t) => j.army.filter((c) => c.type === t && c.men >= WEAK).length > inFront(t));
+  // Aldith is no answer when two others already lead.
+  const lead = j.line.filter(isGeneral).length < 2;
+  const own = shields.find((t) => (t !== "aldith" || lead) && j.army.filter((c) => c.type === t && c.men >= WEAK).length > inFront(t));
   const buy = shields.find((t) => j.forHire.includes(t) && UNITS[t].price <= funds);
   return own ? { type: own, hired: false } : buy ? { type: buy, hired: true } : null;
 }
@@ -258,7 +270,7 @@ export function whyLost(j: Journey): string {
     if (began.row === 1 && first.row === 0) reasons.push(`${name} came forward in round 1 and went down there. Let the first blows land on shields before you send anyone up.`);
     else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies touching theirs is harder to bring down.`);
     else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. The enemy goes for the easiest kill in front. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
-    else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, and fewer land.`);
+    else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
   }
   const thin = [...new Set(j.line.filter((p) => (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${UNITS[p.type].name} with ${company(j, p.id)!.men} men`))];
   if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner: ${j.silver + helped(j) >= 10 ? "refill them, or leave them in camp" : "leave them in camp until you can refill them"}.`);

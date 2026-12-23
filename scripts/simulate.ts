@@ -71,7 +71,7 @@ export function campaign(habit: Habit, seed: number, grain: "hild" | "horses", s
   const log: { index: number; win: boolean; fielded: number; unspent: number; tries: number }[] = [];
   while (j.stage !== "done" && log.length < 18) {
     j = habit(j);
-    j = begin({ ...j, line: arrange(j.army) });
+    j = begin({ ...j, line: arrange(j.army, j.wary) });
     let b = j.battle!;
     while (!b.outcome) b = perform(b, current(b).side === "enemy" ? decide(b, BATTLES[j.index].wits) : player(b)).battle;
     j = { ...j, battle: b, stage: "result" };

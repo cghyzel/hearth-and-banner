@@ -25,7 +25,7 @@ export type Event =
   | { kind: "morale" | "heal"; to: string; amount: number }
   | { kind: "gone"; to: string; how: Gone }
   | { kind: "word"; from: string; text: string };
-export type Forecast = { target: string; min: number; max: number; counter: boolean };
+export type Forecast = { target: string; min: number; max: number; counter: boolean; cost: [number, number] };
 
 export const MAX_ROUNDS = 15;
 export const WAVER = 40;
@@ -230,10 +230,17 @@ export function forecast(b: Battle, a: Action): Forecast[] {
   const out = new Map<string, Forecast>();
   for (const s of strikes(b, a)) {
     const d = damage(b, s);
-    const f = out.get(s.to.id) ?? { target: s.to.id, min: 0, max: 0, counter: false };
+    const f = out.get(s.to.id) ?? { target: s.to.id, min: 0, max: 0, counter: false, cost: [0, 0] };
     f.min += Math.max(1, Math.floor(d * LOW));
     f.max += Math.max(1, Math.ceil(d * HIGH));
-    f.counter ||= !!striker(b, s);
+    const back = striker(b, s);
+    if (back) {
+      // R-102: whoever strikes back does it with the men they have left.
+      f.counter = true;
+      const answer = (lost: number) => { const from = back === s.to ? { ...back, troops: back.troops - lost } : back; return from.troops > 0 ? damage(b, { from, to: s.from, power: 0.8, counter: true }) : 0; };
+      const least = answer(Math.ceil(d * HIGH)), most = answer(Math.floor(d * LOW));
+      f.cost = [Math.min(s.from.troops, f.cost[0] + Math.floor(least * LOW)), Math.min(s.from.troops, f.cost[1] + Math.ceil(most * HIGH))];
+    }
     out.set(s.to.id, f);
   }
   return [...out.values()].map((f) => {

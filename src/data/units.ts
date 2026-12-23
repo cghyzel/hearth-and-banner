@@ -22,7 +22,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
-  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn." },
+  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn, or ready a harder blow." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
   loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage. Best with three or more shooters." },
   whisper: { name: "A better offer", rest: 4, text: "One enemy company loses 24 morale. Doesn't use the turn." },
@@ -38,13 +38,13 @@ const list: UnitType[] = [
     note: "Hit hard, die easily. 20% more damage to men-at-arms." },
   { id: "archers", name: "Archers", reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 62, price: 65, skill: "volley",
     note: "Shoot anyone in either row. Keep them behind somebody." },
-  { id: "crossbows", name: "Crossbowmen", reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 80, skill: "aimed",
+  { id: "crossbows", name: "Crossbowmen", reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 70, skill: "aimed",
     note: "Slow. Their bolts ignore half of any armour." },
-  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 100, mounted: true, skill: "charge",
+  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 90, mounted: true, skill: "charge",
     note: "Fast and heavy. Ride them into a gap, not into spears." },
   { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
-  { id: "aldith", name: "Aldith Thorne", reach: "melee", attack: 21, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
+  { id: "aldith", name: "Aldith Thorne", reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
     note: "Shield company. Holds the front.",
     general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
       bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },

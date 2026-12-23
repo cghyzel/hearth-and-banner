@@ -1,7 +1,7 @@
 // Text version for AI playtesters (R-53). Usage: npm run playtest <session> [command]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading } from "../src/core/battle";
-import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
 import { again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
 import { DUNCAN_FLED, closing } from "../src/data/story";
 
@@ -17,7 +17,7 @@ const name = (b: Battle, id: string) => `${label(unit(b, id))}[${id}]`;
 const menu = (j: Journey) => actions(j).filter((a) => a.kind !== "retreat" && a.kind !== "rally");
 function describe(b: Battle, a: Action): string {
   const t = typeOf(current(b));
-  const f = forecast(b, a).map((x) => `${name(b, x.target)} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? " (it strikes back)" : ""}`).join(", ");
+  const f = forecast(b, a).map((x) => `${name(b, x.target)} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? ` (it strikes back: you lose ${x.cost[0]}..${x.cost[1]})` : ""}`).join(", ");
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
@@ -25,9 +25,9 @@ function describe(b: Battle, a: Action): string {
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
     case "swap": {
-      if (a.col !== undefined) return `Step forward into empty front column ${a.col + 1} (arrives guarding)`;
+      if (a.col !== undefined) return `Step forward into empty front column ${a.col + 1} (arrives guarding, without a harder next blow)`;
       const u = current(b), o = alive(b, u.side).find((x) => x.col === u.col && x.row !== u.row);
-      return `${u.row ? "Step forward (arrives guarding)" : `Fall back${o ? "" : " (nobody takes the slot, so they stay exposed)"}`}${o ? `, swapping with ${name(b, o.id)}` : ""}`;
+      return `${u.row ? "Step forward (arrives guarding, without a harder next blow)" : `Fall back${o ? "" : " (nobody takes the slot, so they stay exposed)"}`}${o ? `, swapping with ${name(b, o.id)}` : ""}`;
     }
     case "retreat": return "Retreat (lose the battle)";
   }
@@ -65,7 +65,7 @@ function show() {
     }
     console.log(`Each step of arms: ${KIT_TEXT.arms}. Each step of armour: ${KIT_TEXT.armour}. Kit stays with a company, and is lost if the company is destroyed.`);
     console.log("For hire (they arrive 80 strong):");
-    for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}${crowded(j, id) ? " NOTE: your front row is full, so one of your companies would wait in reserve." : ""}`);
+    for (const id of [...new Set(j.forHire)]) console.log(`  ${id} x${j.forHire.filter((x) => x === id).length}: ${UNITS[id].price} silver${told.has(id) ? "" : `. ${facts(id)}`}${crowded(j, id) ? " NOTE: your front row is full, so one of your companies would wait in reserve." : ""}${spoiled(j, id) ? ` NOTE: ${spoiled(j, id)}` : ""}`);
     const r = (n: number) => [0, 1, 2, 3].map((c) => j.line.find((p) => p.row === n && p.col === c)?.type ?? "-").join(",");
     if (weak(j).length) console.log(`Warning: ${weak(j).map((c) => `${c.type}#${c.id} goes in with only ${c.men} men`).join(", ")}.`);
     if (bare(j.line).length) console.log(`Warning: ${bare(j.line).join(", ")} will stand EXPOSED, behind an empty front slot.`);
@@ -85,7 +85,7 @@ function show() {
     const resting = [t.skill && u.rest.skill && `${SKILLS[t.skill].name} ready in ${u.rest.skill}`, t.general && u.rest.command && `${COMMANDS[t.general.command].name} ready in ${u.rest.command}`, t.general && u.rest.rally && `Rally ready in ${u.rest.rally}`].filter(Boolean);
     if (resting.length) console.log(`Resting: ${resting.join(", ")} (turns)`);
     console.log("Commands: do <number> | auto | retreat (gives up the battle)");
-  } else if (j.stage === "result") console.log(`\nRESULT: ${outcomeText(j)}${j.index === 1 && j.battle!.outcome === "win" && !scene(j) ? `\n${DUNCAN_FLED}` : ""}${aftermath(j).map((l) => `\n${l}`).join("")}${j.battle!.outcome === "win" ? "" : `\nWhat went wrong: ${whyLost(j)}`}\nCommand: next`);
+  } else if (j.stage === "result") console.log(`\nRESULT: ${outcomeText(j)}${j.index === 1 && j.battle!.outcome === "win" && !scene(j) ? `\n${DUNCAN_FLED}` : ""}${aftermath(j).map((l) => `\n${l}`).join("")}${j.battle!.outcome === "win" ? "" : `\nWhat went wrong: ${whyLost(j).replace("“Arrange for me”", "`suggest`")}`}\nCommand: next`);
   else if (j.stage === "story") {
     const c = scene(j)!;
     console.log(`\n${c.title}`);
@@ -126,7 +126,7 @@ try {
     j = act(j, a).journey; runEnemies();
   } else if (cmd === "retreat") { if (j.stage !== "battle") throw new Error("Not in battle"); j = act(j, { kind: "retreat" }).journey;
   } else if (cmd === "rally") {
-    const a = j.stage === "battle" ? actions(j).find((x) => x.kind === "rally" && x.target === rest[0]) : undefined;
+    const a = j.stage === "battle" ? actions(j).find((x) => x.kind === "rally" && x.target === `p${rest[0]?.replace("p", "")}`) : undefined;
     if (!a) throw new Error("No such rally");
     j = act(j, a).journey;
   } else if (cmd === "auto") { if (j.stage !== "battle") throw new Error("Not in battle"); j = autoBattle(j); }

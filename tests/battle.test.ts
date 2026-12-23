@@ -243,6 +243,16 @@ describe("morale and ending", () => {
     expect(hit(again, attack("e1")) / plain).toBeCloseTo(1.5, 1);
     expect(unit(perform(again, attack("e1")).battle, "p1").ready).toBe(false);
   });
+  it("R-102: the forecast says what a strike back will cost", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const b = turn({ ...createBattle([p("axemen", 0, 0)], [p("spearmen", 0, 0)], open, seed), round: 2 }, "p1");
+      unit(b, "e1").brace = true;
+      const f = forecast(b, attack("e1"))[0], after = perform(b, attack("e1"));
+      const lost = after.events.reduce((n, e) => n + (e.kind === "hit" && e.counter ? e.troops : 0), 0);
+      expect(lost).toBeGreaterThanOrEqual(f.cost[0]);
+      expect(lost).toBeLessThanOrEqual(f.cost[1]);
+    }
+  });
   it("R-94: round 1 blows are a fifth weaker", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("knights", 0, 0)], open, 1), "p1");
     const later = { ...b, round: 2 };

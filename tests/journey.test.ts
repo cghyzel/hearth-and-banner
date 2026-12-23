@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, bare, crowded, numbers, waiting, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, scene, whyLost, fragile, arrange, company, hire, homecoming, improve, kitCost, refill, refillAll, refillCost, spent, takeBack, payday, bare, crowded, spoiled, numbers, waiting, wages, weak, thinned, type Company, type Journey } from "../src/core/journey";
 import { alive, createBattle, forecast, perform, speed, unit } from "../src/core/battle";
 import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
@@ -245,6 +245,19 @@ describe("army and silver", () => {
     expect(said).toContain(UNITS[retry.wary!.stand!].name);
     const army = hire({ ...retry, silver: 200 }, retry.wary!.stand!).army;
     expect(arrange(army, retry.wary).find((p) => p.row === 0 && p.col === col)!.type).toBe(retry.wary!.stand);
+  });
+  it("R-103: a suggested line always has a leader", () => {
+    const army: Company[] = [{ id: 1, type: "aldith", men: 40, arms: 0, armour: 0 }, ...(["menatarms", "menatarms", "axemen", "axemen", "archers", "archers", "crossbows", "chaplain"] as const).map((type, i) => ({ id: 2 + i, type, men: 100, arms: 0, armour: 0 }))];
+    const line = arrange(army);
+    expect(line).toHaveLength(8);
+    expect(line.some((p) => p.type === "aldith")).toBe(true);
+    expect(new Set(line.map((p) => `${p.row}${p.col}`)).size).toBe(8);
+  });
+  it("R-104: hiring warns when the ground spoils a company", () => {
+    const ford = { ...newJourney(1), index: 2 };
+    expect(spoiled(ford, "knights")).toMatch(/charge/);
+    expect(spoiled(ford, "archers")).toMatch(/bows/);
+    expect([spoiled(ford, "axemen"), spoiled(newJourney(1), "archers")]).toEqual([null, null]);
   });
   it("R-101: an honest retreat brings help, an early one keeps the same luck", () => {
     const b = begin(newJourney(1)); b.battle!.outcome = "retreat"; b.battle!.round = 4;

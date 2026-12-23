@@ -99,6 +99,9 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-97** A general who sits a battle out SHALL recover 20 men.
 - **R-98** WHEN an enemy side yields with its general still on the field, the general SHALL be seen to ride away.
 - **R-99** Every state shown on a company SHALL be explained where it is shown.
+- **R-102** The forecast SHALL show how many men a strike back would cost.
+- **R-103** A suggested line SHALL always have a general in it.
+- **R-104** Hiring SHALL warn first when the weather or ground spoils what that company does best.
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey
