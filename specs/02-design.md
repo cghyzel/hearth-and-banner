@@ -1,4 +1,4 @@
-# 02 — Design: battle prototype
+# 02 — Design
 
 ## Stack
 Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
@@ -64,3 +64,25 @@ Shields carry a plain wavy band, no real family's arms. One badge is worded, the
 ## Known simplifications
 No income from land yet: silver comes only from battles and ransoms, standing in for the campaign map. No veterans. All characters are invented. Most companies are 100 troops; a few enemy ones are
 larger or smaller, and say so at the muster.
+
+## Campaign
+| Path | Purpose |
+|---|---|
+| `src/data/realm.ts` | Provinces, realms, buildings, crafts, houses, events. Every campaign number that isn't a rule |
+| `src/core/campaign.ts` | Pure, seeded rules: orders, turns, unrest, income, battles in and out |
+| `src/core/rivals.ts` | What the other realms do |
+| `src/ui/campaign.ts` | Title, map and city screens |
+| `src/art/map.ts` | The map, drawn in code |
+| `scripts/simulate-campaign.ts` | Whole campaigns played by the computer |
+
+A campaign battle is a `Journey` with a `custom` scenario, so the battle screen, tests and Auto are the ones already in use.
+One turn is five years: long for a march, right for a city. Marches are treated as the campaign that mattered in those years.
+
+**Simplified from history.** Three realms last until 1463, whatever happened to the real ones. Eleven broad provinces. Carlisle starts Scottish (sources
+disagree on how firmly in 1138). Exeter starts Angevin (it had been held for Matilda in 1136). Chester and Winchester start with nobody, since their lords
+played both sides. Gwynedd is on its own. All generals are invented. Dates for crafts are when they could first be widespread, not first seen:
+longbows 1278, bills 1303 (uncertain), guns 1328, cannon in the field 1378.
+**Real events used:** Magna Carta 1215, the great famine 1315, the plague 1348, the rising of 1381.
+
+**Balance, December 2026.** Computer against computer, 60 campaigns: England 28, the Angevins 21, Scotland 11; half end by 1423; about 26 battles and
+2 revolts in each. Scotland is meant to be the hard one. `scripts/simulate-player.ts` plays one side carefully, with the captains fighting every battle.

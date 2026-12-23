@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, fightJourney, finish, income, jobs, lordName, march, might, newCampaign, order, raise, raises, ransom, refillOne,
+  run, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, walls, yearOf, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
+import { rival } from "../src/core/rivals";
+import { autoBattle, begin, lineProblem } from "../src/core/journey";
+import { CRAFTS, END_YEAR, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, type RealmId } from "../src/data/realm";
+import { UNITS } from "../src/data/units";
+import { KEY, loadCampaign } from "../src/storage";
+import { play } from "../src/ui/campaign";
+
+const start = (you: RealmId = "england", seed = 5) => newCampaign(seed, you);
+const led = (c: Campaign, who: string) => c.armies.find((a) => a.companies.some((u) => u.type === who))!;
+/** Ends a turn, with any battle fought by the captains. */
+const turn = (d: Campaign) => { endTurn(d); while (d.fight) finish(d, autoBattle(begin(fightJourney(d)))); };
+const calm = (d: Campaign) => { for (const r of REALM_IDS) if (r !== d.you) for (const a of d.armies) if (a.owner === r) a.companies.length = 1; };
+
+describe("campaign", () => {
+  it("R-200: three realms to choose from, from 1138 to 1463 in turns of five years", () => {
+    for (const you of REALM_IDS) { const c = start(you); expect(yearOf(c)).toBe(1138); expect(citiesOf(c, you).length).toBeGreaterThanOrEqual(2); expect(c.armies.filter((a) => a.owner === you)).toHaveLength(2); }
+    const d = start(); turn(d); expect(yearOf(d)).toBe(1143); expect((END_YEAR - 1138) % 5).toBe(0);
+  });
+  it("R-201: eleven provinces, and every border works both ways", () => {
+    expect(PROVINCE_IDS).toHaveLength(11);
+    for (const p of PROVINCE_IDS) for (const q of PROVINCES[p].near) expect(PROVINCES[q].near).toContain(p);
+  });
+  it("R-202: the same seed and orders give the same campaign, and orders leave the old state alone", () => {
+    const go = () => { const d = start("scotland", 9); for (let i = 0; i < 8 && !d.over; i++) turn(d); return JSON.stringify(d); };
+    expect(go()).toBe(go());
+    const c = start(), was = JSON.stringify(c); order(c, (d) => raise(d, "england", led(d, "hild").id, "archers")); expect(JSON.stringify(c)).toBe(was);
+  });
+  it("R-203: an army marches once a turn, next door, with a general", () => {
+    const d = start(), a = led(d, "hild");
+    expect(() => march(d, "england", a.id, "london")).toThrow(/Too far/);
+    march(d, "england", a.id, "northumbria"); expect(a.at).toBe("northumbria");
+    expect(() => march(d, "england", a.id, "york")).toThrow(/already/);
+    const b = led(d, "aldith"); transfer(d, "england", a.id, a.companies.find((u) => u.type === "spearmen")!.id, b.id); expect(b.companies).toHaveLength(5);
+    expect(() => transfer(d, "england", a.id, a.companies.find((u) => u.type === "hild")!.id, b.id)).toThrow(/lead/);
+    d.silver.england = 9999; b.acted = false; d.cities.northumbria.raised = -9;
+    while (b.companies.length < MOST) raise(d, "england", b.id, "archers");
+    expect(() => raise(d, "england", b.id, "archers")).toThrow(/full army/);
+  });
+  it("R-204: entering another's province is a battle, and winning it takes the city", () => {
+    const d = start(), a = led(d, "hild"); a.companies.forEach((u) => { u.arms = u.armour = 2; }); d.silver.england = 999; raise(d, "england", a.id, "archers"); raise(d, "england", a.id, "spearmen");
+    march(d, "england", a.id, "mercia"); expect(d.fight?.side).toBe("att"); expect(a.at).toBe("york");
+    const j = fightJourney(d); expect(lineProblem(j)).toBeNull(); expect(j.custom!.enemy.length).toBe(defenders(d, "mercia").length);
+    const over = autoBattle(begin(j)); expect(over.battle!.outcome).toBe("win");
+    finish(d, over); expect(d.cities.mercia.owner).toBe("england"); expect(led(d, "hild").at).toBe("mercia"); expect(d.fight).toBeNull();
+    const e = start(); march(e, "england", led(e, "hild").id, "mercia"); callOff(e); expect(e.cities.mercia.owner).toBe("free"); expect(led(e, "hild").acted).toBe(true);
+  });
+  it("R-205: rivals' battles are settled without the player", () => {
+    const d = start("england"); march(d, "scotland", led(d, "wymond").id, "cumbria"); expect(d.fight).toBeNull();
+    march(d, "anjou", led(d, "voss").id, "mercia"); expect(d.fight!.side).toBeNull(); autoFight(d); expect(d.fight).toBeNull();
+  });
+  it("R-206: losses last until refilled, and better kit needs a smithy", () => {
+    const d = start(), a = led(d, "aldith"), u = a.companies[1]; u.men = 60; d.silver.england = 500;
+    refillOne(d, "england", a.id, u.id); expect(u.men).toBe(100); expect(d.silver.england).toBeLessThan(500);
+    expect(() => equip(d, "england", a.id, u.id, "armour")).toThrow(/smithy/);
+    d.cities.northumbria.buildings.push("smithy"); const n = d.silver.england, cost = equipCost(d, u, "armour")!; equip(d, "england", a.id, u.id, "armour"); expect(u.armour).toBe(1); expect(d.silver.england).toBe(n - cost);
+    march(d, "england", led(d, "hild").id, "mercia"); const j = autoBattle(begin(fightJourney(d))), men = led(d, "hild").companies.reduce((x, k) => x + k.men, 0); finish(d, j);
+    expect(d.armies.filter((x) => x.companies.some((k) => k.type === "hild")).reduce((x, k) => x + k.companies.reduce((y, z) => y + z.men, 0), 0)).toBeLessThan(men);
+  });
+});
+
+describe("cities", () => {
+  it("R-210, R-211: one project at a time, paid at once, finished in its time", () => {
+    const d = start(); calm(d); d.silver.england = 1000;
+    startWork(d, "england", "york", "develop"); expect(d.silver.england).toBe(830); expect(() => startWork(d, "england", "york", "build", "market")).toThrow(/busy/);
+    turn(d); expect(d.cities.york.dev).toBe(2); turn(d); expect(d.cities.york.dev).toBe(3); expect(d.cities.york.work).toBeNull();
+    for (const p of PROVINCE_IDS) { const x = d.cities[p]; expect(x.unrest).toBeGreaterThanOrEqual(0); expect(x.unrest).toBeLessThanOrEqual(100); expect(x.dev).toBeLessThanOrEqual(5); expect(x.fort).toBeLessThanOrEqual(4); }
+  });
+  it("R-212: people, tax and markets pay, unrest takes away, and companies cost wages", () => {
+    const d = start(), fair = income(d, "york"); setTax(d, "england", "york", 2); expect(income(d, "york")).toBeGreaterThan(fair); setTax(d, "england", "york", 1);
+    d.cities.york.unrest = 60; expect(income(d, "york")).toBeLessThan(fair); d.cities.york.unrest = 10; d.cities.york.buildings.push("market"); expect(income(d, "york")).toBeGreaterThan(fair);
+    const b = balance(d, "england"), a = led(d, "hild"); a.companies.push({ id: 999, type: "archers", men: 80, arms: 0, armour: 0 }); expect(balance(d, "england")).toBe(b - 7); a.companies.at(-1)!.armour = 2; expect(balance(d, "england")).toBe(b - 13);
+  });
+  it("R-213: every cause of unrest is named, and adds up", () => {
+    const d = start(), names = (p: "york" | "london") => unrestCauses(d, p).map(([n]) => n);
+    expect(names("york")).toContain("An army keeps order"); expect(names("london")).not.toContain("An army keeps order");
+    setTax(d, "england", "london", 2); d.cities.london.held = 0; d.cities.london.raised = 2; d.cities.london.buildings.push("church");
+    expect(names("london")).toEqual(expect.arrayContaining(["High taxes", "New rulers", "Men taken for the army", "Church", "Fortress"]));
+    expect(unrestCauses(d, "london").reduce((n, [, x]) => n + x, 0)).toBe(unrestChange(d, "london"));
+  });
+  it("R-214: a city in riot pays nothing, and at 100 throws its ruler out unless an army is there", () => {
+    const d = start(); calm(d); d.cities.london.unrest = 80; expect(income(d, "london")).toBe(0);
+    for (const p of ["london", "york"] as const) { d.cities[p].unrest = 99; d.cities[p].tax = 2; d.cities[p].held = 0; }
+    turn(d); expect(d.cities.london.owner).toBe("free"); expect(d.cities.york.owner).toBe("england"); expect(d.news.some((n) => /London throws you out/.test(n.title))).toBe(true);
+  });
+  it("R-215: buildings decide who can be raised", () => {
+    const d = start(); expect(raises(d, "york")).toEqual(["spearmen", "archers"]); d.cities.york.buildings.push("stables", "barracks"); expect(raises(d, "york")).toEqual(expect.arrayContaining(["knights", "menatarms", "axemen"]));
+    d.silver.england = 500; raise(d, "england", led(d, "hild").id, "knights"); expect(led(d, "hild").companies.at(-1)).toMatchObject({ type: "knights", men: RAISE_MEN });
+  });
+  it("R-216: crafts wait for their year, their building and a big enough city, then open new companies", () => {
+    const d = start(), x = d.cities.london, why = (k: string) => jobs(d, "london").find((j) => j.what === k)!.why; d.silver.england = 5000;
+    x.buildings.push("yard", "smithy", "barracks"); expect(why("powder")).toMatch(/1328/); expect(raises(d, "london")).not.toContain("handgunners");
+    d.turn = 50; expect(why("powder")).toBeNull(); expect(why("cannon")).toMatch(/gunpowder/); expect(why("longbow")).toBeNull();
+    d.crafts.england.push("powder"); expect(raises(d, "london")).toContain("handgunners"); expect(why("cannon")).toMatch(/development 4/);
+    for (const k of Object.values(CRAFTS)) expect((k.year - 1138) % 5).toBe(0);
+  });
+  it("R-217: walls protect, a siege wears both sides down, and cannon count against walls", () => {
+    const d = start(), a = led(d, "hild"); expect(defenders(d, "mercia").every((u) => u.armour >= 1)).toBe(true);
+    const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(1);
+    expect(walls(d, "london")).toBe(3); expect(walls(d, "london", true)).toBe(1);
+    calm(d); turn(d); expect(d.cities.mercia.siege).not.toBeNull(); turn(d); expect(d.cities.mercia.siege).toBeNull();
+  });
+});
+
+describe("houses", () => {
+  it("R-220: an heir takes over with the same face and company", () => {
+    const d = start(); calm(d); d.lords.hild.age = 95; turn(d);
+    expect(d.lords.hild.gen).toBe(2); expect(d.lords.hild.age).toBeLessThan(35); expect(lordName(d, "hild")).toBe("Hild Ravensworth II"); expect(led(d, "hild")).toBeTruthy(); expect(d.news.some((n) => n.who === "hild" && /dead/.test(n.title))).toBe(true);
+  });
+  it("R-221: generals come by capture and oath, never for silver alone", () => {
+    const d = start(); for (const p of PROVINCE_IDS) expect(raises(d, p).some((t) => UNITS[t].general)).toBe(false);
+    Object.assign(d.lords.wymond, { state: "captive", holder: "england", asked: 9 }); d.armies = d.armies.filter((a) => !a.companies.some((u) => u.type === "wymond"));
+    expect(() => callUp(d, "england", "wymond", "london")).toThrow(/court/);
+    for (let i = 0; i < 20 && d.lords.wymond.state === "captive"; i++) { d.lords.wymond.askedOn = -1; askOath(d, "england", "wymond"); }
+    expect(d.lords.wymond).toMatchObject({ owner: "england", state: "court" }); d.silver.england = 300; callUp(d, "england", "wymond", "london"); expect(led(d, "wymond").owner).toBe("england");
+    const e = start(); Object.assign(e.lords.voss, { state: "captive", holder: "england" }); e.silver.anjou = 200; const s = e.silver.england; ransom(e, "voss"); expect(e.silver.england).toBe(s + 120); expect(e.lords.voss).toMatchObject({ state: "court", owner: "anjou" });
+  });
+  it("R-222: Maud Ashlock's house joins whoever learns gunpowder first", () => {
+    const d = start(); calm(d); expect(d.lords.maud.state).toBe("away"); d.cities.london.work = { kind: "study", what: "powder", left: 1 }; turn(d);
+    expect(d.crafts.england).toContain("powder"); expect(d.lords.maud).toMatchObject({ owner: "england", state: "court" });
+  });
+});
+
+describe("rivals and endings", () => {
+  it("R-230: rivals pay for what they do, and never cheat the limits", () => {
+    const d = start("england", 3);
+    for (let i = 0; i < 25 && !d.over; i++) { turn(d); for (const r of REALM_IDS) expect(d.silver[r]).toBeGreaterThanOrEqual(0); for (const a of d.armies) { expect(a.companies.length).toBeLessThanOrEqual(MOST); expect(a.companies.filter((u) => UNITS[u.type].general).length).toBeGreaterThan(0); expect(a.companies.filter((u) => UNITS[u.type].general).length).toBeLessThanOrEqual(2); }
+      const all = d.armies.flatMap((a) => a.companies.filter((u) => UNITS[u.type].general).map((u) => u.type)); expect(new Set(all).size).toBe(all.length); for (const h of HOUSE_IDS) expect(d.lords[h].state === "army").toBe(all.includes(h)); }
+    expect(PROVINCE_IDS.some((p) => d.cities[p].owner !== "england" && d.cities[p].buildings.length > 1)).toBe(true);
+  });
+  it("R-231: a truce is bought, binds both sides, and isn't sold by somebody much stronger", () => {
+    const d = start(); buyTruce(d, "england", "scotland"); expect(truceLeft(d, "scotland", "england")).toBe(4); expect(() => march(d, "england", led(d, "aldith").id, "lothian")).toThrow(/truce/); expect(() => march(d, "scotland", led(d, "wymond").id, "northumbria")).toThrow(/truce/);
+    d.silver.england = 500; for (const u of led(d, "voss").companies) u.arms = u.armour = 2; for (const a of armiesAt(d, "york")) a.companies.length = 1; led(d, "aldith").companies.length = 1; expect(() => buyTruce(d, "england", "anjou")).toThrow(/think they can win/);
+  });
+  it("R-232: enough provinces win, none lose, and 1463 is judged", () => {
+    const d = start(); calm(d); PROVINCE_IDS.slice(0, TO_WIN).forEach((p) => { d.cities[p].owner = "england"; }); turn(d); expect(d.over).toBe("win");
+    const l = start(); for (const p of citiesOf(l, "england")) l.cities[p].owner = "scotland"; endTurn(l); run(l); expect(l.over).toBe("loss");
+    const j = start(); calm(j); j.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; j.turn = (END_YEAR - 1138) / 5 - 1; turn(j); expect(j.over).toMatch(/judged/);
+    const r = start(); calm(r); PROVINCE_IDS.filter((p) => p !== "london").slice(0, TO_WIN).forEach((p) => { r.cities[p].owner = "scotland"; }); r.truce = { "england+scotland": 9, "anjou+england": 9 }; turn(r); expect(r.over).toBeNull();
+  });
+  it("R-233: no realm wins more than six campaigns in ten", () => {
+    const wins: Record<string, number> = {}, N = 45;
+    for (let s = 1; s <= N; s++) {
+      const d = newCampaign(s, REALM_IDS[s % 3]); let top: RealmId | undefined;
+      while (!d.over && !top) { while (rival(d, d.you) && !d.over) if (d.fight) autoFight(d); if (d.over) break; endTurn(d); for (let n = 0; d.fight && n < 50; n++) { autoFight(d); run(d); } top = REALM_IDS.find((r) => citiesOf(d, r).length >= TO_WIN); }
+      expect(d.fight).toBeNull(); top ??= [...REALM_IDS].sort((a, b) => citiesOf(d, b).length - citiesOf(d, a).length)[0]; wins[top] = (wins[top] ?? 0) + 1;
+    }
+    for (const r of REALM_IDS) { expect(wins[r] ?? 0).toBeGreaterThan(0); expect(wins[r]).toBeLessThanOrEqual(N * 0.6); }
+  }, 60_000);
+  it("R-242: real events arrive in their time and are marked", () => {
+    for (const e of HAPPENINGS) expect((e.year - 1138) % 5).toBe(0);
+    const d = start(); calm(d); d.turn = (1348 - 1138) / 5 - 1; const pop = d.cities.london.pop; turn(d); expect(d.cities.london.pop).toBeLessThan(pop * 0.8); expect(d.news.find((n) => n.real)?.title).toMatch(/mortality/);
+  });
+});
+
+describe("campaign screens", () => {
+  let root: HTMLElement, map: Map<string, string>;
+  const store = () => ({ getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) });
+  const hit = (q: string) => { const e = root.querySelector(q); if (!e) throw new Error(`no ${q}`); e.dispatchEvent(new MouseEvent("click", { bubbles: true })); };
+  const open = () => { root = document.createElement("div"); document.body.replaceChildren(root); play(root, store()); };
+  const now = () => loadCampaign(store())!;
+  beforeEach(() => { map = new Map(); vi.useFakeTimers(); vi.stubGlobal("matchMedia", () => ({ matches: true })); open(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const begun = () => { hit("[data-do=pick]"); hit("[data-side=england]"); };
+  it("R-201: all eleven provinces and every army can be tapped, and what an army can reach lights up", () => {
+    begun(); expect(root.querySelectorAll(".land")).toHaveLength(11); expect(root.querySelectorAll(".army")).toHaveLength(7);
+    hit(`g[data-army="${led(now().campaign, "hild").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["mercia", "northumbria"]);
+  });
+  it("R-211, R-213: the city page gives costs, years and causes, and orders can be undone", () => {
+    begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/);
+    hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*5 years/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
+    hit("[data-do=undo]"); expect(now().campaign.cities.york.work).toBeNull();
+  });
+  it("R-240: a campaign battle is saved, resumed, and brought back to the map", () => {
+    begun(); hit(`g[data-army="${led(now().campaign, "hild").id}"]`); hit("g[data-at=mercia]"); hit("[data-do=attack]"); expect(root.querySelector("[data-do=refill-all], [data-hire], [data-do=restart]")).toBeNull();
+    hit("[data-do=fight]"); expect(now().battle?.stage).toBe("battle");
+    open(); hit("[data-do=resume]"); expect(root.querySelector(".battle")).toBeTruthy();
+    hit("[data-do=auto]"); hit("[data-do=auto-skip]"); hit("[data-do=next]"); expect(root.querySelector(".island")).toBeTruthy(); expect(now().battle).toBeNull(); expect(now().campaign.fight).toBeNull();
+    expect(armyOf(now().campaign, led(now().campaign, "hild")?.id ?? -1)?.acted ?? true).toBe(true);
+  });
+  it("R-240: the single battles are still there, and keep their own save", () => {
+    begun(); hit("[data-go=realm]"); hit("[data-do=title]"); hit("[data-do=single]"); expect(root.querySelector(".muster")).toBeTruthy(); hit("[data-do=restart]"); hit("[data-start='3']"); expect(map.has(KEY)).toBe(true); expect(now().campaign.you).toBe("england");
+    hit("[data-do=restart]"); hit("[data-do=leave]"); expect(root.querySelector("[data-do=resume]")).toBeTruthy();
+    map.set(`${KEY}-campaign`, '{"campaign":{"version":1}}'); open(); expect(root.querySelector("[data-do=resume]")).toBeNull();
+  });
+  it("R-240: a whole campaign can be played through the screens", () => {
+    begun(); let n = 0;
+    while (!now().campaign.over && n++ < 400) {
+      if (root.querySelector(".muster")) { hit("[data-do=fight]"); hit("[data-do=auto]"); hit("[data-do=auto-skip]"); hit("[data-do=next]"); continue; }
+      for (const q of ["[data-go=realm]", ".chips [data-tab=work]", ".job:not(:disabled)", "[data-do=end]", ".big[data-do=end]"]) if (root.querySelector(q)) hit(q);
+    }
+    expect(now().campaign.over).toBeTruthy(); expect(root.querySelector(".page [data-do=pick]")).toBeTruthy();
+  }, 40_000);
+});

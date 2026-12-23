@@ -1,5 +1,7 @@
+import type { Campaign } from "./core/campaign";
 import type { Journey } from "./core/journey";
 import { BATTLES } from "./data/battles";
+import { HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS } from "./data/realm";
 import { UNITS } from "./data/units";
 
 export const KEY = "hearth-and-banner";
@@ -44,6 +46,20 @@ export function loadPrefs(store: Store | null): Prefs {
 }
 export function savePrefs(store: Store | null, p: Prefs): void {
   try { store?.setItem(`${KEY}-prefs`, JSON.stringify(p)); } catch { /* not remembered */ }
+}
+/** R-240: the campaign, and the battle it is in the middle of. */
+export type CampaignSave = { campaign: Campaign; battle: Journey | null };
+export function loadCampaign(store: Store | null): CampaignSave | null {
+  try {
+    const s = JSON.parse(store?.getItem(`${KEY}-campaign`) ?? "null") as CampaignSave | null, c = s?.campaign;
+    if (!s || !c || c.version !== 1 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
+    if (![c.armies, c.news, c.todo].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
+    if (!c.armies.every((a) => Object.hasOwn(PROVINCES, a.at) && Array.isArray(a.companies) && a.companies.every((u) => Object.hasOwn(UNITS, u.type)))) return null;
+    return { campaign: c, battle: s.battle?.custom && c.fight ? s.battle : null };
+  } catch { return null; }
+}
+export function saveCampaign(store: Store | null, s: CampaignSave | null): void {
+  try { store?.setItem(`${KEY}-campaign`, JSON.stringify(s)); } catch { /* not remembered */ }
 }
 export function browserStore(): Store | null {
   try { return window.localStorage; } catch { return null; }

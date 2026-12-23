@@ -73,7 +73,7 @@ const at = (b: Battle, side: Side, row: Row, col: number) => alive(b, side).find
 const leads = (b: Battle, side: Side, ...ids: TypeId[]) => alive(b, side).some((u) => ids.includes(u.type));
 export const exposed = (b: Battle, u: Unit) => u.row === 0 || !at(b, u.side, 0, u.col);
 export const wading = (b: Battle, u: Unit) => b.field.ford && b.round <= WADING_ROUNDS && u.side === "player" && u.row === 0;
-export const speed = (b: Battle, u: Unit) => typeOf(u).speed - STEP.speed * u.armour + (leads(b, u.side, "wymond") ? 1 : 0);
+export const speed = (b: Battle, u: Unit) => typeOf(u).speed - STEP.speed * u.armour + (leads(b, u.side, "wymond", "cadell") ? 1 : 0);
 
 export function createBattle(player: Placement[], enemy: Placement[], field: Field, seed: number): Battle {
   const make = (side: Side, list: Placement[]) => {
@@ -90,7 +90,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
   const b: Battle = { rng: seed >>> 0, round: 0, order: [], units: [...make("player", player), ...make("enemy", enemy)],
     field, outcome: null, nightfall: false, log: [] };
   // R-19: a planned line is ready before the first blow lands.
-  for (const u of b.units) if (u.row === 0 && (field.drilled || ["menatarms", "aldith", "spearmen"].includes(u.type))) u.guard = true;
+  for (const u of b.units) if (u.row === 0 && (field.drilled || ["menatarms", "aldith", "spearmen", "cadell"].includes(u.type))) u.guard = true;
   startRound(b);
   beginTurn(b);
   return b;
@@ -329,7 +329,7 @@ export function forecast(b: Battle, a: Action): Forecast[] {
 
 function shake(b: Battle, u: Unit, amount: number, ev: Event[]) {
   if (u.gone) return;
-  const loss = Math.round(amount * (leads(b, u.side, "aldith", "voss") ? 0.75 : 1));
+  const loss = Math.round(amount * (leads(b, u.side, "aldith", "voss", "mabel") ? 0.75 : 1));
   if (loss <= 0) return;
   u.morale = Math.max(0, u.morale - loss);
   ev.push({ kind: "morale", to: u.id, amount: -loss });
@@ -444,7 +444,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     say(COMMANDS[c].name);
     if (c === "hold") for (const x of alive(b, u.side)) if (x.row === 0) { if (!x.dragged) x.guard = true; lift(x, 12, ev); }
     if (c === "whisper" || c === "cry") {
-      const n = Math.round((c === "cry" ? 12 : 24) * (leads(b, foe(u.side), "aldith", "voss") ? 0.75 : 1));
+      const n = Math.round((c === "cry" ? 12 : 24) * (leads(b, foe(u.side), "aldith", "voss", "mabel") ? 0.75 : 1));
       const steady = alive(b, foe(u.side)).find((x) => x.type === "aldith" || x.type === "voss");
       b.log.push(`${c === "cry" ? "Every company facing them" : named(b, unit(b, a.target))} ${c === "cry" || one(unit(b, a.target)) ? "loses" : "lose"} ${n} morale${steady && (c === "cry" || steady !== unit(b, a.target)) ? `; ${typeOf(steady).name} steadies them` : ""}.`);
     }

@@ -1,7 +1,7 @@
 export type Reach = "melee" | "reach" | "ranged";
 export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbows" | "knights" | "chaplain"
   | "billmen" | "longbowmen" | "handgunners" | "cannon" | "maud"
-  | "aldith" | "wymond" | "hild" | "duncan" | "voss";
+  | "aldith" | "wymond" | "hild" | "duncan" | "voss" | "mabel" | "cadell";
 /** R-130: what a company is, for who beats whom. */
 export type Kind = "shields" | "spears" | "blades" | "riders" | "shooters" | "clergy";
 export type CommandId = "hold" | "ride" | "loose" | "cry" | "whisper" | "relight";
@@ -86,8 +86,16 @@ const list: UnitType[] = [
     note: "Turncoat knight with a household of riders.",
     general: { epithet: "Lately of the other side", command: "whisper", invented: true, trait: "His side loses 25% less morale.",
       bio: "Has sworn three oaths this year and speaks warmly of all of them." } },
+  { id: "mabel", name: "Mabel Harcourt", kind: "shooters", job: "Pierces armour", beats: ["shields"], reach: "ranged", attack: 23, armour: 8, speed: 9, morale: 82, price: 70, skill: "aimed",
+    note: "Crossbow company. Best in the back row. Their bolts ignore half of any armour.",
+    general: { epithet: "Steward of Exeter", command: "loose", invented: true, trait: "Your side loses 25% less morale.",
+      bio: "Ran a castle, a harbour and a war from the same ledger. Has never once been surprised by a siege." } },
+  { id: "cadell", name: "Cadell ap Rhys", kind: "spears", job: "Stops horses", beats: ["riders"], reach: "reach", attack: 20, armour: 14, speed: 11, morale: 84, price: 70, skill: "brace",
+    note: "Spear company. Strongest in the front row, but they strike from the back too.",
+    general: { epithet: "Keeper of the high passes", command: "cry", invented: true, trait: "Your side acts sooner: +1 speed.",
+      bio: "Has never lost a battle on a slope, and is careful never to fight one anywhere else." } },
 ];
-const WEAPON: Partial<Record<TypeId, string>> = { billmen: "bills", crossbows: "crossbows", handgunners: "guns", maud: "guns" };
+const WEAPON: Partial<Record<TypeId, string>> = { billmen: "bills", crossbows: "crossbows", mabel: "crossbows", handgunners: "guns", maud: "guns" };
 const KINDS: Record<Kind, string> = { shields: "shields", spears: "spears", blades: "axes", riders: "riders", shooters: "bows", clergy: "chaplains" };
 const LATE: TypeId[] = ["billmen", "handgunners", "maud", "longbowmen", "cannon"];
 /** R-131: plain words for whom a company beats, and who beats it. Bills and guns are left out of the first war. */

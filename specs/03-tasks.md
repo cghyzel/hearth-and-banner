@@ -27,3 +27,6 @@
 | Unit screens | Description, effects and actions in three titled parts | Owner's request. |
 | Guns | Earned through city technology in the campaign; two later battles test them now | Owner's decision. |
 | Casual player | Orders arrive gradually, plainer names, bigger moments, an Auto to watch. Battle length left alone until the owner's father has played | Fun 3/5 from a casual reviewer, who got bored in battle 2 and lost in seven buttons on the first turn. |
+| Campaign time | One long timeline, 1138 to 1463, five years a turn; generals become houses with heirs | Owner chose the timeline. Houses keep the characters across it. |
+| Campaign side | Pick a kingdom | Owner's choice. |
+| First campaign | 11 provinces, everything working together, then expand | Owner chose small but complete. |

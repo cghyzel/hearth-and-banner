@@ -11,7 +11,10 @@ type Purse = { army: Company[]; silver: number; forHire: TypeId[] };
 export type Journey = Purse & {
   version: 5; seed: number; stage: "muster" | "battle" | "result" | "story" | "done"; index: number; tries: number;
   flags: Flag[]; line: Placement[]; battle: Battle | null; auto: boolean; ratings: Rating[]; past: Purse[]; wary?: Wary; narrow?: boolean;
+  /** A battle from the campaign, with its own enemy and ground. */
+  custom?: Custom;
 };
+export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean };
 
 const FULL = 100;
 /** R-80: hired companies arrive a little short of full strength. */
@@ -32,7 +35,7 @@ export const RAISED = 60;
 export type Wary = { id: number; col: number; stand?: TypeId };
 export function arrange(army: Company[], wary?: Wary, width: 3 | 4 = 4): Placement[] {
   const newest = army.filter(isGeneral).at(-1)?.type;
-  const leaders = ([newest, "aldith", "maud", "hild", "duncan", "wymond"] as TypeId[]).filter((t, i, l) => l.indexOf(t) === i && army.some((c) => c.type === t))
+  const leaders = ([newest, "aldith", "maud", "hild", "duncan", "wymond", "cadell", "voss", "mabel"] as TypeId[]).filter((t, i, l) => l.indexOf(t) === i && army.some((c) => c.type === t))
     // A general with few men left gives way to a stronger one.
     .sort((x, y) => +(army.find((c) => c.type === x)!.men < WEAK) - +(army.find((c) => c.type === y)!.men < WEAK)).slice(0, 2);
   const able = army.filter((c) => !isGeneral(c) || leaders.includes(c.type));
@@ -155,6 +158,7 @@ export function homecoming(j: Journey): Company[] {
 /** R-120: fewer enemies, so each is larger, to keep the battle as hard as the wide one. */
 export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.05, 1];
 export function scenario(j: Journey): Scenario {
+  if (j.custom) return j.custom;
   const s = BATTLES[j.index];
   return j.narrow ? { ...s, enemy: s.narrow.map((p) => ({ ...p, troops: Math.round((p.troops ?? 100) * NARROW[j.index]) })), field: { ...s.field, width: 3 } } : s;
 }
@@ -165,7 +169,7 @@ export function lineProblem(j: Journey, line = j.line): string | null {
   if (new Set(line.map((p) => p.id)).size < line.length) return "A company can't stand in two places.";
   if (new Set(line.map((p) => `${p.row}${p.col}`)).size < line.length) return "Two companies can't share a slot.";
   if (line.some((p) => !columns(scenario(j).field).includes(p.col))) return `The line is ${width(j)} wide here.`;
-  if (!line.some(isGeneral)) return "Somebody has to lead. Add a general.";
+  if (!line.some(isGeneral) && !j.custom?.leaderless) return "Somebody has to lead. Add a general.";
   if (line.filter(isGeneral).length > 2) return "Two generals at most. A third would only argue.";
   if (!line.some((p) => p.row === 0)) return "Put at least one company in the front row.";
   return null;

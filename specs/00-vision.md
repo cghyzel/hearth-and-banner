@@ -7,8 +7,10 @@ Big medieval strategy games need a computer. This one should feel at home on a t
 An original medieval strategy RPG for the browser: lead generals, build a kingdom, and fight party battles with up to eight
 companies a side, four in front and four behind. The setting is the real English succession war that began in the 1130s.
 
-## This milestone: the battle prototype
-Battles are the core of the loop, so they are played and judged before the campaign is built.
+## Milestones
+1. The battle prototype, done and approved by the owner.
+2. **Now: a small, complete campaign.** Three kingdoms, 11 provinces, 1138 to 1463.
+3. A bigger map, more story, offline install.
 
 ## Goals
 1. Every turn poses a real choice; no one action or line-up wins everywhere.
@@ -21,5 +23,5 @@ Battles are the core of the loop, so they are played and judged before the campa
 Name, characters, art, rules, interface and text are this game's own. Nothing is copied from another game.
 All people in the prototype are invented; the 1138 border war is real.
 
-## Not in the prototype
-Campaign map, cities, equipment, levels, losses carried between battles, sound, offline install.
+## Not yet
+Sound, offline install, the full map, chapters of story for each realm.

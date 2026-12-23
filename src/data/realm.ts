@@ -1,0 +1,85 @@
+import type { TypeId } from "./units";
+
+export type RealmId = "england" | "scotland" | "anjou";
+export type Owner = RealmId | "free";
+export type ProvinceId = "alba" | "lothian" | "cumbria" | "northumbria" | "york" | "mercia" | "gwynedd" | "severn" | "wessex" | "devon" | "london";
+export type BuildingId = "market" | "church" | "barracks" | "yard" | "stables" | "smithy";
+export type CraftId = "longbow" | "bill" | "powder" | "cannon";
+export type House = "aldith" | "hild" | "duncan" | "wymond" | "voss" | "mabel" | "cadell" | "maud";
+
+export const START_YEAR = 1138, YEARS = 5, END_YEAR = 1463;
+/** R-232 */
+export const TO_WIN = 8;
+
+export const REALMS: Record<RealmId, { name: string; ruler: string; capital: ProvinceId; colour: string; pitch: string; people: string }> = {
+  england: { name: "England", ruler: "King Stephen", capital: "london", colour: "#c8382c", people: "the English",
+    pitch: "The richest cities, and the longest border. Everybody wants what you have." },
+  scotland: { name: "Scotland", ruler: "King David", capital: "alba", colour: "#2b6cb5", people: "the Scots",
+    pitch: "Hard to reach and hard to beat, but poorer. Look south before the others look north." },
+  anjou: { name: "The Angevins", ruler: "Empress Matilda", capital: "severn", colour: "#7b3f98", people: "the Angevins",
+    pitch: "Two cities, and rich neighbours nobody owns yet. Move early." },
+};
+export const REALM_IDS = Object.keys(REALMS) as RealmId[];
+
+export type Province = { name: string; city: string; owner: Owner; pop: number; dev: number; fort: number; unrest: number; near: ProvinceId[]; home?: House; note: string };
+export const PROVINCES: Record<ProvinceId, Province> = {
+  alba: { name: "Alba", city: "Perth", owner: "scotland", pop: 26, dev: 2, fort: 1, unrest: 5, near: ["lothian"], home: "duncan", note: "One road in, and it's a long one." },
+  lothian: { name: "Lothian", city: "Edinburgh", owner: "scotland", pop: 20, dev: 2, fort: 3, unrest: 5, near: ["alba", "cumbria", "northumbria"], home: "wymond", note: "A rock with a castle on it, and Scotland behind it." },
+  cumbria: { name: "Cumbria", city: "Carlisle", owner: "scotland", pop: 18, dev: 2, fort: 2, unrest: 20, near: ["lothian", "northumbria", "mercia"], note: "It changes hands so often that the bells have two tunes." },
+  northumbria: { name: "Northumbria", city: "Durham", owner: "england", pop: 16, dev: 2, fort: 2, unrest: 10, near: ["lothian", "cumbria", "york"], home: "aldith", note: "Thornbeck stands here, with the Thornes in it." },
+  york: { name: "Yorkshire", city: "York", owner: "england", pop: 28, dev: 2, fort: 2, unrest: 10, near: ["northumbria", "mercia"], home: "hild", note: "Wool, grain, and forty farms with long memories." },
+  mercia: { name: "Mercia", city: "Chester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["cumbria", "york", "gwynedd", "severn", "london"], note: "Its earl has sworn to everybody, so nobody has it." },
+  gwynedd: { name: "Gwynedd", city: "Bangor", owner: "free", pop: 14, dev: 1, fort: 2, unrest: 15, near: ["mercia", "severn"], home: "cadell", note: "Mountains, and people who know every one of them." },
+  severn: { name: "The Severn", city: "Bristol", owner: "anjou", pop: 20, dev: 2, fort: 2, unrest: 5, near: ["gwynedd", "mercia", "london", "wessex", "devon"], home: "voss", note: "The best harbour in the west, and the Empress's own." },
+  wessex: { name: "Wessex", city: "Winchester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["severn", "devon", "london"], note: "The old capital. The treasury was here, until somebody asked for it." },
+  devon: { name: "Devon", city: "Exeter", owner: "anjou", pop: 15, dev: 2, fort: 1, unrest: 10, near: ["severn", "wessex"], home: "mabel", note: "Tin, wool and weather." },
+  london: { name: "London", city: "London", owner: "england", pop: 34, dev: 3, fort: 3, unrest: 5, near: ["mercia", "severn", "wessex"], note: "The biggest city in the island, and it knows it." },
+};
+export const PROVINCE_IDS = Object.keys(PROVINCES) as ProvinceId[];
+/** Rivers an attacker has to wade. */
+export const FORDS: [ProvinceId, ProvinceId][] = [["lothian", "northumbria"], ["northumbria", "york"], ["gwynedd", "severn"], ["mercia", "severn"]];
+
+export const BUILDINGS: Record<BuildingId, { name: string; cost: number; turns: number; text: string; opens: TypeId[] }> = {
+  market: { name: "Market", cost: 110, turns: 1, text: "This city pays 40% more.", opens: [] },
+  church: { name: "Church", cost: 90, turns: 1, text: "Unrest falls by 5 a turn. Raises chaplains.", opens: ["chaplain"] },
+  barracks: { name: "Barracks", cost: 90, turns: 1, text: "Raises men-at-arms and axemen, and billmen once you know the craft.", opens: ["menatarms", "axemen", "billmen"] },
+  yard: { name: "Archery yard", cost: 90, turns: 1, text: "Raises crossbowmen, and longbowmen once you know the craft.", opens: ["crossbows", "longbowmen"] },
+  stables: { name: "Stables", cost: 120, turns: 1, text: "Raises knights.", opens: ["knights"] },
+  smithy: { name: "Smithy", cost: 110, turns: 1, text: "Forges better arms and armour, and guns once you know the craft.", opens: ["handgunners", "cannon"] },
+};
+export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
+export const CRAFTS: Record<CraftId, { name: string; year: number; cost: number; turns: number; needs: BuildingId; dev: number; after?: CraftId; opens: TypeId; text: string }> = {
+  longbow: { name: "The longbow", year: 1278, cost: 140, turns: 2, needs: "yard", dev: 2, opens: "longbowmen", text: "Your archery yards can raise longbowmen." },
+  bill: { name: "The bill", year: 1303, cost: 140, turns: 2, needs: "barracks", dev: 2, opens: "billmen", text: "Your barracks can raise billmen." },
+  powder: { name: "Gunpowder", year: 1328, cost: 220, turns: 2, needs: "smithy", dev: 3, opens: "handgunners", text: "Your smithies can raise handgunners." },
+  cannon: { name: "Cannon founding", year: 1378, cost: 280, turns: 2, needs: "smithy", dev: 4, after: "powder", opens: "cannon", text: "Your smithies can cast cannon, which also batter walls." },
+};
+export const CRAFT_IDS = Object.keys(CRAFTS) as CraftId[];
+/** Any city can raise these. */
+export const LEVY: TypeId[] = ["spearmen", "archers"];
+
+export const DEVELOP = { cost: [0, 100, 170, 260, 360], turns: 2 };
+export const FORTS = ["No walls", "Motte and ditch", "Timber keep", "Stone keep", "Curtain wall"];
+export const FORTIFY = { cost: [60, 100, 170, 260], turns: 1 };
+export const TAXES = [{ name: "Low", rate: 0.6, unrest: -6 }, { name: "Fair", rate: 1, unrest: 0 }, { name: "High", rate: 1.45, unrest: 9 }];
+
+export const HOUSES: Record<House, { name: string; realm: Owner; age: number; oath: string; heir: string }> = {
+  aldith: { name: "Thorne", realm: "england", age: 34, oath: "I'll hold your line. Don't ask me to like your songs.", heir: "Every Thorne names a daughter Aldith. I've had the helmet since I was nine. It fits now." },
+  hild: { name: "Ravensworth", realm: "england", age: 27, oath: "Feed the farms first. Then tell me who to shoot.", heir: "I've her bow, her book and her temper. Whose turn is it?" },
+  duncan: { name: "mac Raith", realm: "scotland", age: 30, oath: "My people will moan. My people always moan. Where do I stand?", heir: "He taught me the axe and all nine verses. I'm better at the axe." },
+  wymond: { name: "Carrow", realm: "scotland", age: 29, oath: "I know every ford you own. I may owe money at some of them.", heir: "I've inherited the horse, the maps and the debts. The horse is good." },
+  voss: { name: "Voss", realm: "anjou", age: 38, oath: "I've a very good oath I've hardly used.", heir: "My father swore eleven oaths and kept four. I mean to beat that." },
+  mabel: { name: "Harcourt", realm: "anjou", age: 31, oath: "I counted your crossbows on the way in. You need more. I'll see to it.", heir: "The accounts were in order. So were the crossbows. I begin tomorrow." },
+  cadell: { name: "ap Rhys", realm: "free", age: 28, oath: "You climbed all that way to ask. Nobody has asked before.", heir: "The mountain hasn't moved. Neither will I." },
+  maud: { name: "Ashlock", realm: "free", age: 33, oath: "It only has to go off once at the wrong end, and you learn to listen.", heir: "She left me the foundry and one good ear. That's plenty." },
+};
+export const HOUSE_IDS = Object.keys(HOUSES) as House[];
+
+/** R-242: things that really happened, at the turn nearest to them. */
+export type Happening = { year: number; title: string; text: string; pop?: number; unrest?: number };
+export const HAPPENINGS: Happening[] = [
+  { year: 1213, title: "A charter at Runnymede", text: "In 1215 the barons make King John seal a list of promises. Every city wants to read it aloud.", unrest: 8 },
+  { year: 1313, title: "The great famine", text: "From 1315 it rains for the better part of two years, and the harvests rot. One in ten is lost, in every realm.", pop: -0.1, unrest: 10 },
+  { year: 1348, title: "The great mortality", text: "The plague lands on the south coast in 1348. By the time it leaves, a third of the island is gone.", pop: -0.33, unrest: 12 },
+  { year: 1383, title: "The rising", text: "In 1381 a poll tax too many sends the villages to London. High taxes will be remembered.", unrest: 14 },
+];

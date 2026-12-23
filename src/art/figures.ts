@@ -70,7 +70,7 @@ const plate = () => (era === 1 ? bascinet : sallet);
 const poleaxe = arm(held("poleaxe", 9, -11, 27) + L("M5-8l3-2", C.steel, 3.2) + hand(8.6, -10.6) + hand(2.4, 1));
 const sword = arm(L("M5-7l6 1", C.steel, 3.2) + held("sword", 12, -7, 38) + hand(12, -6.6));
 
-const HERO: Partial<Record<TypeId, TypeId>> = { aldith: "menatarms", hild: "archers", duncan: "axemen", maud: "handgunners", wymond: "knights", voss: "knights" };
+const HERO: Partial<Record<TypeId, TypeId>> = { aldith: "menatarms", hild: "archers", duncan: "axemen", maud: "handgunners", wymond: "knights", voss: "knights", mabel: "crossbows", cadell: "spearmen" };
 
 function foot(type: TypeId, d: Dye): string {
   const man = legs(era && type === "menatarms" ? C.steel : C.hose) + torso(d.coat);
@@ -85,6 +85,8 @@ function foot(type: TypeId, d: Dye): string {
     case "billmen": return man + S("M-7-9h14L6 5H-6z", d.trim, 1.4) + head(face(), kettle) + arm(held("bill", 9, -10, 15, .92) + L("M5-8l3-1.6", d.coat, 3.2) + hand(8.8, -9.6) + hand(4, 6));
     case "longbowmen": return man + S("M-7-9h14L6 5H-6z", d.trim, 1.4) + head(face(), kettle) + bow(52, d.coat);
     case "handgunners": case "maud": return (type === "maud" ? cape("#8a4b2c") : "") + man + (type === "maud" ? head(face("#d99a6c"), S("M-7-13Q-11-32 1-33.6 12-32 9-20 6-27.4 1-27.4-5-27-4.4-13z", C.bone), ink("M-4-30q5-2 9 0", 1)) : head(face(), hood(d.trim))) + handgun(d.coat);
+    case "mabel": return cape("#5b3a78") + man + S("M-7-12Q1-17 9-12L8-7Q1-10-6-7z", C.gold, 1.4) + head(face("#e3a981"), S("M-7-13Q-11-32 1-33 12-32 9-19 6-26 1-26.4-5-26-4.4-13z", "#5a2d1c"), L("M-6-26Q1-30 8-26", C.steel, 1.6)) + crossbow(d.coat);
+    case "cadell": return cape("#3f6b4c") + man + head(face("#eab48c"), mop("#2e2a33"), beard("#2e2a33"), L("M-6-26Q1-29 8-26", C.gold, 1.5)) + arm(held("spear", 9, -10, 17) + L("M5-8l3-1.6", d.coat, 3.2) + hand(8.8, -9.6), "thrust") + `<circle cx="-5" cy="-1" r="9.6" fill="${d.trim}" stroke="${INK}" stroke-width="1.9"/>` + ink("M-12-4q7 4 14 0M-12 2q7 4 14 0", 1.6);
     case "crossbows": return man + head(face(), kettle) + crossbow(d.coat);
     default: return S("M-9-10Q0-16 9-10L13 16H-13z", C.bone) + shade("M-9-10q2-2 5-3.4L-6 16h-7z", 0.2) + S("M-3-12h6l1 28h-8z", d.trim, 1.3) + head(face(), S("M-7-19Q-9-30 1-30t8 11q-3-5-8-5t-8 5z", C.leather, 1.5)) + arm(L("M11 15V-32", C.wood, 1.8) + L("M5-26h12", C.gold, 2) + L("M11-34v14", C.gold, 2) + L("M4-8l6 0", C.bone, 3.2) + hand(11, -8), "thrust");
   }
@@ -147,6 +149,12 @@ const LOOKS: Partial<Record<TypeId, Look>> = {
   maud: { skin: "#d28f60", cloth: "#7a4a2c", sky: "#ffa04d", jaw: "soft", brow: "M41 50l16-1v4l-15 1zM79 47l-14 3 1 3 14-2z", mouth: "",
     hair: S("M36 66q-3-14 2-22l8 4-5 22zM84 66q3-14-2-22l-8 4 6 22z", "#3b3038", 2.4) + S("M28 78Q20 18 60 17q40 1 32 61l-8-4Q90 40 60 36 30 40 36 74z", "#fff3d6", 3) + shade("M80 72Q88 40 60 36q32-6 32 42z", 0.16) + ink("M44 26q8-4 14-3M74 26q6 5 8 11M36 48Q58 30 84 48", 1.8),
     extra: S("M49 77q12 6 23-3-1 10-11 11-8 0-12-8z", "#fff", 2.2) + shade("M70 64q9-2 9 6-6 3-9-6zM40 74q5-1 7 4-4 2-7-4zM54 30q4 0 4 4-4 0-4-4z", 0.45) + S("M42 108h36v32H42z", "#a4703c", 2.6) + ink("M46 113h28", 1.6) },
+  mabel: { skin: "#dca27a", cloth: "#5b3a78", sky: "#9fd8cf", jaw: "soft", brow: "M42 49l15 2v3l-15-1zM79 48l-14 3v3l14-3z", mouth: "M52 80q7 1 13-2",
+    back: S("M28 104Q16 24 60 17q44 7 32 87z", "#5a2d1c", 3), hair: S("M34 70Q24 22 60 19q36 3 26 51-2-22-14-30Q60 33 50 40 36 48 34 70z", "#5a2d1c", 3) + ink("M60 21v13M46 27q-7 8-8 20M75 27q7 8 8 20", 1.7),
+    extra: S("M34 45Q60 27 86 45l-1 6Q60 36 35 51z", C.steel, 2.4) + `<circle cx="60" cy="37" r="4" fill="#dc3a2c" stroke="${INK}" stroke-width="2"/>` + S("M34 104l26 12 26-12 5 9-31 16-31-16z", "#ffc928", 2.6) + ink("M47 72q2 3 5 3", 1.5) },
+  cadell: { skin: "#e2a878", cloth: "#3f6b4c", sky: "#a9cf7a", jaw: "broad", brow: "M39 48l18 4-1 4-17-3zM81 48l-16 4 1 4 15-3z", mouth: "",
+    hair: S("M32 62Q18 18 58 16q40-2 32 46l-5-4q-1-14-9-19-6 5-14 2-6 6-14 3-9 5-11 20z", "#2e2a33", 3) + ink("M42 26q8-5 14-4M66 22q9 2 14 10", 1.6),
+    extra: S("M35 64q0 28 26 34 25-6 24-34l-5 8q-9-4-19-2-12-2-21 2z", "#2e2a33", 3) + S("M50 79q10 5 21-1-3 6-10 6-7 0-11-5z", "#c98a6a", 1.8) + S("M33 44Q60 28 87 44l-1 6Q60 35 34 50z", C.gold, 2.4) + S("M10 128q24-22 50-14 28-8 50 14l-4 14H12z", "#8a6a48", 2.8) + ink("M24 126l6 8M40 118l4 9M78 118l-3 9M94 125l-5 9", 2) },
   voss: { skin: "#ecc6a6", cloth: "#4a4658", sky: "#e2685c", brow: "M41 50l16 4-1 3-15-3zM80 46l-15 8 1 3 14-6z", mouth: "M50 79q8 4 18-3",
     hair: S("M34 60Q24 18 60 17t26 43l-4-2-2-14Q60 38 40 44l-2 14z", "#2b2737", 3) + ink("M48 24q-6 6-7 17M60 21v17M72 24q6 6 7 17", 1.6) + `<path d="M50 24q8-4 16-2-8 1-14 6z" fill="#7a7396"/>`,
     extra: ink("M46 66q2 4 5 5M50 88q9 3 17 0", 1.6) },

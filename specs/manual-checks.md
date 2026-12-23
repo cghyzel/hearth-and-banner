@@ -15,3 +15,6 @@
 - [ ] R-144 Take Duncan alive: his face and a line of his fill the board for a moment, then the battle goes on.
 - [ ] R-145 Watch a blow land: the number, the bars and the falling men change together.
 - [ ] R-143 Men-at-arms carry kite shields in 1138 and poleaxes in 1464.
+- [ ] R-201 On the iPad, every province and army is easy to tap, and it is plain who owns what.
+- [ ] R-241 The map, the city page and the army page look right in landscape and portrait.
+- [ ] R-240 Attack a city, close the tab in the middle of the battle, and come back: the battle is still there.

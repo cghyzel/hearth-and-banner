@@ -16,7 +16,7 @@ const memory = () => { const m = new Map<string, string>(); return { getItem: (k
 describe("generals", () => {
   it("R-40: each has their own command or trait, voice and story", () => {
     const g = Object.values(UNITS).filter((u) => u.general);
-    expect(g).toHaveLength(6);
+    expect(g).toHaveLength(8);
     for (const u of g) { expect(COMMANDS[u.general!.command]).toBeTruthy(); expect(u.general!.trait && u.general!.bio).toBeTruthy(); }
     expect(new Set(["aldith", "wymond", "hild", "duncan"].map((x) => UNITS[x as "hild"].general!.command)).size).toBe(4);
   });

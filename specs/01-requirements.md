@@ -1,4 +1,4 @@
-# 01 — Requirements: battle prototype
+# 01 — Requirements
 
 EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`; the rest is in `manual-checks.md`.
 
@@ -195,3 +195,39 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 ## Balance
 - **R-71** No single kind of later company SHALL be the best answer to every later battle.
 - **R-70** Sensible play SHALL win each battle more often than careless play, and no simple habit SHALL win them all.
+
+## Campaign
+- **R-200** THE GAME SHALL let the player choose England, Scotland or the Angevins, and run from 1138 to 1463 in turns of five years.
+- **R-201** The map SHALL show 11 provinces of Britain, each with a city, its owner and any armies in it. Neighbours SHALL be plain to see.
+- **R-202** The same seed and the same orders SHALL always give the same campaign.
+- **R-203** An army SHALL be led by one or two generals, hold up to 8 companies, and move or attack once a turn, to a neighbouring province.
+- **R-204** Entering a province held by another realm or by nobody SHALL mean a battle, fought by the rules of the battle system, unless it is undefended.
+- **R-205** A battle between rivals SHALL be settled by the same rules, without the player.
+- **R-206** Losses SHALL last. Companies can be hired, refilled and better equipped in the realm's own cities, for silver.
+
+## Cities
+- **R-210** Each city SHALL have a population, a development level from 1 to 5, unrest from 0 to 100, a fortress level from 0 to 4, and buildings.
+- **R-211** A city SHALL work on one project at a time: develop, fortify, build, or study a craft. The screen SHALL say the cost and the years.
+- **R-212** Income SHALL come from population, tax and markets, and SHALL fall with unrest. Companies SHALL draw wages, more for better arms and armour.
+- **R-213** Unrest SHALL rise with tax, recent conquest, levies and distance from the capital, and fall with an army present, a church, a fortress and
+  low tax. The screen SHALL list every cause.
+- **R-214** At 75 unrest a city SHALL pay nothing. At 100 it SHALL throw off its ruler, unless an army is there.
+- **R-215** Buildings SHALL decide which companies a city can raise.
+- **R-216** Crafts SHALL be studied in cities, need their time to have come, and open new companies: longbows, bills, guns, then cannon. (The owner:
+  guns are "part of a tech system that is built into the city management".)
+- **R-217** A fortress SHALL give its defenders better protection. Besieging SHALL wear down the defenders and their walls, at a cost to the besiegers, and
+  cannon SHALL count against walls.
+
+## Houses
+- **R-220** Each general SHALL belong to a house. WHEN one dies of age, an heir SHALL take over with the same face, company and way of fighting.
+- **R-221** Generals SHALL join only through story or conquest. A captive can be asked for an oath or ransomed.
+- **R-222** WHEN a realm first learns gunpowder, Maud Ashlock's house SHALL join it.
+
+## Rivals and ending
+- **R-230** Rivals SHALL run their cities, raise companies, defend and attack by the same rules and prices as the player.
+- **R-231** The player SHALL be able to buy a truce of 20 years from a rival who isn't sure of winning.
+- **R-232** Holding 8 of the 11 provinces SHALL win. Holding none SHALL lose. A rival holding 8 SHALL NOT end it: there is still time to bring them down. In 1463, whoever holds the most SHALL be judged the winner.
+- **R-233** No realm SHALL win more than six in ten campaigns when the computer plays all three.
+- **R-240** THE GAME SHALL save the campaign after every order and resume it, in the middle of a battle too. The single battles SHALL stay playable on their own.
+- **R-241** The campaign SHALL fit at 1210×834 and 834×1210. The map SHALL NOT scroll.
+- **R-242** Real events SHALL touch the campaign in their time, and be marked as real.
