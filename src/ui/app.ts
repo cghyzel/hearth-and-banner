@@ -2,7 +2,7 @@ import { covers, type Action, type Battle, type Event, type Placement, type Unit
 import { startAt, width, act, autoBattle, captainAction, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { LATER } from "../data/battles";
 import { AWAY, DUNCAN_FLED, LATE_CLOSING, TAKEN, WON, closing, type Choice } from "../data/story";
-import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, EFFECTS, type TypeId, type UnitType } from "../data/units";
+import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, EFFECTS, inPeriod, type TypeId, type UnitType } from "../data/units";
 import { burst, company, icon, impact, portrait, scene as view, setEra, shot, smoke } from "../art/figures";
 import { type Store, load, loadPrefs, save, savePrefs } from "../storage";
 
@@ -11,7 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 /** What a campaign, or the title page, needs from the battle screen. */
-export type Host = { /** A battle to fight instead of the saved one. */ battle?: Journey; keep?: (j: Journey) => void; done?: (j: Journey) => void; /** Leaves without a battle. */ leave?: () => void };
+export type Host = { /** A battle to fight instead of the saved one. */ battle?: Journey; keep?: (j: Journey) => void; done?: (j: Journey) => void; /** Leaves without a battle. */ leave?: () => void; /** What the way out is called. */ leaving?: string };
 /** Returns what stops it, for a host that takes the screen back. */
 export function mount(root: HTMLElement, store: Store | null, host: Host = {}): () => void {
   let j: Journey = host.battle ?? load(store) ?? newJourney(newSeed());
@@ -262,7 +262,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     };
     const cols = columns(s.field), foe = (r: number) => cols.map((c) => { const p = s.enemy.find((x) => x.row === r && x.col === c); return p ? `<div class="slot enemy">${company(p.type, "enemy", 100, 100, !!UNITS[p.type].general)}<span class="name">${UNITS[p.type].name}</span><span class="count">${p.troops ?? 100}</span>${pips(p)}${kitWords(p) ? `<span class="tag">${kitWords(p)}</span>` : ""}</div>` : `<div class="slot enemy"></div>`; }).join("");
     const chip = (type: TypeId, men: number, foot: string, data: string, on: boolean, off = false) => `<button ${data} class="${on ? "aim" : ""}${off ? " dear" : ""}">${company(type, "player", men, 100, !!UNITS[type].general)}<span>${UNITS[type].general ? esc(UNITS[type].name).replace(/^(Sir )?(\S+)(.*)$/, "$1$2<span class=\"sur\">$3</span>") : UNITS[type].name}</span><i>${UNITS[type].beats.length ? `beats ${beaten(UNITS[type], late())[0]}` : UNITS[type].kind === "clergy" ? "heals" : "hits 2 rows"}</i><b>${foot}</b></button>`;
-    return `<main class="muster${s.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav>${away ? "" : `<span class="purse">${j.silver} silver</span>`}${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button>${!away ? `<button data-do="restart">${j.index || j.tries ? "Start over" : "Other battles"}</button>` : host.leave ? `<button data-do="leave">Turn back</button>` : ""}</nav></header>
+    return `<main class="muster${s.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav>${away ? "" : `<span class="purse">${j.silver} silver</span>`}${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button>${!away ? `<button data-do="restart">${j.index || j.tries ? "Start over" : "Other battles"}</button>` : host.leave ? `<button data-do="leave">${host.leaving ?? "Turn back"}</button>` : ""}</nav></header>
       <section class="lines">${view(s.field.ford)}<div class="row enemy r1">${foe(1)}</div><div class="row enemy r0">${foe(0)}</div><div class="between"></div>
         <div class="row player r0">${cols.map((c) => slot(0, c)).join("")}</div><div class="row player r1">${cols.map((c) => slot(1, c)).join("")}</div></section>
       <aside>${askRestart ? `<h2>Start somewhere else?</h2><p>This army and everything it has won will be gone.</p><button data-do="restart-no">Keep this army</button>${host.leave ? `<button data-do="leave">Back to the title page<small>this army will wait for you</small></button>` : ""}
@@ -309,7 +309,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   // ---- Drawing and tapping ----
   function draw() {
     setEra(j.index);
-    root.innerHTML = j.stage === "battle" || last ? battle() : j.stage === "muster" ? muster() : j.stage === "result" ? result() : j.stage === "story" ? story() : done();
+    root.innerHTML = inPeriod(j.stage === "battle" || last ? battle() : j.stage === "muster" ? muster() : j.stage === "result" ? result() : j.stage === "story" ? story() : done(), late());
     if (j.stage === "battle" || last) lunge();
   }
 

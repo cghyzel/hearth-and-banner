@@ -24,16 +24,16 @@ export const REALM_IDS = Object.keys(REALMS) as RealmId[];
 export type Province = { name: string; city: string; owner: Owner; pop: number; dev: number; fort: number; unrest: number; near: ProvinceId[]; home?: House; note: string };
 export const PROVINCES: Record<ProvinceId, Province> = {
   alba: { name: "Alba", city: "Perth", owner: "scotland", pop: 26, dev: 2, fort: 1, unrest: 5, near: ["lothian"], home: "duncan", note: "One road in, and it's a long one." },
-  lothian: { name: "Lothian", city: "Edinburgh", owner: "scotland", pop: 20, dev: 2, fort: 3, unrest: 5, near: ["alba", "cumbria", "northumbria"], home: "wymond", note: "A rock with a castle on it, and Scotland behind it." },
+  lothian: { name: "Lothian", city: "Edinburgh", owner: "scotland", pop: 24, dev: 2, fort: 3, unrest: 5, near: ["alba", "cumbria", "northumbria"], home: "wymond", note: "A rock with a castle on it, and Scotland behind it." },
   cumbria: { name: "Cumbria", city: "Carlisle", owner: "scotland", pop: 18, dev: 2, fort: 2, unrest: 20, near: ["lothian", "northumbria", "mercia"], note: "It changes hands so often that the bells have two tunes." },
   northumbria: { name: "Northumbria", city: "Durham", owner: "england", pop: 16, dev: 2, fort: 2, unrest: 10, near: ["lothian", "cumbria", "york"], home: "aldith", note: "Thornbeck stands here, with the Thornes in it." },
-  york: { name: "Yorkshire", city: "York", owner: "england", pop: 28, dev: 2, fort: 2, unrest: 10, near: ["northumbria", "mercia"], home: "hild", note: "Wool, grain, and forty farms with long memories." },
+  york: { name: "Yorkshire", city: "York", owner: "england", pop: 22, dev: 2, fort: 1, unrest: 10, near: ["northumbria", "mercia"], home: "hild", note: "Wool, grain, and forty farms with long memories." },
   mercia: { name: "Mercia", city: "Chester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["cumbria", "york", "gwynedd", "severn", "london"], note: "Its earl has sworn to everybody, at one time or another." },
   gwynedd: { name: "Gwynedd", city: "Bangor", owner: "free", pop: 14, dev: 1, fort: 2, unrest: 15, near: ["mercia", "severn"], home: "cadell", note: "Mountains, and people who know every one of them." },
-  severn: { name: "The Severn", city: "Bristol", owner: "anjou", pop: 20, dev: 2, fort: 2, unrest: 5, near: ["gwynedd", "mercia", "london", "wessex", "devon"], home: "voss", note: "The best harbour in the west." },
+  severn: { name: "The Severn", city: "Bristol", owner: "anjou", pop: 24, dev: 2, fort: 2, unrest: 5, near: ["gwynedd", "mercia", "london", "wessex", "devon"], home: "voss", note: "The best harbour in the west." },
   wessex: { name: "Wessex", city: "Winchester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["severn", "devon", "london"], note: "The old capital. The treasury was here, until somebody asked for it." },
   devon: { name: "Devon", city: "Exeter", owner: "anjou", pop: 15, dev: 2, fort: 1, unrest: 10, near: ["severn", "wessex"], home: "mabel", note: "Tin, wool and weather." },
-  london: { name: "London", city: "London", owner: "england", pop: 34, dev: 3, fort: 3, unrest: 5, near: ["mercia", "severn", "wessex"], note: "The biggest city in the island, and it knows it." },
+  london: { name: "London", city: "London", owner: "england", pop: 34, dev: 3, fort: 2, unrest: 5, near: ["mercia", "severn", "wessex"], note: "The biggest city in the island, and it knows it." },
 };
 export const PROVINCE_IDS = Object.keys(PROVINCES) as ProvinceId[];
 /** Rivers an attacker has to wade. */
@@ -76,14 +76,20 @@ export const HOUSES: Record<House, { name: string; realm: Owner; age: number; oa
 export const HOUSE_IDS = Object.keys(HOUSES) as House[];
 
 /** R-242: things that really happened, at the turn nearest to them. */
-export type Happening = { year: number; title: string; text: string; pop?: number; unrest?: number; /** Extra for each step of tax. */ taxed?: number; /** Only here, or only this realm. */ at?: ProvinceId; realm?: RealmId };
+export type Happening = { year: number; title: string; text: string; pop?: number; unrest?: number; /** Extra for each step of tax. */ taxed?: number; /** Leaves unrest at least here. */ least?: number; /** Only here, or only this realm. */ at?: ProvinceId; realm?: RealmId };
 export const HAPPENINGS: Happening[] = [
   { year: 1213, title: "A charter at Runnymede", text: "In 1215 the barons make King John seal a list of promises. Every city wants to read it aloud.", unrest: 8 },
   { year: 1258, title: "A hungry year", text: "The harvest fails, and the hungry walk to London. Many don't walk back.", pop: -0.04, unrest: 6 },
   { year: 1313, title: "The great famine", text: "From 1315 it rains for the better part of two years, and the harvests rot. One in ten is lost, in every realm.", pop: -0.1, unrest: 10 },
-  { year: 1318, title: "A letter from Arbroath", text: "In 1320 the Scots lords write to the Pope that a hundred of them will be enough.", unrest: -10, realm: "scotland" },
+  { year: 1318, title: "A letter from Arbroath", text: "In 1320 the Scots lords write to the Pope that while a hundred of them live, England can't have them.", unrest: -10, realm: "scotland" },
   { year: 1348, title: "The great mortality", text: "The plague lands on the south coast in 1348. By the time it leaves, a third of the island is gone, and perhaps half.", pop: -0.33, unrest: 12 },
   { year: 1363, title: "The second plague", text: "In 1361 the plague comes back, and this time it takes the children.", pop: -0.12, unrest: 6 },
   { year: 1383, title: "The rising", text: "In 1381 a poll tax too many sends the villages to London. The cities you tax hardest take it worst.", unrest: 4, taxed: 8 },
-  { year: 1403, title: "A Prince of Wales", text: "Since 1400 Owain Glyndŵr has called himself Prince of Wales, and a good part of Wales agrees.", unrest: 20, at: "gwynedd" },
+  { year: 1403, title: "A Prince of Wales", text: "Since 1400 Owain Glyndŵr has called himself Prince of Wales, and a good part of Wales agrees.", unrest: 20, least: 60, at: "gwynedd" },
+  { year: 1448, title: "Jack Cade", text: "In 1450 Kent marches on London behind a man called Jack Cade, and gets in.", unrest: 20, at: "london" },
 ];
+
+/** Who really ruled, for the news. Year each reign began. */
+const REIGNS = { England: [[1135, "Stephen"], [1154, "Henry II"], [1189, "Richard I"], [1199, "John"], [1216, "Henry III"], [1272, "Edward I"], [1307, "Edward II"], [1327, "Edward III"], [1377, "Richard II"], [1399, "Henry IV"], [1413, "Henry V"], [1422, "Henry VI"], [1461, "Edward IV"]],
+  Scotland: [[1124, "David I"], [1153, "Malcolm IV"], [1165, "William I"], [1214, "Alexander II"], [1249, "Alexander III"], [1286, "the child Margaret"], [1290, "nobody"], [1292, "John Balliol"], [1296, "nobody"], [1306, "Robert I"], [1329, "David II"], [1371, "Robert II"], [1390, "Robert III"], [1406, "James I"], [1437, "James II"], [1460, "James III"]] } as const;
+export const realRulers = (year: number) => { const who = (l: readonly (readonly [number, string])[]) => l.filter(([y]) => y <= year).at(-1)![1]; return `In the real ${year}: ${who(REIGNS.England)} in England, ${who(REIGNS.Scotland)} in Scotland.`; };

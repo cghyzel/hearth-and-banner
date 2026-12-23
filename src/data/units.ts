@@ -23,7 +23,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. At a ford it is little better than a plain attack." },
   hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears on that company. It can't take cover on its next turn. Nobody strikes back." },
-  ranks: { name: "Fire by ranks", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
+  ranks: { name: "Shoot in turns", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
   hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 65% damage each. Then reload." },
   tend: { name: "Heal", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Never more than are still standing, and less as the chaplain's own company thins." },
 };
@@ -136,3 +136,7 @@ export const EFFECTS: Record<string, [good: boolean, short: string]> = {
   Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't guard next turn"],
   Reloading: [false, "can't shoot yet"], "Nearly loaded": [false, "fires next turn"], Wading: [false, "hits 20% less"],
 };
+
+/** By 1300 the big shields are gone, so the same orders are given in other words. */
+const LATE_WORDS: [string, string][] = [["Mail and big shields. Locked together, they cover the whole row.", "Plate and poleaxes. Shoulder to shoulder, they cover the whole row."], ["Lock shields", "Close ranks"], ["Shields locked", "Ranks closed"], ["locked shields", "closed ranks"]];
+export const inPeriod = (html: string, late: boolean) => (late ? LATE_WORDS.reduce((s, [a, b]) => s.replaceAll(a, b), html) : html);

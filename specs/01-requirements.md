@@ -234,3 +234,6 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-243** WHEN a city of the player's is besieged or turns defiant, the news SHALL say so. The turn SHALL NOT be called quiet while a city is unsettled.
 - **R-244** The player SHALL see who would defend each of their own cities, and what a project adds to income before paying for it.
 - **R-245** A stormed fortress SHALL keep its level but be breached until repaired. The player SHALL be able to spend silver to calm a city, once a turn.
+- **R-246** A siege SHALL end as soon as its army moves away, is beaten, or is bound by a truce. An army shut in SHALL NOT besiege anybody.
+- **R-247** The player SHALL be able to yield a city that is being stormed, and keep the army inside it. Rivals SHALL sometimes storm at close odds.
+- **R-248** The screen SHALL say how long the winning provinces have been held, and the news SHALL say when the count is broken.

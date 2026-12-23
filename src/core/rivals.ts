@@ -4,6 +4,7 @@ import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, call
   startWork, transfer, truceLeft, unrestChange, type Army, type Campaign } from "./campaign";
 
 /** How keen the computer is: it attacks when it looks this much stronger. */
+const BOLD = 1;
 /** And when it settles in to starve them out. */
 const SIEGE = 0.65;
 const SURE = 1.4;
@@ -72,8 +73,10 @@ function command(d: Campaign, r: RealmId, a: Army) {
     const x = d.cities[p], against = might(defenders(d, p, guns)), leader = REALM_IDS.reduce((m, q) => Math.max(m, q === r ? 0 : citiesOf(d, q).length), 0);
     return { p, odds: mine / Math.max(1, against), value: x.pop / 20 + (x.owner === "free" ? 0.35 : 0) + (x.owner !== "free" && citiesOf(d, x.owner).length === leader && leader >= 5 ? 0.6 : 0) };
   });
-  const risky = alone && danger(d, r, a.at) > 1.3 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
-  const best = targets.filter((t) => t.odds > SURE + (risky ? 0.35 : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
+  const risky = alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
+  // Some commanders gamble, so a storm isn't always settled before it starts.
+  const sure = SURE - BOLD * random(d);
+  const best = targets.filter((t) => t.odds > sure + (risky ? 0.35 : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
   if (best && a.companies.length >= 3) { attempt(() => march(d, r, a.id, best.p)); return; }
   const siege = targets.filter((t) => t.odds > SIEGE && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
   if (siege && a.companies.length >= 5 && attempt(() => besiege(d, r, a.id, siege.p))) return;

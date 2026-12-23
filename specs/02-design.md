@@ -84,7 +84,7 @@ played both sides. Gwynedd is on its own. All generals are invented. Dates for c
 longbows 1278, cannon 1343, handguns 1388 (uncertain), bills 1428 (records name them from 1450).
 "Not in common use before" is as much as the game claims. The set battle of 1402 has bills early, and says so here.
 **Real events used:** Magna Carta 1215, the hunger of 1258, the great famine 1315, Arbroath 1320, the plague 1348 and 1361, the rising of 1381,
-Owain Glyndŵr from 1400.
+Owain Glyndŵr from 1400, Jack Cade 1450.
 
 **Balance, December 2026.** Computer against computer, 60 campaigns: England 28, the Angevins 21, Scotland 11; half end by 1423; about 26 battles and
 2 revolts in each. Scotland is meant to be the hard one. `scripts/simulate-player.ts` plays one side carefully, with the captains fighting every battle.
