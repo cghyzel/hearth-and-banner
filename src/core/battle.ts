@@ -7,10 +7,10 @@ export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
   id: string; type: TypeId; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
   guard: boolean; wall: string | null; brace: boolean; fury: boolean; rest: { skill: number; command: number; rally: number };
-  gone: Gone | null; goneRound: number;
+  gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number;
 };
 export type Field = { ford: boolean; rain: boolean };
-export type Placement = { type: TypeId; row: Row; col: number; troops?: number };
+export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number };
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
   rng: number; round: number; order: string[]; units: Unit[]; field: Field; outcome: Outcome | null; nightfall: boolean;
@@ -44,7 +44,7 @@ const at = (b: Battle, side: Side, row: Row, col: number) => alive(b, side).find
 const leads = (b: Battle, side: Side, ...ids: TypeId[]) => alive(b, side).some((u) => ids.includes(u.type));
 export const exposed = (b: Battle, u: Unit) => u.row === 0 || !at(b, u.side, 0, u.col);
 export const wading = (b: Battle, u: Unit) => b.field.ford && b.round <= WADING_ROUNDS && u.side === "player" && u.row === 0;
-export const speed = (b: Battle, u: Unit) => typeOf(u).speed + (leads(b, u.side, "wymond") ? 1 : 0);
+export const speed = (b: Battle, u: Unit) => typeOf(u).speed - u.armour + (leads(b, u.side, "wymond") ? 1 : 0);
 
 export function createBattle(player: Placement[], enemy: Placement[], field: Field, seed: number): Battle {
   const make = (side: Side, list: Placement[]) => {
@@ -55,6 +55,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
     return list.map((p, i): Unit => ({
       id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: UNITS[p.type].morale,
       guard: false, wall: null, brace: false, fury: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
+      arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0,
     }));
   };
   const b: Battle = { rng: seed >>> 0, round: 0, order: [], units: [...make("player", player), ...make("enemy", enemy)],
@@ -178,8 +179,8 @@ function strikes(b: Battle, a: Action): Strike[] {
 
 function damage(b: Battle, s: Strike): number {
   const A = typeOf(s.from), D = typeOf(s.to);
-  const armour = D.armour * (A.id === "crossbows" ? 0.5 : 1);
-  let n = A.attack * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
+  const armour = (D.armour + 9 * s.to.armour) * (A.id === "crossbows" ? 0.5 : 1);
+  let n = A.attack * (1 + 0.2 * s.from.arms) * 2.1 * (0.25 + 0.75 * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
   let power = s.power;
   if (s.charge && D.id === "spearmen") power = 0.8;
   if (s.charge && b.field.ford) power *= 0.7;
@@ -251,8 +252,8 @@ function lift(u: Unit, amount: number, ev: Event[]) {
 function leave(b: Battle, u: Unit, how: Gone, ev: Event[]) {
   const general = !!typeOf(u).general;
   const side = b.units.filter((x) => x.side === u.side);
-  // R-43: an enemy general is taken only while three quarters of their side still stands, and slips away after that.
-  if (general) u.gone = u.side === "player" ? "wounded" : alive(b, u.side).length >= side.length * 0.75 ? "captured" : "fled";
+  // R-43: an enemy general is taken only while no more than two of their companies are gone, and slips away after that.
+  if (general) u.gone = u.side === "player" ? "wounded" : side.length - alive(b, u.side).length <= 2 ? "captured" : "fled";
   else u.gone = how;
   u.goneRound = b.round;
   for (const x of b.units) if (x.wall === u.id) x.wall = null; // R-26
@@ -267,6 +268,7 @@ function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   const d = damage(b, s) * (LOW + random(b) * (HIGH - LOW));
   const n = Math.min(s.to.troops, Math.max(1, Math.round(d)));
   s.to.troops -= n;
+  if (b.round === 1) s.to.struck++;
   ev.push({ kind: "hit", from: s.from.id, to: s.to.id, troops: n, counter });
   b.log.push(`${named(b, s.from)} ${counter ? "strikes back at" : "hits"} ${named(b, s.to)}: ${n} lost, ${s.to.troops} left.`);
   if (s.to.troops <= 0) leave(b, s.to, "fallen", ev);
@@ -323,6 +325,11 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     u.rest.command = COMMANDS[c].rest;
     say(COMMANDS[c].name);
     if (c === "hold") for (const x of alive(b, u.side)) if (x.row === 0) { x.guard = true; lift(x, 6, ev); }
+    if (c === "whisper" || c === "cry") {
+      const n = Math.round((c === "cry" ? 12 : 24) * (leads(b, foe(u.side), "aldith", "voss") ? 0.75 : 1));
+      const steady = alive(b, foe(u.side)).find((x) => x.type === "aldith" || x.type === "voss");
+      b.log.push(`${c === "cry" ? "Every company facing them" : named(b, unit(b, a.target))} loses ${n} morale${steady ? `; ${typeOf(steady).name} steadies them` : ""}.`);
+    }
     if (c === "whisper") shake(b, unit(b, a.target), 24, ev);
     if (c === "cry") {
       for (const x of alive(b, u.side)) x.fury = true;

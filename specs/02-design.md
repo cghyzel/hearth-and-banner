@@ -28,13 +28,19 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 - A side with three eighths of its companies and under a fifth of the other side's troops yields.
 
 ## Taking a general
-A beaten enemy general is captured while three quarters of their side still stands, and slips away after that. Two companies
+A beaten enemy general is captured while no more than two of their companies are gone, and slips away after that. Two companies
 close by shield them, so the way in is to clear a neighbour or two first, but not three. Your own generals are only wounded.
+
+## The army
+- Start with Aldith, Wymond, men-at-arms and archers. Prices, prizes and what is for hire live in `src/data/`.
+- Hired companies arrive 80 strong. Refilling costs half the hiring price, by the man. Improvements cost 10 silver, then 20.
+- Arms: +20% damage a step. Armour: +9 armour and −1 speed a step.
+- The camp shares a screen with the muster, so a purchase and the place it will stand are seen together.
 
 ## Look
 An embroidered hanging: linen ground, wool-dyed figures, stitched borders. Yours are woad blue and weld yellow, theirs
 madder red and walnut. A company is drawn as a crowd that thins as troops fall.
 
 ## Known simplifications
-No losses carried between battles, no equipment or levels. All characters are invented. Most companies are 100 troops; a few enemy ones are
+No income from land yet: silver comes only from battles and ransoms, standing in for the campaign map. No veterans. All characters are invented. Most companies are 100 troops; a few enemy ones are
 larger or smaller, and say so at the muster.

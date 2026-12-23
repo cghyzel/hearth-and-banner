@@ -52,8 +52,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-34** Healing SHALL never take a company above the size it started at.
 
 - **R-35** Healing SHALL shrink as the chaplain's own company does.
-- **R-36** The muster SHALL warn when a lightly armoured company stands in the front row, and no suggested line SHALL put
-  one, or knights, there.
+- **R-36** The muster SHALL warn when bows or a chaplain stand in the front row while a sturdier one
+  stands behind.
 - **R-37** Reports SHALL say which company is meant when a side has two of a kind.
 - **R-45** Voss SHALL have his own order and speak before the last battle.
 
@@ -61,16 +61,32 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-40** Generals SHALL each have a portrait, a voice, a signature command and a trait that helps their side.
 - **R-41** Generals SHALL join only through story or conquest, never by hiring.
 - **R-42** Hild SHALL join through the choice after battle 1, and a different reward SHALL come from refusing her.
-- **R-43** Duncan SHALL be recruitable only if captured. He SHALL be captured if beaten while at least 6 of his 8 companies
-  still stand, and flee if his side breaks first. The text SHALL match what happened.
+  Ransoming Duncan SHALL pay silver instead of his service.
+- **R-43** Duncan SHALL be recruitable only if captured. He SHALL be captured if beaten while no more than two of his companies
+  are gone, and flee if his side breaks first. The text SHALL match what happened.
 - **R-44** The last battle SHALL close with a scene that reflects who was recruited and whether Voss was taken.
+
+## Army and silver
+- **R-80** The player SHALL keep one army between battles, and SHALL pay silver for every company but the generals'.
+- **R-81** Silver SHALL be too short to fill all 8 slots with full companies before any battle. A battle SHALL be
+  playable with any number of companies from 1 to 8.
+- **R-82** After a win, a third of the men lost SHALL return, a company that ran SHALL come back, a destroyed company
+  SHALL be gone for good, and a general SHALL always return with at least 40 men.
+- **R-83** Silver SHALL refill a thinned company for less than hiring a new one.
+- **R-84** Each company SHALL have arms and armour that can each be improved twice. Arms SHALL raise its damage; armour
+  SHALL reduce what it takes and slow it a little. Improvements SHALL stay with the company and be lost with it.
+- **R-85** Spending SHALL be shown before it is made, and all of it SHALL be reversible until the battle starts.
+- **R-86** After a defeat the army SHALL be as it was before the battle, and neighbours SHALL send 60 silver, up to four
+  times a battle, so nobody is stuck.
+- **R-87** Hiring, arms and armour SHALL each be a sound use of silver: none SHALL be right every time.
+- **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Journey
 - **R-50** THE GAME SHALL offer three linked battles, with a muster before each and a retry after a defeat.
 - **R-51** THE GAME SHALL save after every action and resume mid-battle; an unreadable save SHALL be dropped safely.
 - **R-52** After a battle, THE GAME SHALL collect ratings and a comment and turn them into text to copy or share. It SHALL
   NOT send anything anywhere itself.
-- **R-54** WHEN a story choice wins a company, the next suggested line-up SHALL include it.
+- **R-54** WHEN a story choice wins a general or a company, the next suggested line-up SHALL include it.
 - **R-53** A text version SHALL play the same rules, listing the state, every legal action, and
   how long resting abilities need.
 
