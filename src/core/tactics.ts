@@ -26,6 +26,7 @@ export function worth(b: Battle, a: Action): number {
     if (t.skill === "brace") return u.row === 0 ? 11 + foes.filter((f) => typeOf(f).mounted).length * 4 : 0;
   }
   if (a.kind === "command" && t.general!.command === "hold") return mates.filter((m) => m.row === 0).length > 1 ? 150 : -5;
+  if (a.kind === "command" && t.general!.command === "whisper") return 150 - unit(b, a.target).morale / 2;
   if (a.kind === "command" && t.general!.command === "cry") return 150;
   return forecast(b, a).reduce((sum, f) => {
     const x = unit(b, f.target), mid = (f.min + f.max) / 2;

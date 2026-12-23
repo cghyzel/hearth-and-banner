@@ -10,20 +10,24 @@ export type Journey = {
   flags: Flag[]; line: Placement[]; battle: Battle | null; auto: boolean; ratings: Rating[];
 };
 
-/** R-54: whoever you have just won takes a place in the suggested line. */
+const WON: Record<Flag, TypeId[]> = { hild: ["hild"], horses: ["knights"], duncan: ["duncan"], ransom: ["crossbows", "crossbows"], voss: [] };
+
+/** R-54, R-36: whoever you have just won gets a place in the suggested line, and shields or spears fill the front. */
 function fresh(index: number, flags: Flag[] = []): Placement[] {
   const line = structuredClone(BATTLES[index].suggested);
-  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers", "crossbows"]], horses: ["knights", ["spearmen"]],
-    duncan: ["duncan", ["menatarms", "wymond"]], ransom: ["crossbows", ["archers", "chaplain"]], voss: null };
+  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers"]], horses: ["knights", ["archers", "spearmen"]],
+    duncan: ["duncan", ["menatarms"]], ransom: ["crossbows", ["chaplain"]], voss: null };
   for (const f of flags) {
-    const s = swaps[f], spot = s && s[1].map((t) => line.find((p) => p.type === t)).find(Boolean);
+    const s = swaps[f], spot = s && s[1].map((t) => line.filter((p) => p.type === t && (f === "duncan" || p.row === 1)).at(-1)).find(Boolean);
     if (s && spot) spot.type = s[0];
   }
   // R-08: a newcomer takes an older general's place, and a plain company fills in.
   const newest = flags.at(-1);
+  const spare = (t: TypeId) => [...BATTLES[index].pool, ...flags.flatMap((f) => WON[f])].filter((x) => x === t).length > line.filter((p) => p.type === t).length;
   for (const old of ["wymond", "hild", "aldith"] as TypeId[]) {
     const spot = line.find((p) => p.type === old);
-    if (spot && old !== newest && line.filter((p) => UNITS[p.type].general).length > 2) spot.type = spot.row ? "archers" : "spearmen";
+    if (spot && old !== newest && line.filter((p) => UNITS[p.type].general).length > 2)
+      spot.type = ((spot.row ? ["archers", "crossbows", "spearmen"] : ["spearmen", "menatarms", "knights"]) as TypeId[]).find(spare)!;
   }
   return line;
 }
@@ -33,8 +37,7 @@ export const scenario = (j: Journey) => BATTLES[j.index];
 
 /** Every company that may be mustered, including those won along the way. */
 export function pool(j: Journey): TypeId[] {
-  const won: Record<Flag, TypeId[]> = { hild: ["hild"], horses: ["knights"], duncan: ["duncan"], ransom: ["crossbows", "crossbows"], voss: [] };
-  return [...scenario(j).pool, ...j.flags.flatMap((f) => won[f])];
+  return [...scenario(j).pool, ...j.flags.flatMap((f) => WON[f])];
 }
 
 export function lineProblem(j: Journey, line = j.line): string | null {
@@ -99,17 +102,22 @@ export const fragile = (line: Placement[]) => [...new Set(line.filter((p) => p.r
 /** R-32: what went wrong, drawn from the battle itself. */
 export function whyLost(j: Journey): string {
   const b = j.battle!;
-  if (b.outcome === "retreat") return "You left the field before it was decided.";
-  if (b.nightfall) return "Night fell with more of them standing than of yours. Guarding holds a line, but it doesn't win one.";
   const lost = b.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound);
+  if (b.outcome === "retreat" && !lost.length) return "You left the field before you'd lost a company.";
+  if (b.nightfall) return "Night fell with more of them standing than of yours. Guarding holds a line, but it doesn't win one.";
   const first = lost[0], name = typeOf(first).name;
+  const began = j.line[Number(first.id.slice(1)) - 1] ?? first; // where the company stood at the muster
+  const beside = j.line.filter((p) => (p.row === began.row && Math.abs(p.col - began.col) === 1) || (p.col === began.col && p.row !== began.row)).length;
   const reasons: string[] = [];
   const hurt = alive(b, "enemy").filter((u) => u.troops < u.max * 0.75).length;
   const healed = b.mended?.enemy ?? 0;
   const fled = lost.filter((u) => u.gone === "fled").length;
-  if (first.goneRound === 1) reasons.push(first.row === 0 && typeOf(first).general
-    ? `${name} was beaten in round 1. A general with a company beside and another behind is harder to bring down.`
-    : `${name} went down in round 1, before a second turn. They pile onto whoever stands out: start shields or spears in that slot, and bring them up later.`);
+  if (first.goneRound === 1) {
+    if (began.row === 1 && first.row === 0) reasons.push(`${name} came forward in round 1 and went down there. Let the first blows land on shields before you send anyone up.`);
+    else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies touching theirs is harder to bring down.`);
+    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. They pile onto whoever stands out: start shields or spears in that slot, and bring ${typeOf(first).general ? "your general" : "them"} up later.`);
+    else reasons.push(`${name} went down in round 1, though they were the right company for it. Nobody survives eight blows. Beat one or two of theirs before they've acted, and fewer land.`);
+  }
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
   if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow can reach him.`);
   if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);

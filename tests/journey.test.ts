@@ -84,12 +84,25 @@ describe("endings", () => {
     for (const a of ["hild", "horses"] as const) {
       const two = choose(next(won(newJourney(1))), a);
       expect(fragile(two.line)).toEqual([]);
+      expect(two.line.some((p) => p.row === 0 && p.type === "knights")).toBe(false);
       for (const b of ["duncan", "ransom"] as const) {
         const w = won(two);
         w.battle!.units.find((u) => u.type === "duncan" && u.side === "enemy")!.gone = "captured";
         expect(fragile(choose(next(w), b).line)).toEqual([]);
       }
     }
+  });
+  it("R-32: a general who had company is not told to find some", () => {
+    const line = [{ type: "duncan" as const, row: 0 as const, col: 1 }, { type: "spearmen" as const, row: 0 as const, col: 0 }, { type: "spearmen" as const, row: 0 as const, col: 2 }];
+    const b = createBattle(line, BATTLES[2].enemy, BATTLES[2].field, 1);
+    b.outcome = "retreat";
+    b.units[0].gone = "wounded"; b.units[0].goneRound = 1;
+    expect(whyLost({ ...newJourney(1), index: 2, battle: b, line })).not.toMatch(/two companies touching/);
+    expect(whyLost({ ...newJourney(1), index: 2, battle: b, line: line.slice(0, 1) })).toMatch(/two companies touching/);
+  });
+  it("R-45: Voss has his own order and speaks first", () => {
+    expect(UNITS.voss.general!.command).toBe("whisper");
+    expect(BATTLES[2].intro.some((l) => l.who === "voss")).toBe(true);
   });
   it("R-32: a gap is blamed only if it stayed empty", () => {
     const b = createBattle(LINES.spears, BATTLES[2].enemy, BATTLES[2].field, 1);
@@ -105,8 +118,11 @@ describe("endings", () => {
     const b = createBattle(LINES.spears, BATTLES[2].enemy, BATTLES[2].field, 1);
     b.outcome = "loss";
     b.units.filter((u) => u.side === "player").forEach((u, i) => { u.gone = "fallen"; u.goneRound = i ? 5 : 1; });
-    const j = { ...newJourney(1), index: 2, battle: b };
-    expect(whyLost(j)).toMatch(/before a second turn/);
+    const j = { ...newJourney(1), index: 2, battle: b, line: LINES.spears };
+    expect(whyLost(j)).toMatch(/right company for it/); // spears were already there
+    const knights = LINES.spears.map((p, i) => (i ? p : { ...p, type: "knights" as const }));
+    b.units[0].type = "knights";
+    expect(whyLost({ ...j, line: knights })).toMatch(/start shields or spears/);
     b.units.filter((u) => u.side === "enemy").slice(0, 4).forEach((u) => { u.troops = 30; });
     expect(whyLost(j)).toMatch(/Finishing one/);
   });
@@ -119,7 +135,7 @@ describe("endings", () => {
     const story = next(won(newJourney(1)));
     expect(choose(story, "hild").line.some((p) => p.type === "hild")).toBe(true);
     const horses = choose(story, "horses");
-    expect(horses.line.filter((p) => p.type === "knights")).toHaveLength(2);
+    expect(horses.line.filter((p) => p.type === "knights")).toEqual([{ type: "knights", row: 1, col: 3 }]); // in reserve
     expect(lineProblem(horses)).toBeNull();
   });
 });

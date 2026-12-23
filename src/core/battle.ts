@@ -33,6 +33,9 @@ export const WADING_ROUNDS = 2;
 
 export const typeOf = (u: Unit) => UNITS[u.type];
 export const label = (u: Unit) => `${u.side === "enemy" && !typeOf(u).general ? "Enemy " : ""}${typeOf(u).name}`;
+/** R-37: names a company in the reports, with its place when its side has another like it. */
+const named = (b: Battle, u: Unit) => b.units.some((x) => x !== u && x.side === u.side && x.type === u.type)
+  ? `${label(u)} (${u.row ? "back" : "front"} ${u.col + 1})` : label(u);
 export const alive = (b: Battle, side?: Side) => b.units.filter((u) => !u.gone && (!side || u.side === side));
 export const unit = (b: Battle, id: string) => b.units.find((u) => u.id === id)!;
 export const current = (b: Battle) => unit(b, b.order[0]);
@@ -183,7 +186,7 @@ function damage(b: Battle, s: Strike): number {
   n *= power;
   if (A.id === "spearmen" && D.mounted) n *= 1.4;
   if (A.id === "axemen" && D.id === "menatarms") n *= 1.2;
-  if (A.reach === "reach" && s.from.row === 1) n *= 0.85;
+  if (A.id === "spearmen") n *= s.from.row === 0 ? 1.2 : 0.85;
   if (A.reach === "ranged") {
     if (b.field.rain) n *= 0.7;
     if (s.to.row === 1) n *= 0.8;
@@ -204,7 +207,7 @@ const LOW = 0.9, HIGH = 1.1;
 
 /** R-11, R-25: who strikes back. Set spears also cover the units beside them and the one in front. */
 function striker(b: Battle, s: Strike): Unit | undefined {
-  if (typeOf(s.from).reach !== "melee") return undefined;
+  if (typeOf(s.from).reach === "ranged") return undefined;
   if (s.to.brace || (s.charge && s.to.type === "spearmen")) return s.to;
   return spearCover(b, s.to);
 }
@@ -254,7 +257,7 @@ function leave(b: Battle, u: Unit, how: Gone, ev: Event[]) {
   u.goneRound = b.round;
   for (const x of b.units) if (x.wall === u.id) x.wall = null; // R-26
   ev.push({ kind: "gone", to: u.id, how: u.gone });
-  b.log.push(`${label(u)} ${u.gone === "fled" ? (u.troops <= 0 ? "is beaten, and slips away" : "flees the field") : u.gone === "captured" ? "is taken prisoner" : u.gone === "wounded" ? "is carried from the field, wounded" : "is destroyed"}.`);
+  b.log.push(`${named(b, u)} ${u.gone === "fled" ? (u.troops <= 0 ? "is beaten, and slips away" : "flees the field") : u.gone === "captured" ? "is taken prisoner" : u.gone === "wounded" ? "is carried from the field, wounded" : "is destroyed"}.`);
   for (const f of alive(b, foe(u.side))) lift(f, general ? 8 : 4, ev);
   for (const a of alive(b, u.side)) shake(b, a, general ? 14 : 7, ev);
 }
@@ -265,7 +268,7 @@ function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   const n = Math.min(s.to.troops, Math.max(1, Math.round(d)));
   s.to.troops -= n;
   ev.push({ kind: "hit", from: s.from.id, to: s.to.id, troops: n, counter });
-  b.log.push(`${label(s.from)} ${counter ? "strikes back at" : "hits"} ${label(s.to)}: ${n} lost, ${s.to.troops} left.`);
+  b.log.push(`${named(b, s.from)} ${counter ? "strikes back at" : "hits"} ${named(b, s.to)}: ${n} lost, ${s.to.troops} left.`);
   if (s.to.troops <= 0) leave(b, s.to, "fallen", ev);
   else shake(b, s.to, n * 0.6 + (s.charge && s.to.type !== "spearmen" ? 8 : 0), ev);
 }
@@ -277,7 +280,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   const u = current(b);
   const t = typeOf(u);
   const wasFired = u.fury;
-  const say = (text: string) => { ev.push({ kind: "word", from: u.id, text }); b.log.push(`${label(u)}: ${text}.`); };
+  const say = (text: string) => { ev.push({ kind: "word", from: u.id, text }); b.log.push(`${named(b, u)}: ${text}.`); };
 
   if (a.kind === "retreat") {
     b.log.push("You sound the retreat.");
@@ -310,7 +313,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
         y.troops += n;
         b.mended ??= { player: 0, enemy: 0 };
         b.mended[u.side] += n;
-        if (n) { ev.push({ kind: "heal", to: y.id, amount: n }); b.log.push(`${label(y)} gets ${n} back, ${y.troops} standing.`); }
+        if (n) { ev.push({ kind: "heal", to: y.id, amount: n }); b.log.push(`${named(b, y)} gets ${n} back, ${y.troops} standing.`); }
         lift(y, near ? 6 : 12, ev);
       }
     }
@@ -320,6 +323,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     u.rest.command = COMMANDS[c].rest;
     say(COMMANDS[c].name);
     if (c === "hold") for (const x of alive(b, u.side)) if (x.row === 0) { x.guard = true; lift(x, 6, ev); }
+    if (c === "whisper") shake(b, unit(b, a.target), 24, ev);
     if (c === "cry") {
       for (const x of alive(b, u.side)) x.fury = true;
       for (const x of alive(b, foe(u.side))) shake(b, x, 12, ev);
@@ -328,7 +332,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   for (const s of list) {
     const back = striker(b, s);
     hit(b, s, ev);
-    if (back) hit(b, { from: back, to: s.from, power: 0.6 }, ev, true);
+    if (back) hit(b, { from: back, to: s.from, power: 0.8 }, ev, true);
   }
   if (isFree(before, a)) { settleOutcome(b); return { battle: b, events: ev }; }
   if (wasFired) u.fury = false; // R-16: the cry lasts through the next action
@@ -352,7 +356,7 @@ const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type =
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"
-  || (a.kind === "command" && ["hold", "cry"].includes(typeOf(current(b)).general!.command));
+  || (a.kind === "command" && ["hold", "cry", "whisper"].includes(typeOf(current(b)).general!.command));
 
 function settleOutcome(b: Battle) {
   if (helpless(b, "enemy")) b.outcome = "win"; // chaplains left alone yield

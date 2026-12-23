@@ -1,7 +1,7 @@
 export type Reach = "melee" | "reach" | "ranged";
 export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbows" | "knights" | "chaplain"
   | "aldith" | "wymond" | "hild" | "duncan" | "voss";
-export type CommandId = "hold" | "ride" | "loose" | "cry";
+export type CommandId = "hold" | "ride" | "loose" | "cry" | "whisper";
 export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend";
 
 export type UnitType = {
@@ -12,7 +12,7 @@ export type UnitType = {
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
   wall: { name: "Lock shields", rest: 1, text: "This unit and its neighbours in the row take 45% less until it acts again. Can be held turn after turn." },
-  brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at melee attacks on this unit, those beside it and the one in front, until the next turn." },
+  brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at swords, axes and spears that attack this unit, those beside it or the one in front, until the next turn. Bows are out of reach." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
@@ -25,6 +25,7 @@ export const COMMANDS: Record<CommandId, { name: string; rest: number; text: str
   hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
   loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage. Best with three or more shooters." },
+  whisper: { name: "A better offer", rest: 4, text: "One enemy company loses 24 morale. Doesn't use the turn." },
   cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
 
@@ -32,7 +33,7 @@ const list: UnitType[] = [
   { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, skill: "wall",
     note: "Mail and big shields. They hold the front." },
   { id: "spearmen", name: "Spearmen", reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, skill: "brace",
-    note: "Strike from the back row too. Horses hate them: 40% more damage to riders." },
+    note: "Strongest in the front row, but they strike from the back too. Horses hate them: 40% more damage to riders." },
   { id: "axemen", name: "Axemen", reach: "melee", attack: 24, armour: 8, speed: 11, morale: 72, skill: "cleave",
     note: "Hit hard, die easily. 20% more damage to men-at-arms." },
   { id: "archers", name: "Archers", reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 62, skill: "volley",
@@ -61,7 +62,7 @@ const list: UnitType[] = [
       bio: "Rose from a tannery to a warband by never once asking a man to go first. Sings badly before battles." } },
   { id: "voss", name: "Sir Reynard Voss", reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, mounted: true, skill: "charge",
     note: "Turncoat knight with a household of riders.",
-    general: { epithet: "Lately of the other side", command: "hold", invented: true, trait: "His side loses 25% less morale.",
+    general: { epithet: "Lately of the other side", command: "whisper", invented: true, trait: "His side loses 25% less morale.",
       bio: "Has sworn three oaths this year and speaks warmly of all of them." } },
 ];
 export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<TypeId, UnitType>;

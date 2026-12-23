@@ -15,12 +15,12 @@ let j: Journey = existsSync(file) && cmd !== "restart" ? JSON.parse(readFileSync
 const name = (b: Battle, id: string) => `${label(unit(b, id))}[${id}]`;
 function describe(b: Battle, a: Action): string {
   const t = typeOf(current(b));
-  const f = forecast(b, a).map((x) => `${name(b, x.target)} -${x.min}..${x.max}${x.counter ? " (it strikes back)" : ""}`).join(", ");
+  const f = forecast(b, a).map((x) => `${name(b, x.target)} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? " (it strikes back)" : ""}`).join(", ");
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}`;
-    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards, free" : "whole side, free")}`;
-    case "rally": return `Rally ${name(b, a.target)} (+20 morale, free)`;
+    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards; free, you still act" : "whole side; free, you still act")}`;
+    case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until next turn)";
     case "swap": {
       if (a.col !== undefined) return `Step forward into empty front column ${a.col + 1}`;

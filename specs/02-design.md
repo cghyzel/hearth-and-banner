@@ -16,15 +16,15 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 
 ## Rules in numbers
 - Damage = attack × 2.1 × (25% + 75% × troops out of 100) × 100 / (100 + 4 × armour), then modifiers, ±10%.
-- Guard or set spears −45%, locked shields −45%, a general with two companies touching −20%. Wavering −20%. Spears from the back row −15%, and +40% against riders.
+- Guard or set spears −45%, locked shields −45%, a general with two companies touching −20%. Wavering −20%. Spears in the front row +20%, from the back −15%, and +40% against riders.
   Ranged against the back row −20%. Rain: ranged −30%. Ford: charges −30%, your front row −20% for two rounds.
 - A charge does 1.5× and 8 extra morale damage; into spears it does 0.8× and is struck back.
 - Morale falls by 0.6 per troop lost, 7 when a comrade goes, 14 when a general does. The other side gains 4 or 8.
 - Turn order: speed plus a seeded 0–4, rolled each round.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 
-- A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back for the units beside
-  them and the one in front. Tend returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength.
+- A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back, at 80%, for the units
+  beside them and the one in front, against anything but bows. Tend returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength.
 - A side with three eighths of its companies and under a fifth of the other side's troops yields.
 
 ## Taking a general

@@ -54,7 +54,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
       <span class="bars"><i class="troops" style="--v:${pct(100 * u.troops / u.max)}"></i><i class="morale" style="--v:${pct(u.morale)}"></i></span>
       <span class="count">${u.troops}</span>
       ${tags.length ? `<span class="tag">${tags[0]}</span>` : ""}
-      ${f ? `<span class="cast">−${f.min}–${f.max}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
+      ${f ? `<span class="cast">${f.min >= u.troops ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
     </button>`;
   }
 
@@ -85,7 +85,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     if (!isPlayersTurn(j)) return `<h2>${esc(label(u))}</h2><p class="wait">is choosing…</p><ol class="log">${B.log.slice(-5).map((l) => `<li>${esc(l)}</li>`).join("")}</ol>`;
     const button = (m: Mode, name: string, rest: number) => {
       const off = !targets(B, m).length;
-      return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${rest ? `<small>ready in ${rest}</small>` : off ? "<small>no target</small>" : ""}</button>`;
+      return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${rest ? `<small>ready in ${rest}</small>` : !off && (m === "rally" || (m === "command" && ["hold", "cry"].includes(t.general!.command))) ? "<small>free, then act</small>" : off ? "<small>no target</small>" : ""}</button>`;
     };
     const text = mode === "attack" ? (t.reach === "ranged" ? "Shoot anyone, in either row." : t.reach === "reach" ? "Strike the enemy front, even from behind your own." : "Strike the enemy front, or anyone exposed.")
       : mode === "skill" ? SKILLS[t.skill!].text : mode === "command" ? COMMANDS[t.general!.command].text : "Raise one company's morale by 20. Doesn't use the turn.";

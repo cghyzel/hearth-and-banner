@@ -151,6 +151,17 @@ describe("fighting", () => {
     expect(forecast(b, attack("e3"))[0].counter).toBe(false);
     expect(unit(perform(b, attack("e1")).battle, "p1").troops).toBeLessThan(100);
   });
+  it("R-25: set spears answer spears, but not bows", () => {
+    const b = createBattle([p("spearmen", 0, 0), p("archers", 1, 0)], [p("spearmen", 0, 0)], open, 5);
+    unit(b, "e1").brace = true;
+    expect(forecast(turn(b, "p1"), attack("e1"))[0].counter).toBe(true);
+    const c = turn(b, "p2"); unit(c, "e1").brace = true;
+    expect(forecast(c, attack("e1"))[0].counter).toBe(false);
+  });
+  it("R-37: reports tell two of a kind apart", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("spearmen", 0, 0), p("spearmen", 1, 2)], open, 5), "p1");
+    expect(perform(b, attack("e1")).battle.log.join()).toMatch(/Axemen hits Enemy Spearmen \(front 1\)/);
+  });
   it("R-26: a wall falls with the company that made it", () => {
     const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 0, 1)], open, 5), "p1");
     unit(b, "e1").wall = unit(b, "e2").wall = "e1";
