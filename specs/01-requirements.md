@@ -28,9 +28,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-134** Locked shields SHALL also shelter the company right behind the one that calls them.
 - **R-136** Aldith SHALL be able to stand in for a company beside or behind her: until she acts again, she SHALL take half
   of a blow aimed at that company alone, and she SHALL strike back if it was hand to hand. Volleys, Hew,
-  hail shot and cannon SHALL get past.
+  hail shot and cannon SHALL get past. She SHALL NOT stand in for a company ahead of her.
 - **R-137** A company defending another SHALL share its damage: half of a blow for Aldith standing in, a quarter for the company
   that called locked shields, each taken on the defender's own armour. The forecast and the report SHALL show both parts.
+  Only one defender shares a blow: Aldith, when both cover the same company.
   Blows that ignore cover SHALL NOT be shared through locked shields. (The owner: "the guarding units should share damage
   with the units they are defending to make it more balanced".)
 - **R-138** Every action SHALL be named on the company taking it, and its lasting effects SHALL show as badges, green for help and red

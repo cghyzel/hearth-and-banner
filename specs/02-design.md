@@ -55,7 +55,9 @@ Owner's decision: gunpowder and cannon come from a **tech system inside city man
 ## Look
 A comic book page: cream paper, inked panels, flat printer's colours, dots for shade, speech balloons, and
 losses on a blot of ink. Blows read through weight, not jokes: no lettered sounds, no starbursts. A blade leaves strokes,
-bows leave spent arrows, horse and guns throw up dirt, and the struck are shoved back. Yours are blue and gold, theirs red and bone. Generals stand larger than life in front of their men.
+bows leave spent arrows, horse and guns throw up dirt, and the struck are shoved back. Weapons are drawn to scale
+(28 units to the metre) and move as they were used: spears and bills level and thrust, swords and axes lead with the edge,
+crossbows shoot from the shoulder, and guns kick. Yours are blue and gold, theirs red and bone. Generals stand larger than life in front of their men.
 Gear follows the date: kite shields and nasal helms in 1138, bascinets in 1402, sallets, poleaxes and a wheeled gun in 1464.
 Shields carry a plain wavy band, no real family's arms. One badge is worded, the rest are icons; words are in the side panel.
 

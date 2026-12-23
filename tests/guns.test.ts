@@ -250,6 +250,15 @@ describe("jobs", () => {
     expect(forecast(a, { kind: "attack", target: "p1" })).toHaveLength(1); // nobody shares the caller's own
     expect(forecast(turn(a, "e2"), { kind: "skill", target: "p2" })).toHaveLength(1); // aimed bolts ignore cover
   });
+  it("R-136: Aldith cannot stand in front of a company from behind it", () => {
+    const b = turn(createBattle([at("aldith", 1, 1), at("spearmen", 0, 1), at("archers", 1, 0)], [at("axemen", 0, 0)], dry, 1), "p1");
+    expect(legalActions(b).flatMap((a) => (a.kind === "skill" ? [a.target] : []))).toEqual(["p3"]);
+  });
+  it("R-137: when Aldith and locked shields cover the same company, only she shares the blow", () => {
+    const b = turn(createBattle([at("aldith", 0, 1), at("archers", 0, 2), at("menatarms", 0, 3)], [at("axemen", 0, 2)], dry, 1), "p1");
+    unit(b, "p2").ward = "p1"; unit(b, "p2").wall = "p3";
+    expect(forecast(turn(b, "e1"), { kind: "attack", target: "p2" }).map((f) => f.target)).toEqual(["p2", "p1"]);
+  });
   it("R-142: a shared blow says so, so the screen can name it", () => {
     const b = turn(createBattle([at("menatarms", 0, 1), at("menatarms", 0, 2)], [at("axemen", 0, 2)], dry, 1), "p1");
     const { events } = perform(turn(does(b, { kind: "skill", target: "p1" }), "e1"), { kind: "attack", target: "p2" });

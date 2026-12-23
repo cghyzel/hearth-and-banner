@@ -15,7 +15,7 @@ export type UnitType = {
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
   ward: { name: "Stand in front", rest: 2, text: "Choose a company beside or behind her. Until she acts again she guards, and takes half of any blow aimed at it alone. Hand to hand, she strikes back, unless set spears do. Volleys, Hew and cannon get past. Her next blow lands 50% harder." },
-  wall: { name: "Lock shields", rest: 2, text: "This unit, two each side and whoever is behind it take 45% less until it acts again. It takes a quarter of each blow on the others. Its next blow lands 50% harder." },
+  wall: { name: "Lock shields", rest: 2, text: "This unit, two each side and whoever is behind it take 45% less until it acts again. It takes a quarter of each blow on the others, unless Aldith stands in for them. Its next blow lands 50% harder." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less until the next turn, and strike back at riders and anyone on foot who attack this unit, those beside it or the one in front. The next blow after that lands 50% harder." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for 60% damage each." },

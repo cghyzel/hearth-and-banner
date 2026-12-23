@@ -158,7 +158,7 @@ export function targets(b: Battle, kind: "attack" | "skill" | "command" | "rally
   if (!t.skill || u.rest.skill || (u.dragged && (t.skill === "wall" || t.skill === "brace" || t.skill === "ward"))) return [];
   switch (t.skill) {
     case "wall": case "brace": return [u];
-    case "ward": return alive(b, u.side).filter((a) => (a.row === u.row ? Math.abs(a.col - u.col) === 1 : a.col === u.col));
+    case "ward": return alive(b, u.side).filter((a) => (a.row === u.row ? Math.abs(a.col - u.col) === 1 : a.col === u.col && a.row > u.row)); // R-136: never from behind
     case "tend": return alive(b, u.side).filter((a) => a.id !== u.id && (a.troops < a.max || a.morale < 100));
     case "hail": return reloading(u) ? [] : reachable(b, u).filter((f) => f.row === 0).slice(0, 1);
     default: return reachable(b, u);
