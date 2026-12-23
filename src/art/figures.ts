@@ -140,16 +140,17 @@ ${S(JAW[l.jaw ?? "plain"], l.skin, 3)}${shade("M72 32q11 6 11 20l-2 20q-5 15-20 
 <path d="M2 2h116v136H2z" fill="none" stroke="${INK}" stroke-width="5"/></svg>`;
 }
 
-/** The number of men lost, in a burst. */
-export function burst(text: string, good = false): string {
-  const p = Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, k = i % 2 ? .7 : i % 4 ? .92 : 1.06; return `${(50 + 46 * k * Math.cos(a)).toFixed(1)},${(36 + 33 * k * Math.sin(a)).toFixed(1)}`; }).join(" ");
-  return `<svg class="burst" viewBox="0 0 100 72"><polygon points="${p}" fill="${good ? "#7ed957" : C.gold}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/><text x="50" y="46" text-anchor="middle" font-size="29" font-weight="900" fill="${good ? INK : "#c81f14"}" stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${text}</text></svg>`;
-}
-/** Lettered sounds, drawn with a hard shadow. */
-export function sound(t: UnitType): string {
-  const word = t.id === "cannon" ? "BOOM!" : t.gun ? "BANG!" : t.reach === "ranged" ? "THWIP!" : t.mounted ? "CRASH!" : t.kind === "blades" ? "CHOP!" : t.reach === "reach" ? "THUNK!" : "CLANG!";
-  const say = (dx: number, fill: string, w: number) => `<text x="${70 + dx}" y="${34 + dx}" text-anchor="middle" font-size="31" font-weight="900" font-style="italic" fill="${fill}" stroke="${INK}" stroke-width="${w}" paint-order="stroke" stroke-linejoin="round">${word}</text>`;
-  return `<svg class="noise${t.id === "cannon" ? " big" : ""}" viewBox="0 0 140 46" aria-hidden="true">${say(3, INK, 8)}${say(0, t.gun ? "#ff7a2f" : "#fff", 8)}</svg>`;
+/** The number of men lost, on a blot of ink. */
+export const burst = (text: string, good = false): string =>
+  `<svg class="burst" viewBox="0 0 100 60"><path d="M9 31Q6 17 23 14 36 5 54 9 74 5 82 16 97 20 92 33 95 45 78 47 64 56 47 51 27 55 20 46 8 43 9 31z" fill="${good ? "#2f6b2a" : INK}"/><text x="50" y="41" text-anchor="middle" font-size="29" font-weight="700" fill="#fff">${text}</text></svg>`;
+/** What a blow leaves where it lands: strokes of a blade, spent arrows, or dirt thrown up. No lettered sounds. */
+export function impact(t: UnitType): string {
+  const heavy = t.gun || t.mounted, cutAt = (d: string) => `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const clod = [[14, 40, 3.4, 20], [30, 26, 4.2, 50], [47, 36, 2.6, 10], [60, 16, 3.6, 70], [74, 32, 3, 30], [90, 22, 4.4, 15], [106, 40, 3.2, 60]].map(([x, y, q, a]) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M${-q}-${q * .6}L${q * .5}-${q}L${q} ${q * .4}L-${q * .3} ${q}z" fill="#6d5033" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>`).join("");
+  const dirt = `<path d="M4 62Q12 46 20 52L16 36 34 48 38 28 52 46 62 24 70 46 86 32 88 48 106 38 100 52Q112 50 118 62z" fill="#a98a5c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M28 60L26 50M50 60L46 48M72 60l4-14M94 60l4-10" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>${clod}`;
+  const spent = [[26, 58, -24], [58, 60, -8], [92, 57, 18]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${90 + a})">${L("M-34 0H0", C.bone, 2.4)}${S("M-44-6l11 6-11 6 3-6z", "#fff", 1.6)}</g>`).join("");
+  const cuts = t.reach === "reach" ? cutAt("M12 52Q56 34 108 10 64 42 12 52z") : cutAt("M16 10Q62 20 104 56 56 40 16 10z") + (t.kind === "blades" ? "" : cutAt("M100 12Q66 28 30 54 72 42 100 12z"));
+  return `<svg class="mark${t.id === "cannon" ? " big" : ""}" viewBox="0 0 120 64" aria-hidden="true">${heavy ? dirt : t.reach === "ranged" ? spent : cuts}</svg>`;
 }
 export const shot = (t: UnitType): string => t.gun ? `<svg viewBox="-30 -10 40 20"><path d="M-28 0L0-5V5z" fill="#ffc928"/><circle r="${t.id === "cannon" ? 8 : 4}" fill="${INK}" stroke="#fff" stroke-width="1.4"/></svg>`
   : `<svg viewBox="-34 -10 44 20">${L("M-26 0H0", C.bone, 1.8)}${S("M-2-5L9 0-2 5z", C.steel)}${S("M-32-5l8 5-8 5 3-5z", "#fff", 1.3)}</svg>`;
@@ -161,7 +162,6 @@ const ICONS: Record<string, string> = {
 };
 /** A small picture for each effect; the words are in the side panel. */
 export const icon = (state: string) => `<svg viewBox="0 0 20 20"><path d="${ICONS[state] ?? ICONS.Ready}" fill="${["Exposed", "Dragged out", "Wading"].includes(state) ? "none" : "currentColor"}" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-export const sweat = `<svg class="sweat" viewBox="0 0 60 24" aria-hidden="true">${[[8, 14, -30], [30, 8, 0], [52, 14, 30]].map(([x, y, a]) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0-8Q5 1 0 4-5 1 0-8z" fill="#8fd3f7" stroke="${INK}" stroke-width="1.8"/>`).join("")}</svg>`;
 export const smoke = (big: boolean) => `<svg viewBox="-50 -40 100 80" style="width:${big ? 210 : 110}px;margin:${big ? "-84px 0 0 -105px" : "-44px 0 0 -55px"}"><path d="M-30 18q-18-2-14-18 2-12 15-11 2-19 19-19 13 0 18 11 12-7 21 3 8 10 0 19 10 9-1 17-10 8-19 0-8 12-21 7-7-3-8-10-6 4-10 1z" fill="#fff" stroke="${INK}" stroke-width="3.6"/><path d="M-22 4q8-12 20-6M6-8q12-4 16 8M-8 18q10 6 18-4" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>${big ? `<path d="M0-26l7 14 15-5-7 14 13 9-16 3 1 16-12-11-12 10 2-16-15-4 13-9-6-14 14 6z" fill="#ff7a2f" stroke="${INK}" stroke-width="3"/><path d="M0-12l4 8 8-1-5 7 4 7-8-2-5 6-2-8-7-3 6-5z" fill="#ffc928"/>` : ""}</svg>`;
 /** The country behind the lines, drawn pale so the companies stand out. */
 export function scene(ford: boolean): string {

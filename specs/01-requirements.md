@@ -41,7 +41,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-140** THE GAME SHALL show a titled, numbered attack order, and the same number on each company still to act this round.
 - **R-141** Every company SHALL be drawn in the comic book style: inked outlines, flat colour and hard shadow. Weapons SHALL move
   when used, arrows and shot SHALL cross the field, and a beaten company SHALL be seen to fall. (The owner: "Try to keep a
-  comic book style".)
+  comic book style".) Blows SHALL look serious, with no lettered sounds. (The owner: "the thunks are kind of too silly. make
+  it feel a little more grounded".)
 - **R-142** The last blow of a battle SHALL be shown before the result. A shared blow SHALL be named as shared, and a company hit
   more than once by one action SHALL show one total.
 - **R-143** Men-at-arms, knights, spearmen and Voss SHALL wear the gear of their time: 1138, 1402 or 1464.

@@ -3,7 +3,7 @@ import { startAt, width, act, autoBattle, begin, captured, choose, enemyAction, 
 import { LATER } from "../data/battles";
 import { DUNCAN_FLED, LATE_CLOSING, closing, type Choice } from "../data/story";
 import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, EFFECTS, type TypeId, type UnitType } from "../data/units";
-import { burst, company, icon, portrait, scene as view, setEra, shot, smoke, sound, sweat } from "../art/figures";
+import { burst, company, icon, impact, portrait, scene as view, setEra, shot, smoke } from "../art/figures";
 import { type Store, load, save } from "../storage";
 
 type Mode = "attack" | "skill" | "command" | "rally";
@@ -52,12 +52,12 @@ export function mount(root: HTMLElement, store: Store | null): void {
   const pips = (k: { arms?: number; armour?: number }) => (k.arms || k.armour ? `<span class="pips" aria-hidden="true">${"<i></i>".repeat(k.arms ?? 0)}${"<i class=\"mail\"></i>".repeat(k.armour ?? 0)}</span>` : "");
   const kitWords = (k: { arms?: number; armour?: number }) => [k.arms && `${KIT[k.arms]} arms`, k.armour && `${KIT[k.armour]} armour`].filter(Boolean).join(", ");
   const states = (u: Unit): string[] => { const B = b(); return [u.morale < WAVER && "Wavering", B.units.some((x) => !x.gone && x.ward === u.id) && "Defending", u.ward && "Defended", u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.dragged && "Dragged out", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near"].filter((x): x is string => !!x); };
-  /** R-141: the sound of a blow, lettered over the first company it lands on. */
-  const noise = (id: string) => { const e = marks.find((x) => x.kind === "hit" && !x.counter); return e?.kind === "hit" && e.to === id ? sound(typeOf(unit(b(), e.from))) : ""; };
+  /** R-141: the mark a blow leaves on each company it lands on. */
+  const struck = (id: string) => { const e = marks.find((x) => x.kind === "hit" && !x.counter && !x.shared && x.to === id); return e?.kind === "hit" ? impact(typeOf(unit(b(), e.from))) : ""; };
   function tile(u: Unit | undefined, side: string, row: number, col: number): string {
     // R-141: a beaten company falls where it stood.
     const lost = u ? undefined : marks.flatMap((e) => (e.kind === "hit" && unit(b(), e.to).gone ? [e] : [])).find((e) => { const x = unit(b(), e.to); return x.side === side && x.row === row && x.col === col; });
-    const ghost = lost ? `<span class="ghost" aria-hidden="true">${company(unit(b(), lost.to).type, unit(b(), lost.to).side, 1, 2, !!typeOf(unit(b(), lost.to)).general)}${burst(`−${lost.troops}`)}${noise(lost.to)}</span>` : "";
+    const ghost = lost ? `<span class="ghost" aria-hidden="true">${company(unit(b(), lost.to).type, unit(b(), lost.to).side, 1, 2, !!typeOf(unit(b(), lost.to)).general)}${burst(`−${lost.troops}`)}${struck(lost.to)}</span>` : "";
     if (!u && side === "player" && row === 0 && isPlayersTurn(j) && openings(b(), current(b())).includes(col)) return `<button class="slot player open" data-step="${col}">Step in here${ghost}</button>`;
     if (!u) return `<div class="slot ${side}" aria-hidden="true">${ghost}</div>`;
     const B = b(), t = typeOf(u), mine = isPlayersTurn(j);
@@ -74,9 +74,9 @@ export function mount(root: HTMLElement, store: Store | null): void {
       <span class="name">${t.name}</span>
       <span class="bars"><i class="troops" style="--v:${pct(100 * u.troops / u.max)}"></i><i class="morale" style="--v:${pct(u.morale)}"></i></span>
       <span class="count">${u.troops}</span>${pips(u)}${!B.outcome && B.order.includes(u.id) ? `<span class="turn" aria-hidden="true">${B.order.indexOf(u.id) + 1}</span>` : ""}
-      ${tags.length ? `<span class="tags" aria-hidden="true">${tags.map((k, i) => `<span class="tag ${EFFECTS[k][0] ? "helps" : "hurts"}${/^Defend/.test(k) ? " ward" : ""}">${icon(k)}${i ? "" : k}</span>`).join("")}</span>` : ""}${u.morale < WAVER ? sweat : ""}
+      ${tags.length ? `<span class="tags" aria-hidden="true">${tags.map((k, i) => `<span class="tag ${EFFECTS[k][0] ? "helps" : "hurts"}${/^Defend/.test(k) ? " ward" : ""}">${icon(k)}${i ? "" : k}</span>`).join("")}</span>` : ""}
       ${(() => { const own = typeOf(current(B)), x = can && side === "enemy" && !f ? forecast(B, { kind: mode, target: u.id }).find((y) => y.target === u.id) : undefined;
-        return x ? `<span class="edge${own.beats.includes(t.kind) ? " gold" : ""}">${breaks(u, x.min) ? "Beats them" : `−${x.min}–${x.max}`}</span>` : ""; })()}${f ? `<span class="cast">${breaks(u, f.min) ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${noise(u.id)}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
+        return x ? `<span class="edge${own.beats.includes(t.kind) ? " gold" : ""}">${breaks(u, x.min) ? "Beats them" : `−${x.min}–${x.max}`}</span>` : ""; })()}${f ? `<span class="cast">${breaks(u, f.min) ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${struck(u.id)}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
     </button>`;
   }
 
