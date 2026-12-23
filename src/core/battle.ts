@@ -401,6 +401,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     beginTurn(b);
     return { battle: b, events: ev };
   }
+  if (a.kind === "attack") ev.push({ kind: "word", from: u.id, text: typeOf(u).reach === "ranged" ? "Shoot" : "Attack" });
   const list = strikes(b, a), wasReady = u.ready;
   if (a.kind === "guard" || (a.kind === "skill" && (t.skill === "wall" || t.skill === "brace" || t.skill === "ward"))) u.ready = true; // R-100
   if (a.kind === "guard") { u.guard = true; say("Guard"); lift(u, 5, ev); }

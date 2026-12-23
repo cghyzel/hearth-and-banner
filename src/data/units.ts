@@ -117,13 +117,14 @@ export const STATES: Record<string, string> = {
   Reloading: "It has fired, and spends its next turn loading. Handgunners can still fire by ranks.",
   "Nearly loaded": "It can fire on its next turn.",
   Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "With two companies close by, a general takes 20% less damage.",
-  "Stood in for": "Aldith Thorne takes half of any blow aimed at it alone, until she acts again.",
+  Defending: "Standing in front of a neighbour: she takes half of any blow aimed at it alone, until she acts again.",
+  Defended: "Aldith Thorne takes half of any blow aimed at it alone, until she acts again.",
   "Spears near": "They don't protect it, but set spears nearby strike back at anyone who attacks it hand to hand.",
 };
 /** R-135: each state in a few words, and whether it helps or hurts. */
 export const EFFECTS: Record<string, [good: boolean, short: string]> = {
   Guarding: [true, "45% less damage"], "Shields locked": [true, "45% less damage"], "Spears set": [true, "strikes back"],
-  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "20% less damage"], "Stood in for": [true, "Aldith takes half"], "Spears near": [true, "they strike back"],
+  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "20% less damage"], Defending: [true, "takes half a neighbour's blows"], Defended: [true, "Aldith takes half"], "Spears near": [true, "they strike back"],
   Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't take cover"],
   Reloading: [false, "can't shoot yet"], "Nearly loaded": [false, "fires next turn"], Wading: [false, "hits 20% less"],
 };

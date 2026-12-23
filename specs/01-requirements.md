@@ -33,6 +33,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   that called locked shields, each taken on the defender's own armour. The forecast and the report SHALL show both parts.
   Blows that ignore cover SHALL NOT be shared through locked shields. (The owner: "the guarding units should share damage
   with the units they are defending to make it more balanced".)
+- **R-138** Every action SHALL be named on the company taking it, and its lasting effects SHALL show as badges, green for help and red
+  for harm. A defender and the company it defends SHALL both be marked.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn. Guarding, locked shields and set spears SHALL NOT add together.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.

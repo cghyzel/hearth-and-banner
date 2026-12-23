@@ -8,3 +8,4 @@
 - [ ] R-64 Art looks like nobody else's game.
 - [ ] R-106 In camp, tap "Start over": it asks first. In battle, double-tap Guard: only one company guards.
 - [ ] R-135 Order a company, tap another in battle, and tap one in camp: description, effects and actions are easy to tell apart.
+- [ ] R-138 Use Stand in front: Aldith shows "Defending" and her neighbour "Defended". An attack shows its name on the attacker.

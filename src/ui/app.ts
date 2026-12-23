@@ -43,7 +43,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
   /** One stitch for each improvement: gold for arms, blue for armour. */
   const pips = (k: { arms?: number; armour?: number }) => (k.arms || k.armour ? `<span class="pips" aria-hidden="true">${"<i></i>".repeat(k.arms ?? 0)}${"<i class=\"mail\"></i>".repeat(k.armour ?? 0)}</span>` : "");
   const kitWords = (k: { arms?: number; armour?: number }) => [k.arms && `${KIT[k.arms]} arms`, k.armour && `${KIT[k.armour]} armour`].filter(Boolean).join(", ");
-  const states = (u: Unit): string[] => { const B = b(); return [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.morale < WAVER && "Wavering", u.dragged && "Dragged out", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", u.ward && "Stood in for", spearCover(B, u) && "Spears near"].filter((x): x is string => !!x); };
+  const states = (u: Unit): string[] => { const B = b(); return [B.units.some((x) => !x.gone && x.ward === u.id) && "Defending", u.ward && "Defended", u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.morale < WAVER && "Wavering", u.dragged && "Dragged out", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near"].filter((x): x is string => !!x); };
   function tile(u: Unit | undefined, side: string, row: number, col: number): string {
     if (!u && side === "player" && row === 0 && isPlayersTurn(j) && openings(b(), current(b())).includes(col)) return `<button class="slot player open" data-step="${col}">Step in here</button>`;
     if (!u) return `<div class="slot ${side}" aria-hidden="true"></div>`;
@@ -54,13 +54,13 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const pops = hits.map((e, i) => e.kind === "hit" ? `<b class="pop" style="--i:${i}">−${e.troops}</b>` : e.kind === "heal" ? `<b class="pop good" style="--i:${i}">+${e.amount}</b>` : "").join("");
     const word = marks.find((e) => e.kind === "word" && e.from === u.id);
     const tags = states(u);
-    const cls = [side, "unit", current(B).id === u.id && !B.outcome && "now", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers"].filter(Boolean).join(" ");
+    const cls = [side, "unit", current(B).id === u.id && !B.outcome && "now", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers", tags.some((k) => /^Defend/.test(k)) && "linked"].filter(Boolean).join(" ");
     return `<button class="slot ${cls}" data-unit="${u.id}" aria-label="${esc(`${label(u)}, ${u.troops} troops, morale ${u.morale}${tags.length ? `, ${tags.join(", ")}` : ""}`)}">
       ${company(u.type, u.side, u.troops, u.max, !!t.general)}
       <span class="name">${t.name}</span>
       <span class="bars"><i class="troops" style="--v:${pct(100 * u.troops / u.max)}"></i><i class="morale" style="--v:${pct(u.morale)}"></i></span>
       <span class="count">${u.troops}</span>${pips(u)}
-      ${tags.length ? `<span class="tag">${tags[0]}</span>` : ""}
+      ${tags.slice(0, 2).map((k, i) => `<span class="tag ${EFFECTS[k][0] ? "helps" : "hurts"}${/^Defend/.test(k) ? " ward" : ""}" style="--n:${i}">${k}</span>`).join("")}
       ${(() => { const own = typeOf(current(B)), x = can && side === "enemy" && !f ? forecast(B, { kind: mode, target: u.id }).find((y) => y.target === u.id) : undefined;
         return x ? `<span class="edge${own.beats.includes(t.kind) ? " gold" : ""}">${breaks(u, x.min) ? "Beats them" : `−${x.min}–${x.max}`}</span>` : ""; })()}${f ? `<span class="cast">${breaks(u, f.min) ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
     </button>`;
