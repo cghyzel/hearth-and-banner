@@ -53,8 +53,10 @@ Owner's decision: gunpowder and cannon come from a **tech system inside city man
 - The campaign was planned to end in 1153. Reaching guns needs a longer timeline: later wars, fought by the heirs of the same houses.
 
 ## Look
-An embroidered hanging: linen ground, wool-dyed figures, stitched borders. Yours are woad blue and weld yellow, theirs
-madder red and walnut. A company is drawn as a crowd that thins as troops fall.
+A comic book page: cream paper, inked panels, flat printer's colours, dots for shade, speech balloons, lettered sounds and
+starburst numbers. Yours are blue and gold, theirs red and bone. Generals stand larger than life in front of their men.
+Gear follows the date: kite shields and nasal helms in 1138, bascinets in 1402, sallets, poleaxes and a wheeled gun in 1464.
+Shields carry a plain wavy band, no real family's arms. One badge is worded, the rest are icons; words are in the side panel.
 
 ## Known simplifications
 No income from land yet: silver comes only from battles and ransoms, standing in for the campaign map. No veterans. All characters are invented. Most companies are 100 troops; a few enemy ones are

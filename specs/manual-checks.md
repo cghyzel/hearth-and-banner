@@ -11,3 +11,5 @@
 - [ ] R-138 Use Stand in front: Aldith shows "Defending" and her neighbour "Defended". An attack shows its name on the attacker.
 - [ ] R-139 Let the enemy act: it is plain who hit whom, and there is time to read it.
 - [ ] R-140 The attack order is easy to spot, and its numbers match the ones on the field.
+- [ ] R-141 Weapons swing, arrows and shot fly, and a beaten company topples where it stood.
+- [ ] R-143 Men-at-arms carry kite shields in 1138 and poleaxes in 1464.

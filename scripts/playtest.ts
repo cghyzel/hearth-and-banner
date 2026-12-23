@@ -22,7 +22,7 @@ function describe(b: Battle, a: Action): string {
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${t.skill === "wall" ? `covers ${covers(b, current(b)).map((x) => name(b, x.id)).join(", ")}` : f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
-    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards, +6 morale; uses the turn" : t.general!.command === "relight" ? "all your guns loaded; free, you still act" : "whole side; free, you still act")}`;
+    case "command": return `Command "${COMMANDS[t.general!.command].name}": ${f || (t.general!.command === "hold" ? "your whole front row guards, +12 morale; uses the turn" : t.general!.command === "relight" ? "all your guns loaded; free, you still act" : "whole side; free, you still act")}`;
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
     case "swap": {

@@ -39,6 +39,12 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   and SHALL hold that for at least two seconds at the steady pace. (The owner: "it's hard to tell which enemy units are
   causing damage to my units".)
 - **R-140** THE GAME SHALL show a titled, numbered attack order, and the same number on each company still to act this round.
+- **R-141** Every company SHALL be drawn in the comic book style: inked outlines, flat colour and hard shadow. Weapons SHALL move
+  when used, arrows and shot SHALL cross the field, and a beaten company SHALL be seen to fall. (The owner: "Try to keep a
+  comic book style".)
+- **R-142** The last blow of a battle SHALL be shown before the result. A shared blow SHALL be named as shared, and a company hit
+  more than once by one action SHALL show one total.
+- **R-143** Men-at-arms, knights, spearmen and Voss SHALL wear the gear of their time: 1138, 1402 or 1464.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn. Guarding, locked shields and set spears SHALL NOT add together.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.

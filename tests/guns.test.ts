@@ -4,6 +4,7 @@ import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, 
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
 import { EDGE, UNITS, beaten, fears, type TypeId } from "../src/data/units";
+import { company, portrait, setEra } from "../src/art/figures";
 import { KEY, load } from "../src/storage";
 import { HABITS, PLAYERS, campaign, play } from "../scripts/simulate";
 
@@ -248,6 +249,22 @@ describe("jobs", () => {
     expect(Math.abs(other.max - 3 * caller.max)).toBeLessThanOrEqual(3);
     expect(forecast(a, { kind: "attack", target: "p1" })).toHaveLength(1); // nobody shares the caller's own
     expect(forecast(turn(a, "e2"), { kind: "skill", target: "p2" })).toHaveLength(1); // aimed bolts ignore cover
+  });
+  it("R-142: a shared blow says so, so the screen can name it", () => {
+    const b = turn(createBattle([at("menatarms", 0, 1), at("menatarms", 0, 2)], [at("axemen", 0, 2)], dry, 1), "p1");
+    const { events } = perform(turn(does(b, { kind: "skill", target: "p1" }), "e1"), { kind: "attack", target: "p2" });
+    expect(events.flatMap((e) => (e.kind === "hit" && !e.counter ? [[e.to, !!e.shared]] : []))).toEqual([["p2", false], ["p1", true]]);
+  });
+  it("R-141, R-143: every company and general has a drawing, and gear follows the date", () => {
+    const draw = (battle: number) => { setEra(battle); return Object.fromEntries(Object.values(UNITS).map((u) => [u.id, company(u.id, "player", 100, 100, !!u.general)])); };
+    const [early, late, last] = [draw(0), draw(3), draw(4)];
+    for (const u of Object.values(UNITS)) {
+      expect(early[u.id]).not.toMatch(/undefined|NaN/);
+      if (u.general) expect(portrait(u.id)).toContain("<svg");
+    }
+    for (const id of ["menatarms", "knights", "voss"]) expect(new Set([early[id], late[id], last[id]]).size).toBe(3);
+    expect(late.spearmen).not.toBe(early.spearmen);
+    expect(company("archers", "enemy", 10, 100, false).length).toBeLessThan(company("archers", "enemy", 100, 100, false).length);
   });
   it("R-134: locked shields shelter whoever stands behind the caller", () => {
     const b = turn(createBattle([at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)], [at("archers", 0, 0)], dry, 1), "p1");

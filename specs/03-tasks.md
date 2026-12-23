@@ -16,7 +16,7 @@
 | Battles | Up to 8 units a side, 4 front and 4 back | Owner's choice. |
 | Generals | Major characters, recruited by story and conquest | Owner's choice. |
 | Army | Fewer than 8 companies is normal; silver is short | Owner: players will lack resources on the world map. |
-| Look | An embroidered hanging, seen from above the line | Suits the century, stays crisp on an iPad, and is its own style. |
+| Look | A comic book page, seen from above the line. Replaced the first look, an embroidered hanging | Owner's request. Reviewed by two art critics, one for readability and one for history. |
 - 2026-12-23: Playtest rounds 8 to 13 done with three agents. Prototype published for hands-on feedback; a session on the real iPad is still to come.
 - 2026-12-23: Playtest rounds 14 to 18 done with four agents. Fun for battle 1: owner 2/5, then critic and strategist 3.5/5, scrub 4/5 in round 18.
 | Area | Decision | Why |

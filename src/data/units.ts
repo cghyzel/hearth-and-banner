@@ -14,7 +14,7 @@ export type UnitType = {
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  ward: { name: "Stand in front", rest: 2, text: "Choose a company beside or behind her. Until she acts again she guards, and takes half of any blow aimed at that company alone. If it was hand to hand, she strikes back. Volleys, Hew and cannon get past. Her next blow lands 50% harder." },
+  ward: { name: "Stand in front", rest: 2, text: "Choose a company beside or behind her. Until she acts again she guards, and takes half of any blow aimed at it alone. Hand to hand, she strikes back, unless set spears do. Volleys, Hew and cannon get past. Her next blow lands 50% harder." },
   wall: { name: "Lock shields", rest: 2, text: "This unit, two each side and whoever is behind it take 45% less until it acts again. It takes a quarter of each blow on the others. Its next blow lands 50% harder." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less until the next turn, and strike back at riders and anyone on foot who attack this unit, those beside it or the one in front. The next blow after that lands 50% harder." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
@@ -113,7 +113,7 @@ export const STATES: Record<string, string> = {
   "Spears set": "45% less damage, and it strikes back at anyone but bows.", "Fired up": "Its next attack hits 20% harder.",
   Ready: "It held last turn, so its next blow lands 50% harder.",
   Wavering: "Morale is under 40: it hits 20% less hard. At no morale it runs.", Exposed: "Nobody stands in front. Riders can reach it from anywhere, and foot from close by.",
-  "Dragged out": "It can't guard, lock shields or set spears on its next turn.",
+  "Dragged out": "It can't guard, lock shields or set spears on its next turn. Another company's locked shields can still cover it.",
   Reloading: "It has fired, and spends its next turn loading. Handgunners can still fire by ranks.",
   "Nearly loaded": "It can fire on its next turn.",
   Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "With two companies close by, a general takes 20% less damage.",
@@ -125,6 +125,6 @@ export const STATES: Record<string, string> = {
 export const EFFECTS: Record<string, [good: boolean, short: string]> = {
   Guarding: [true, "45% less damage"], "Shields locked": [true, "45% less damage"], "Spears set": [true, "strikes back"],
   "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "20% less damage"], Defending: [true, "takes half a neighbour's blows"], Defended: [true, "Aldith takes half"], "Spears near": [true, "they strike back"],
-  Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't take cover"],
+  Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't guard next turn"],
   Reloading: [false, "can't shoot yet"], "Nearly loaded": [false, "fires next turn"], Wading: [false, "hits 20% less"],
 };

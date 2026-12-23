@@ -25,7 +25,7 @@ export type Action =
   | { kind: "guard" | "retreat" | "wait" }
   | { kind: "swap"; col?: number };
 export type Event =
-  | { kind: "hit"; from: string; to: string; troops: number; counter: boolean }
+  | { kind: "hit"; from: string; to: string; troops: number; counter: boolean; shared?: true }
   | { kind: "morale" | "heal"; to: string; amount: number }
   | { kind: "gone"; to: string; how: Gone }
   | { kind: "word"; from: string; text: string };
@@ -364,7 +364,7 @@ function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   const n = Math.min(s.to.troops, Math.max(1, Math.round(d)));
   s.to.troops -= n;
   if (b.round === 1) s.to.struck++;
-  ev.push({ kind: "hit", from: s.from.id, to: s.to.id, troops: n, counter });
+  ev.push({ kind: "hit", from: s.from.id, to: s.to.id, troops: n, counter, ...(s.meant ? { shared: true as const } : {}) });
   if (s.meant) b.log.push(`${named(b, s.to)} ${does(s.to, "shares", "share")} the blow meant for ${named(b, s.meant)}: ${n} lost, ${s.to.troops} left.`);
   else b.log.push(`${named(b, s.from)} ${counter ? does(s.from, "strikes back at", "strike back at") : does(s.from, "hits", "hit")} ${named(b, s.to)}: ${n} lost, ${s.to.troops} left.`);
   if (s.hook) { // R-117
