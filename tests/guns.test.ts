@@ -208,17 +208,22 @@ describe("jobs", () => {
     unit(b, "e1").troops = f.min + 4;
     expect(["fled", "fallen"]).toContain(unit(does(b, { kind: "attack", target: "e1" }), "e1").gone);
   });
-  it("R-136: Aldith takes blows meant for one neighbour, until she acts again", () => {
+  it("R-136, R-137: Aldith takes half the blows meant for one neighbour, until she acts again", () => {
     const b = turn(createBattle([at("aldith", 0, 1), at("archers", 0, 0), at("spearmen", 0, 3)], [at("axemen", 0, 0), at("archers", 1, 0)], dry, 1), "p1");
     expect(legalActions(b).flatMap((a) => (a.kind === "skill" ? [a.target] : []))).toEqual(["p2"]); // only somebody beside or behind her
     const a = does(b, { kind: "skill", target: "p2" });
     expect([unit(a, "p2").ward, unit(a, "p1").guard, unit(a, "p1").ready]).toEqual(["p1", true, true]);
     const axes = turn(a, "e1");
-    expect(forecast(axes, { kind: "attack", target: "p2" }).map((f) => f.target)).toEqual(["p1"]);
+    expect(forecast(axes, { kind: "attack", target: "p2" }).map((f) => f.target)).toEqual(["p2", "p1"]);
+    const alone = structuredClone(axes); unit(alone, "p2").ward = null;
+    const max = (x: Battle) => forecast(x, { kind: "attack", target: "p2" })[0].max;
+    expect(Math.abs(max(axes) - max(alone) / 2)).toBeLessThanOrEqual(1);
     const after = does(axes, { kind: "attack", target: "p2" });
-    expect([unit(after, "p2").troops, unit(after, "p1").troops < 100]).toEqual([100, true]);
+    expect([unit(after, "p2").troops < 100, unit(after, "p1").troops < 100]).toEqual([true, true]);
+    const said = forecast(axes, { kind: "attack", target: "p2" });
+    for (const f of said) { const lost = 100 - unit(after, f.target).troops; expect(lost >= f.min && lost <= f.max).toBe(true); }
     expect(forecast(axes, { kind: "skill", target: "p2" }).map((f) => f.target)).toEqual(["p2", "p1"]); // Hew sweeps past
-    expect(after.log.join()).toMatch(/Aldith Thorne takes the blow meant for Archers/);
+    expect(after.log.join()).toMatch(/Aldith Thorne shares the blow meant for Archers: \d+ lost/);
     expect(unit(after, "e1").troops).toBeLessThan(100); // she strikes back
     const gun = turn(createBattle([at("aldith", 0, 1), at("spearmen", 0, 0)], [at("cannon", 1, 0), at("axemen", 0, 0)], dry, 1), "p1");
     const shot = turn(does(gun, { kind: "skill", target: "p2" }), "e1");
@@ -234,6 +239,15 @@ describe("jobs", () => {
     unit(b, "e1").guard = true; const guarded = low();
     unit(b, "e1").wall = "e1";
     expect(low()).toBe(guarded);
+  });
+  it("R-137: whoever calls locked shields takes a quarter of the blows on the others", () => {
+    const b = turn(createBattle([at("menatarms", 0, 1), at("menatarms", 0, 2)], [at("axemen", 0, 2), at("crossbows", 1, 0)], dry, 1), "p1");
+    const a = turn(does(b, { kind: "skill", target: "p1" }), "e1");
+    const [other, caller] = forecast(a, { kind: "attack", target: "p2" });
+    expect([other.target, caller.target]).toEqual(["p2", "p1"]);
+    expect(Math.abs(other.max - 3 * caller.max)).toBeLessThanOrEqual(3);
+    expect(forecast(a, { kind: "attack", target: "p1" })).toHaveLength(1); // nobody shares the caller's own
+    expect(forecast(turn(a, "e2"), { kind: "skill", target: "p2" })).toHaveLength(1); // aimed bolts ignore cover
   });
   it("R-134: locked shields shelter whoever stands behind the caller", () => {
     const b = turn(createBattle([at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)], [at("archers", 0, 0)], dry, 1), "p1");

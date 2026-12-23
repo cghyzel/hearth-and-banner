@@ -207,14 +207,21 @@ const isLegal = (b: Battle, a: Action) => {
 
 // ---- Strikes ----
 
-export type Strike = { from: Unit; to: Unit; power: number; charge?: boolean; aimed?: boolean; hook?: boolean; counter?: boolean; /** R-136: who the blow was meant for. */ meant?: Unit };
+export type Strike = { from: Unit; to: Unit; power: number; charge?: boolean; aimed?: boolean; hook?: boolean; counter?: boolean; /** R-137: a defender's share of a blow meant for this company. `answers` when the defender may strike back. */ meant?: Unit; answers?: boolean };
+/** R-137: how much of a blow falls on whoever is defending its target. */
+export const SHARE = { ward: 0.5, wall: 0.25 };
 
-/** R-136: a blow aimed at one company lands on whoever is standing in for it. Blows that sweep a row get past. */
+/** R-136, R-137: a blow is shared with whoever stands in for its target, or called the locked shields over it. */
 function strikes(b: Battle, a: Action): Strike[] {
-  const list = aim(b, a), to = list[0]?.to, t = typeOf(current(b));
+  const t = typeOf(current(b));
   const sweeps = (a.kind === "attack" && t.fixed) || (a.kind === "skill" && ["cleave", "volley", "hail"].includes(t.skill!));
-  const stand = to?.ward && !sweeps ? b.units.find((x) => x.id === to.ward && !x.gone) : undefined;
-  return stand ? list.map((s) => ({ ...s, to: stand, meant: to })) : list;
+  const standing = (id?: string | null) => (id ? b.units.find((x) => x.id === id && !x.gone) : undefined);
+  return aim(b, a).flatMap((s) => {
+    const ward = sweeps ? undefined : standing(s.to.ward), wall = s.aimed ? undefined : standing(s.to.wall), by = ward ?? wall;
+    if (!by || by === s.to) return [s];
+    const part = ward ? SHARE.ward : SHARE.wall;
+    return [{ ...s, power: s.power * (1 - part) }, { ...s, to: by, power: s.power * part, hook: false, meant: s.to, answers: !!ward && !s.hook }];
+  });
 }
 function aim(b: Battle, a: Action): Strike[] {
   const u = current(b);
@@ -250,7 +257,7 @@ export function damage(b: Battle, s: Strike): number {
   const armour = (D.armour + STEP.armour * s.to.armour) * (A.id === "crossbows" ? 0.5 : A.pierce ?? 1);
   let n = A.attack * (1 + STEP.arms * s.from.arms) * 2.1 * (REMNANT + (1 - REMNANT) * s.from.troops / Math.max(100, s.from.max)) * 100 / (100 + armour * 4);
   let power = s.power;
-  if (s.charge && D.id === "spearmen") power = 0.8;
+  if (s.charge && D.id === "spearmen") power *= 0.8 / 1.5;
   if (s.charge && b.field.ford) power *= 0.7;
   n *= power;
   if (b.round === 1) n *= CLOSING;
@@ -278,7 +285,8 @@ const LOW = 0.9, HIGH = 1.1;
 /** R-11, R-25: who strikes back. Set spears also cover the units beside them and the one in front. */
 function striker(b: Battle, s: Strike): Unit | undefined {
   if (typeOf(s.from).reach === "ranged" || s.hook) return undefined;
-  if (s.to.brace || s.meant || (s.charge && s.to.type === "spearmen")) return s.to;
+  if (s.meant) return s.answers && !striker(b, { ...s, to: s.meant, meant: undefined }) ? s.to : undefined; // one answer to a blow
+  if (s.to.brace || (s.charge && s.to.type === "spearmen")) return s.to;
   return spearCover(b, s.to);
 }
 /** Set spears that would strike back on this unit's behalf. */
@@ -355,13 +363,13 @@ function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   const d = damage(b, s) * (LOW + random(b) * (HIGH - LOW));
   const n = Math.min(s.to.troops, Math.max(1, Math.round(d)));
   s.to.troops -= n;
-  if (s.meant) b.log.push(`${named(b, s.to)} takes the blow meant for ${named(b, s.meant)}.`);
   if (b.round === 1) s.to.struck++;
   ev.push({ kind: "hit", from: s.from.id, to: s.to.id, troops: n, counter });
-  b.log.push(`${named(b, s.from)} ${counter ? does(s.from, "strikes back at", "strike back at") : does(s.from, "hits", "hit")} ${named(b, s.to)}: ${n} lost, ${s.to.troops} left.`);
+  if (s.meant) b.log.push(`${named(b, s.to)} ${does(s.to, "shares", "share")} the blow meant for ${named(b, s.meant)}: ${n} lost, ${s.to.troops} left.`);
+  else b.log.push(`${named(b, s.from)} ${counter ? does(s.from, "strikes back at", "strike back at") : does(s.from, "hits", "hit")} ${named(b, s.to)}: ${n} lost, ${s.to.troops} left.`);
   if (s.hook) { // R-117
     s.to.dragged = true;
-    s.to.guard = s.to.brace = false; s.to.wall = null;
+    s.to.guard = s.to.brace = false; s.to.wall = s.to.ward = null;
     for (const x of b.units) { if (x.wall === s.to.id) x.wall = null; if (x.ward === s.to.id) x.ward = null; }
   }
   if (s.to.troops <= 0) leave(b, s.to, "fallen", ev);
