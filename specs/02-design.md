@@ -15,8 +15,8 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 | `scripts/simulate.ts`, `simulate-all.sh` | Win rates by habit and line-up, one process per battle |
 
 ## Rules in numbers
-- Damage = attack × 2.1 × (25% + 75% × troops out of 100) × 100 / (100 + 4 × armour), then modifiers, ±10%.
-- Guard or set spears −45%, locked shields −45%, a general with two companies touching −20%. Wavering −20%. Spears in the front row +20%, from the back −15%, and +40% against riders.
+- Damage = attack × 2.1 × (10% + 90% × troops out of 100) × 100 / (100 + 4 × armour), then modifiers, ±10%.
+- Guard or set spears −45%, locked shields −45%, a general with two companies touching −20%. Wavering −20%. Spears in the front row +20%, from the back −15%. Whoever hits the kind they beat: +35%.
   Ranged against the back row −20%. Rain: ranged −30%. Ford: charges −30%, your front row −20% for two rounds.
 - A charge does 1.5× and 8 extra morale damage; into spears it does 0.8× and is struck back.
 - Morale falls by 0.6 per troop lost, 7 when a comrade goes, 14 when a general does. The other side gains 4 or 8.
@@ -42,7 +42,7 @@ close by shield them, so the way in is to clear a neighbour or two first, but no
 ## Guns
 - Handguns: attack 27, ignore 60% of armour, 5 extra morale damage. Cannon: attack 38, ignore 50% of armour, 10 extra morale
   damage, and half as much to the company behind. Both fire, then reload for a turn. Guarding while reloading readies a harder shot.
-- By ranks: 55% damage, no reloading. Hail shot: the whole front row at 45%. Hook: full damage, ends the target's cover, no strike back.
+- By ranks: 55% damage, no reloading. Hail shot: the whole front row at 80%. Hook: full damage, ends the target's cover, no strike back.
 
 ## Planned: how guns are earned (campaign, not built yet)
 Owner's decision: gunpowder and cannon come from a **tech system inside city management**, not from the calendar alone.

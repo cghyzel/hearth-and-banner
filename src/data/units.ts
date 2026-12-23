@@ -2,17 +2,19 @@ export type Reach = "melee" | "reach" | "ranged";
 export type TypeId = "menatarms" | "spearmen" | "axemen" | "archers" | "crossbows" | "knights" | "chaplain"
   | "billmen" | "longbowmen" | "handgunners" | "cannon" | "maud"
   | "aldith" | "wymond" | "hild" | "duncan" | "voss";
+/** R-130: what a company is, for who beats whom. */
+export type Kind = "shields" | "spears" | "blades" | "riders" | "shooters" | "clergy";
 export type CommandId = "hold" | "ride" | "loose" | "cry" | "whisper" | "relight";
 export type SkillId = "wall" | "brace" | "cleave" | "volley" | "aimed" | "picked" | "charge" | "tend" | "hook" | "ranks" | "hail";
 
 export type UnitType = {
   id: TypeId; name: string; reach: Reach; attack: number; armour: number; speed: number; morale: number;
-  price: number; mounted?: boolean; gun?: boolean; fixed?: boolean; pierce?: number; shock?: number; skill?: SkillId; note: string;
+  price: number; mounted?: boolean; gun?: boolean; fixed?: boolean; kind: Kind; job: string; beats: Kind[]; pierce?: number; shock?: number; skill?: SkillId; note: string;
   general?: { epithet: string; command: CommandId; trait: string; invented: true; bio: string };
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  wall: { name: "Lock shields", rest: 1, text: "This unit and its neighbours in the row take 45% less until it acts again. Its own next blow lands 50% harder." },
+  wall: { name: "Lock shields", rest: 1, text: "This unit and up to two on each side of it take 45% less until it acts again. Called from a middle slot, that is the whole row. Its own next blow lands 50% harder." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less until the next turn, and strike back at swords, axes and spears that attack this unit, those beside it or the one in front. The next blow after that lands 50% harder." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for 60% damage each." },
@@ -21,8 +23,8 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. The riders are left unguarded, so have somebody near." },
   hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears on that company. Nobody strikes back." },
   ranks: { name: "Fire by ranks", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
-  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 60% damage each. Then reload." },
-  tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Less as the chaplain's own company thins." },
+  hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 80% damage each. Then reload." },
+  tend: { name: "Tend", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Never more than are still standing, and less as the chaplain's own company thins." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
@@ -34,54 +36,62 @@ export const COMMANDS: Record<CommandId, { name: string; rest: number; text: str
   cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
 
+/** R-130: the edge a company has over the kind it beats. */
+export const EDGE = (globalThis as { EDGE?: number }).EDGE ?? 0.35;
 const list: UnitType[] = [
-  { id: "menatarms", name: "Men-at-arms", reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 75, skill: "wall",
+  { id: "menatarms", name: "Men-at-arms", kind: "shields", job: "Hold the line", beats: ["spears"], reach: "melee", attack: 21, armour: 16, speed: 9, morale: 78, price: 75, skill: "wall",
     note: "Mail and big shields. They hold the front." },
-  { id: "spearmen", name: "Spearmen", reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, price: 65, skill: "brace",
-    note: "Strongest in the front row, but they strike from the back too. Horses hate them: 40% more damage to riders." },
-  { id: "axemen", name: "Axemen", reach: "melee", attack: 24, armour: 8, speed: 11, morale: 72, price: 70, skill: "cleave",
-    note: "Hit hard, die easily. 20% more damage to men-at-arms." },
-  { id: "archers", name: "Archers", reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 62, price: 65, skill: "volley",
+  { id: "spearmen", name: "Spearmen", kind: "spears", job: "Stop horses", beats: ["riders"], reach: "reach", attack: 18, armour: 11, speed: 10, morale: 70, price: 65, skill: "brace",
+    note: "Strongest in the front row, but they strike from the back too." },
+  { id: "axemen", name: "Axemen", kind: "blades", job: "Break shields", beats: ["shields"], reach: "melee", attack: 24, armour: 8, speed: 11, morale: 72, price: 70, skill: "cleave",
+    note: "Hit hard, die easily." },
+  { id: "archers", name: "Archers", kind: "shooters", job: "Shoot down axemen", beats: ["blades"], reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 62, price: 65, skill: "volley",
     note: "Shoot anyone in either row. Keep them behind somebody." },
-  { id: "crossbows", name: "Crossbowmen", reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 70, skill: "aimed",
+  { id: "crossbows", name: "Crossbowmen", kind: "shooters", job: "Pierce armour", beats: ["shields"], reach: "ranged", attack: 20, armour: 7, speed: 5, morale: 64, price: 70, skill: "aimed",
     note: "Slow. Their bolts ignore half of any armour." },
-  { id: "knights", name: "Knights", reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 90, mounted: true, skill: "charge",
+  { id: "knights", name: "Knights", kind: "riders", job: "Ride down shooters", beats: ["shooters"], reach: "melee", attack: 25, armour: 15, speed: 13, morale: 82, price: 90, mounted: true, skill: "charge",
     note: "Fast and heavy. Ride them into a gap, not into spears." },
-  { id: "chaplain", name: "Chaplain", reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
+  { id: "chaplain", name: "Chaplain", kind: "clergy", job: "Heal and hearten", beats: [], reach: "melee", attack: 7, armour: 4, speed: 8, morale: 75, price: 60, skill: "tend",
     note: "Binds wounds and steadies nerves from the back row." },
-  { id: "billmen", name: "Billmen", reach: "melee", attack: 25, armour: 12, speed: 8, morale: 76, price: 80, skill: "hook",
-    note: "Long hooked blades. They drag a company out of its guard, and hit riders 30% harder." },
-  { id: "longbowmen", name: "Longbowmen", reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 68, price: 80, skill: "volley",
+  { id: "billmen", name: "Billmen", kind: "blades", job: "Unhorse riders, open walls", beats: ["riders"], reach: "melee", attack: 25, armour: 12, speed: 8, morale: 76, price: 80, skill: "hook",
+    note: "Long hooked blades. They drag a company out of its guard." },
+  { id: "longbowmen", name: "Longbowmen", kind: "shooters", job: "Shoot down axes and bills, in either row", beats: ["blades"], reach: "ranged", attack: 17, armour: 4, speed: 12, morale: 68, price: 80, skill: "volley",
     note: "Shoot every turn, and hit the back row as hard as the front." },
-  { id: "handgunners", name: "Handgunners", reach: "ranged", attack: 32, armour: 10, speed: 6, morale: 70, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
+  { id: "handgunners", name: "Handgunners", kind: "shooters", job: "Blast through armour", beats: ["shields"], reach: "ranged", attack: 32, armour: 10, speed: 6, morale: 70, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
     note: "Shot ignores 60% of armour and frightens. They shoot from behind stout wooden screens. They fire, then reload for a turn." },
-  { id: "cannon", name: "Cannon", reach: "ranged", attack: 40, armour: 10, speed: 3, morale: 68, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
-    note: "The ball goes through the front company into the one behind, for half. Guarding doesn't help. Slow, reloads for a turn, and can't be moved in battle." },
-  { id: "aldith", name: "Aldith Thorne", reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
+  { id: "cannon", name: "Cannon", kind: "shooters", job: "Hit two companies deep", beats: [], reach: "ranged", attack: 40, armour: 10, speed: 3, morale: 68, price: 110, gun: true, fixed: true, pierce: 0.5, shock: 10, skill: "hail",
+    note: "The ball goes through the front company into the one behind, for half. Guarding doesn't help. The crew work behind stout wooden screens. Slow, reloads for a turn, and can't be moved in battle." },
+  { id: "aldith", name: "Aldith Thorne", kind: "shields", job: "Holds the line", beats: ["spears"], reach: "melee", attack: 23, armour: 17, speed: 8, morale: 92, price: 70, skill: "wall",
     note: "Shield company. Holds the front.",
     general: { epithet: "Keeper of Thornbeck", command: "hold", invented: true, trait: "Your side loses 25% less morale.",
       bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },
-  { id: "wymond", name: "Wymond Carrow", reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, price: 70, mounted: true, skill: "charge",
+  { id: "wymond", name: "Wymond Carrow", kind: "riders", job: "Rides down shooters", beats: ["shooters"], reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, price: 70, mounted: true, skill: "charge",
     note: "Light riders. Quick, not sturdy.",
     general: { epithet: "Rider of the debatable land", command: "ride", invented: true, trait: "Your side acts sooner: +1 speed.",
       bio: "Knows every ford between two kingdoms, mostly from leaving in a hurry. Owes money in both." } },
-  { id: "hild", name: "Hild Ravensworth", reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, price: 70, skill: "picked",
+  { id: "hild", name: "Hild Ravensworth", kind: "shooters", job: "Shoots down axemen", beats: ["blades"], reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, price: 70, skill: "picked",
     note: "Bow company. Best in the back row.",
     general: { epithet: "Bow-reeve of the dale", command: "loose", invented: true, trait: "Your ranged units hit 10% harder.",
       bio: "Speaks for forty farms that have been burned by both sides. Will follow anyone who feeds people first." } },
-  { id: "duncan", name: "Duncan mac Raith", reach: "melee", attack: 25, armour: 11, speed: 11, morale: 74, price: 70, skill: "cleave",
+  { id: "duncan", name: "Duncan mac Raith", kind: "blades", job: "Breaks shields", beats: ["shields"], reach: "melee", attack: 25, armour: 11, speed: 11, morale: 74, price: 70, skill: "cleave",
     note: "Axe company. Wants the front.",
     general: { epithet: "The Tanner's Son", command: "cry", invented: true, trait: "Your axemen hit 15% harder.",
       bio: "Rose from a tannery to a warband by never once asking a man to go first. Sings badly before battles." } },
-  { id: "maud", name: "Maud Ashlock", reach: "ranged", attack: 32, armour: 10, speed: 7, morale: 84, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
+  { id: "maud", name: "Maud Ashlock", kind: "shooters", job: "Blasts through armour", beats: ["shields"], reach: "ranged", attack: 32, armour: 10, speed: 7, morale: 84, price: 85, gun: true, pierce: 0.4, shock: 5, skill: "ranks",
     note: "Gun company. Best in the back row. They fire, then reload for a turn.",
     general: { epithet: "Bell-founder of Yarm", command: "relight", invented: true, trait: "Your guns and cannon hit 10% harder.",
       bio: "Cast bells until somebody asked what else would hold a loud noise. Deaf in the left ear, and sits accordingly." } },
-  { id: "voss", name: "Sir Reynard Voss", reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, price: 70, mounted: true, skill: "charge",
+  { id: "voss", name: "Sir Reynard Voss", kind: "riders", job: "Rides down shooters", beats: ["shooters"], reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, price: 70, mounted: true, skill: "charge",
     note: "Turncoat knight with a household of riders.",
     general: { epithet: "Lately of the other side", command: "whisper", invented: true, trait: "His side loses 25% less morale.",
       bio: "Has sworn three oaths this year and speaks warmly of all of them." } },
 ];
+const WEAPON: Partial<Record<TypeId, string>> = { billmen: "bills", crossbows: "crossbows", handgunners: "guns", maud: "guns" };
+const KINDS: Record<Kind, string> = { shields: "shields", spears: "spears", blades: "axes", riders: "riders", shooters: "bows", clergy: "chaplains" };
+const LATE: TypeId[] = ["billmen", "handgunners", "maud", "longbowmen", "cannon"];
+/** R-131: plain words for whom a company beats, and who beats it. Bills and guns are left out of the first war. */
+export const beaten = (t: UnitType, late: boolean): string[] => t.beats.flatMap((k) => (late && k === "blades" ? ["axes", "bills"] : late && k === "shooters" ? ["bows", "guns"] : [KINDS[k]]));
+export const fears = (t: UnitType, late: boolean): string[] => [...new Set(list.filter((x) => x.beats.includes(t.kind) && (late || !LATE.includes(x.id))).map((x) => WEAPON[x.id] ?? KINDS[x.kind]))];
 export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<TypeId, UnitType>;
 
 /** R-84: names for arms and armour as they improve, and what each step costs. */

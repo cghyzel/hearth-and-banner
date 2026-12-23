@@ -1,8 +1,8 @@
-import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, columns, forced, loadState, reloading } from "../core/battle";
+import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, canWait, columns, forced, loadState, reloading } from "../core/battle";
 import { startAt, width, act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { LATER } from "../data/battles";
 import { DUNCAN_FLED, LATE_CLOSING, closing, type Choice } from "../data/story";
-import { again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, type TypeId } from "../data/units";
+import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, type TypeId } from "../data/units";
 import { company, portrait } from "../art/figures";
 import { type Store, load, save } from "../storage";
 
@@ -61,12 +61,16 @@ export function mount(root: HTMLElement, store: Store | null): void {
       <span class="bars"><i class="troops" style="--v:${pct(100 * u.troops / u.max)}"></i><i class="morale" style="--v:${pct(u.morale)}"></i></span>
       <span class="count">${u.troops}</span>${pips(u)}
       ${tags.length ? `<span class="tag">${tags[0]}</span>` : ""}
-      ${f ? `<span class="cast">${f.min >= u.troops ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
+      ${mine && side === "enemy" && typeOf(current(B)).beats.includes(t.kind) ? `<span class="edge">+${EDGE * 100}%</span>` : ""}${f ? `<span class="cast">${f.min >= u.troops ? "Beaten" : `−${f.min}–${f.max}`}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
     </button>`;
   }
 
+  const and = (l: string[]) => (l.length > 2 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l.join(" and "));
+  const late = () => j.index >= LATER;
+  /** R-131: what a company is for, in one line. */
+  const jobs = (t: (typeof UNITS)[TypeId]) => `<p class="job"><b>${t.job}.</b> ${t.beats.length ? `<span class="good">+${EDGE * 100}% against ${and(beaten(t, late()))}.</span> ` : ""}${fears(t, late()).length ? `<span class="bad">Beware ${and(fears(t, late()))}.</span>` : ""}</p>`;
   const TIPS = [
-    "Your front row shields whoever stands behind it. Tap an enemy, read the forecast, then commit.",
+    "Every company has a job. Enemies marked +35% are the kind this one beats. Tap one, read the forecast, then commit.",
     "Bows can hit either row. Swords and axes only reach the front, or a back unit whose front slot is empty. Guarding ends when that company next acts.",
     "The lower bar is morale. Under 40 a company wavers; at nothing it runs.",
   ];
@@ -79,7 +83,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     if (looking) {
       const u = unit(B, looking), t = typeOf(u);
       const notes = states(u).map((k) => `<b>${k}.</b> ${STATES[k]}`);
-      return `<h2>${esc(label(u))}</h2><p>${t.general ? `${esc(t.general.epithet)}. ` : ""}${esc(t.note)}</p>
+      return `<h2>${esc(label(u))}</h2>${jobs(t)}<p>${t.general ? `${esc(t.general.epithet)}. ` : ""}${esc(t.note)}</p>
         <p>${u.troops} of ${u.max} troops · morale ${u.morale}${kitWords(u) ? ` · ${kitWords(u)}` : ""}</p>
         ${t.skill ? `<p><b>${SKILLS[t.skill].name}.</b> ${SKILLS[t.skill].text}</p>` : ""}
         ${t.general ? `<p><b>${COMMANDS[t.general.command].name}.</b> ${COMMANDS[t.general.command].text}</p><p>${t.general.trait}</p>` : ""}
@@ -98,10 +102,10 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const chosen = target ?? (self ? u.id : null);
     const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];
     const verb = mode === "attack" ? "Attack" : mode === "skill" ? SKILLS[t.skill!].name : mode === "command" ? COMMANDS[t.general!.command].name : "Rally";
-    return `<div class="who">${t.general ? portrait(t.id) : ""}<div><h2>${t.name}</h2><p>${u.troops} troops · morale ${u.morale}</p></div></div>
+    return `<div class="who">${t.general ? portrait(t.id) : ""}<div><h2>${t.name}</h2><p>${u.troops} troops · morale ${u.morale}</p></div></div>${jobs(t)}
       <div class="orders">${button("attack", "Attack", 0)}${t.skill ? button("skill", SKILLS[t.skill].name, u.rest.skill) : ""}
         ${t.general ? button("command", COMMANDS[t.general.command].name, u.rest.command) + button("rally", "Rally", u.rest.rally) : ""}
-        <button data-do="guard">Guard<small>${u.ready ? "45% less damage" : "next blow +50%"}</small></button><button data-do="swap" ${canSwap(B, u) ? "" : "disabled"}>${(() => { if (!canSwap(B, u)) return "Change row<small>a cannon can't move</small>"; const o = alive(B, "player").find((x) => x.col === u.col && x.row !== u.row); return o ? `Swap with ${typeOf(o).name}` : u.row ? "Step forward" : "Fall back<small>stays exposed</small>"; })()}</button></div>
+        <button data-do="guard">Guard<small>${u.ready ? "45% less damage" : "next blow +50%"}</small></button><button data-do="swap" ${canSwap(B, u) ? "" : "disabled"}>${(() => { if (!canSwap(B, u)) return "Change row<small>a cannon can't move</small>"; const o = alive(B, "player").find((x) => x.col === u.col && x.row !== u.row); return o ? `Swap with ${typeOf(o).name}` : u.row ? "Step forward" : "Fall back<small>stays exposed</small>"; })()}</button>${canWait(B) ? `<button data-do="wait">Wait<small>act last this round</small></button>` : ""}</div>
       <p class="help">${targets(B, mode).length ? text : reloading(u) ? "Reloading. Guard now, and the next shot lands 50% harder." : "Nobody is in reach. Guard, or change row."}</p>
       ${chosen ? `<div class="fore">${f.map((x) => `<p>${esc(label(unit(B, x.target)))}: <b>${x.min}–${x.max}</b> lost${x.min >= unit(B, x.target).troops ? ", beaten" : ""}${x.counter ? `<br>They will strike back: you lose <b>${x.cost[0]}–${x.cost[1]}</b>.` : ""}</p>`).join("") || (chosen !== u.id ? `<p>${esc(label(unit(B, chosen)))}${mode === "skill" && t.skill === "tend" ? `: <b>${mends(B, chosen)}</b> men back` : ""}</p>` : "")}</div>
         <button class="big" data-do="commit">${verb}</button>` : targets(B, mode).length ? `<p class="prompt">Choose ${mode === "rally" || t.skill === "tend" && mode === "skill" ? "one of your companies" : "a target"}.</p>` : ""}
@@ -131,7 +135,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
       return `<button data-kit="${k}" ${cost === null || cost > j.silver ? "disabled" : ""}>${cost === null ? `${KIT[2]} ${k}` : `${KIT[c![k] + 1]} ${k} ${silver(cost)}`}<small>${cost === null ? "as good as it gets" : KIT_TEXT[k]}</small></button>`;
     };
     const fill = c && refillCost(c, j.silver);
-    return `<div class="who">${info.general ? portrait(info.id) : ""}<div><h2>${info.name}</h2><p>${c ? `${c.men} of 100 men` : `${GREEN} men, for hire`}${c && kitWords(c) ? ` · ${kitWords(c)}` : ""}</p></div></div>
+    return `<div class="who">${info.general ? portrait(info.id) : ""}<div><h2>${info.name}</h2><p>${c ? `${c.men} of 100 men` : `${GREEN} men, for hire`}${c && kitWords(c) ? ` · ${kitWords(c)}` : ""}</p></div></div>${jobs(info)}
       ${c ? `<div class="orders">${kit("arms")}${kit("armour")}${c.men < 100 ? `<button data-do="refill" ${fill!.men > 0 ? "" : "disabled"}>Refill ${silver(fill!.men > 0 ? fill!.cost : refillCost(c).cost)}<small>${fill!.men > 0 ? `${fill!.men} men` : "not enough silver"}</small></button>` : ""}${j.line.some((p) => p.id === c.id) ? `<button data-do="stand-down">Stand down</button>` : ""}</div><p class="prompt">Tap a slot to place them.</p>${info.general && !j.line.some((p) => p.id === c.id) && j.line.filter((p) => UNITS[p.type].general).length >= 2 ? "<p>Two generals already lead, so they'll rest in camp and recover 20 men. Silver spent here won't help the next battle.</p>" : ""}`
         : `<button class="big" data-do="hire" ${info.price > j.silver ? "disabled" : ""}>Hire for ${info.price} silver</button>${scenario(j).prize ? `<p>They draw ${WAGE} silver in wages after each win. Your army draws ${wages(j.army)} now.</p>` : ""}${info.price > j.silver ? `<p class="prompt">You have ${j.silver}.</p>` : ""}`}
       ${!c && spoiled(j, type) ? `<p><b>${spoiled(j, type)}</b></p>` : ""}${!c && crowded(j, type) ? "<p><b>Your front row is full.</b> One of your companies would wait behind it until a gap opens.</p>" : ""}<button data-do="unpick">Done</button>
@@ -147,7 +151,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
       return `<button class="slot player${on ? " aim" : picked && "id" in picked ? " can" : ""}" data-slot="${r}${c}" aria-label="${r ? "Back" : "Front"} ${c + 1}: ${own ? `${UNITS[own.type].name}, ${own.men} men${kitWords(own) ? `, ${kitWords(own)}` : ""}` : "empty"}">${own ? `${company(own.type, "player", own.men, 100, !!UNITS[own.type].general)}<span class="name">${UNITS[own.type].name}</span><span class="count">${own.men}</span>${pips(own)}` : `<span class="empty">${r ? "Back" : "Front"}</span>`}</button>`;
     };
     const cols = columns(s.field), foe = (r: number) => cols.map((c) => { const p = s.enemy.find((x) => x.row === r && x.col === c); return p ? `<div class="slot enemy">${company(p.type, "enemy", 100, 100, !!UNITS[p.type].general)}<span class="name">${UNITS[p.type].name}</span><span class="count">${p.troops ?? 100}</span>${pips(p)}${kitWords(p) ? `<span class="tag">${kitWords(p)}</span>` : ""}</div>` : `<div class="slot enemy"></div>`; }).join("");
-    const chip = (type: TypeId, men: number, foot: string, data: string, on: boolean, off = false) => `<button ${data} class="${on ? "aim" : ""}${off ? " dear" : ""}">${company(type, "player", men, 100, !!UNITS[type].general)}<span>${UNITS[type].name}</span><b>${foot}</b></button>`;
+    const chip = (type: TypeId, men: number, foot: string, data: string, on: boolean, off = false) => `<button ${data} class="${on ? "aim" : ""}${off ? " dear" : ""}">${company(type, "player", men, 100, !!UNITS[type].general)}<span>${UNITS[type].name}</span><i>${UNITS[type].beats.length ? `beats ${beaten(UNITS[type], late())[0]}` : UNITS[type].kind === "clergy" ? "heals" : "hits two deep"}</i><b>${foot}</b></button>`;
     return `<main class="muster${s.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav><span class="purse">${j.silver} silver</span>${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button><button data-do="restart">${j.index || j.tries ? "Start over" : "Other battles"}</button></nav></header>
       <section class="lines"><div class="row enemy r1">${foe(1)}</div><div class="row enemy r0">${foe(0)}</div><div class="between"></div>
         <div class="row player r0">${cols.map((c) => slot(0, c)).join("")}</div><div class="row player r1">${cols.map((c) => slot(1, c)).join("")}</div></section>
@@ -208,7 +212,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
 
   function tap(d: DOMStringMap) {
     // R-106: the second half of a double tap isn't an order.
-    if (Date.now() - acted < 350 && ((d.unit && isPlayersTurn(j)) || d.step || d.kit || ["commit", "guard", "swap"].includes(d.do ?? ""))) return;
+    if (Date.now() - acted < 350 && ((d.unit && isPlayersTurn(j)) || d.step || d.kit || ["commit", "guard", "swap", "wait"].includes(d.do ?? ""))) return;
     marks = [];
     if (d.unit) {
       if (isPlayersTurn(j) && targets(b(), mode).some((t) => t.id === d.unit)) {
@@ -227,7 +231,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     else if (d.flag) { const c = scene(j)!.choices.find((x) => x.flag === d.flag)!; reply = { choice: c, then: choose(j, c.flag) }; }
     else switch (d.do) {
       case "commit": { const t = target ?? current(b()).id; return commit({ kind: mode, target: t }); }
-      case "guard": case "swap": return commit({ kind: d.do });
+      case "guard": case "swap": case "wait": return commit({ kind: d.do });
       case "fast": fast = !fast; if (!confirmLeave) schedule(); break;
       case "auto": case "retreat":
         if (d.do === "retreat" && !isPlayersTurn(j)) break;

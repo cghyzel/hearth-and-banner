@@ -3,7 +3,7 @@ import { type Action, type Battle, type Placement, type Unit, canSwap, createBat
 import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
-import { UNITS, type TypeId } from "../src/data/units";
+import { EDGE, UNITS, beaten, fears, type TypeId } from "../src/data/units";
 import { KEY, load } from "../src/storage";
 import { HABITS, PLAYERS, campaign, play } from "../scripts/simulate";
 
@@ -35,10 +35,31 @@ describe("later wars", () => {
   it("R-111, R-121: the new companies are for hire only in the later battles, and cannon only in 1464", () => {
     BATTLES.forEach((b, i) => { for (const t of NEW) expect(b.forHire.includes(t)).toBe(i >= (t === "cannon" ? 4 : LATER)); });
   });
+  it("R-126: a front company can step sideways to cover a gap", () => {
+    const b = turn(createBattle([at("aldith", 0, 0), at("cannon", 1, 1)], [at("axemen", 0, 0)], dry, 1), "p1");
+    expect(legalActions(b).filter((a) => a.kind === "swap" && a.col !== undefined)).toEqual([{ kind: "swap", col: 1 }]);
+    expect(unit(does(b, { kind: "swap", col: 1 }), "p1")).toMatchObject({ row: 0, col: 1, guard: true });
+  });
+  it("R-127: waiting moves a turn to the end of the round, once, and costs nothing", () => {
+    const b = turn(field(), "p4"); unit(b, "p4").rest.skill = 1;
+    const w = does(b, { kind: "wait" });
+    expect([w.order.at(-1), w.round, current(w).id]).toEqual(["p4", 2, b.order[1]]);
+    let k = w; while (current(k).id !== "p4") k = does(k, { kind: "guard" });
+    expect([k.round, unit(k, "p4").rest.skill, legalActions(k).some((a) => a.kind === "wait")]).toEqual([2, 1, false]);
+  });
+  it("R-18: shields locked in a middle slot cover all four", () => {
+    const b = turn(createBattle([0, 1, 2, 3].map((c) => at(c === 1 ? "menatarms" : "billmen", 0, c)), [at("axemen", 0, 0)], dry, 1), "p2");
+    expect(does(b, { kind: "skill", target: "p2" }).units.filter((u) => u.wall === "p2")).toHaveLength(4);
+    const end = turn(createBattle([0, 1, 2, 3].map((c) => at(c === 0 ? "menatarms" : "billmen", 0, c)), [at("axemen", 0, 0)], dry, 1), "p1");
+    expect(does(end, { kind: "skill", target: "p1" }).units.filter((u) => u.wall === "p1")).toHaveLength(3);
+  });
   it("R-122: the years between the later wars fill the companies up again", () => {
     const j = startAt(1, 3); j.army.forEach((c) => { c.men = 60; });
     const w = begin(j); w.battle!.outcome = "win";
     expect(next({ ...w, stage: "result" }).army.every((c) => c.men === 100)).toBe(true);
+    w.battle!.units.find((u) => u.id === "p3")!.gone = "fallen";
+    const lost = next({ ...w, stage: "result" }), id = w.line[2].id;
+    expect(lost.army.find((c) => c.id === id)).toMatchObject({ men: 60, arms: 0, armour: 0 });
   });
   it("R-123: Voss is taken when his side yields in 1464", () => {
     const b = turn(createBattle([at("cannon", 1, 0), at("aldith", 0, 0), at("knights", 0, 1)], [at("voss", 0, 0), at("archers", 1, 1), ...([1, 2, 3] as const).map((c) => at("axemen", 0, c))], { ...dry, corner: true }, 1), "p1");
@@ -91,7 +112,7 @@ describe("later wars", () => {
     expect(canSwap(b, unit(b, "p2"))).toBe(false);
     expect(legalActions(turn(b, "p2")).some((a) => a.kind === "swap")).toBe(false);
     const c = createBattle([at("aldith", 0, 1), at("cannon", 1, 1)], [at("axemen", 0, 0)], dry, 1);
-    expect(legalActions(turn(c, "p1")).some((a) => a.kind === "swap")).toBe(false);
+    expect(legalActions(turn(c, "p1")).some((a) => a.kind === "swap" && a.col === undefined)).toBe(false);
     expect(() => does(turn(c, "p1"), { kind: "swap" })).toThrow();
   });
   it("R-116: ranks fire while reloading, for less, and stay loaded", () => {
@@ -162,5 +183,23 @@ describe("later balance", () => {
   it("R-70: careful play beats careless play in the later wars", () => {
     const rate = (who: string) => Array.from({ length: 24 }, (_, s) => campaign(HABITS["refill, hire"], s, "hild", "duncan", PLAYERS[who], 3)).filter((r) => r.log[0].win).length;
     expect(rate("sensible")).toBeGreaterThan(rate("careless"));
+  });
+});
+describe("jobs", () => {
+  it("R-130: every kind beats the next one round the ring, by the same edge", () => {
+    const b = createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1);
+    const hit = (from: TypeId, to: TypeId) => damage(b, { from: { ...unit(b, "p1"), type: from }, to: { ...unit(b, "e1"), type: to } as Unit, power: 1 });
+    const plain = (from: TypeId, to: TypeId) => hit(from, to) * (100 + UNITS[to].armour * 4) / UNITS[from].attack;
+    for (const [from, prey, other] of [["spearmen", "knights", "axemen"], ["knights", "archers", "axemen"], ["archers", "axemen", "menatarms"], ["axemen", "menatarms", "knights"], ["menatarms", "spearmen", "knights"]] as [TypeId, TypeId, TypeId][])
+      expect(plain(from, prey) / plain(from, other)).toBeCloseTo(1 + EDGE);
+  });
+  it("R-131: everyone's job is told in words, and the first war never mentions bills or guns", () => {
+    for (const u of Object.values(UNITS)) {
+      expect(u.job).toBeTruthy();
+      if (u.kind !== "clergy" && u.id !== "cannon") expect(beaten(u, true).length).toBeGreaterThan(0);
+    }
+    expect(fears(UNITS.menatarms, false)).toEqual(["axes", "crossbows"]);
+    expect(fears(UNITS.knights, true)).toEqual(["spears", "bills"]);
+    expect(Object.values(UNITS).flatMap((u) => [...beaten(u, false), ...fears(u, false)]).some((w) => /bills|guns/.test(w))).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { CLOSING, damage, reachable, READY, type Action, type Battle, alive, current, exposed, forecast, legalActions, perform, tending, typeOf, unit } from "./battle";
+import { CLOSING, damage, reachable, READY, type Action, type Battle, alive, current, exposed, forecast, legalActions, perform, given, WALL, typeOf, unit } from "./battle";
 import { roll } from "./random";
 
 /** Scores an action by what it is likely to be worth, in troops. Used by the enemy and by auto-resolve alike (R-31). */
@@ -6,7 +6,7 @@ export function worth(b: Battle, a: Action): number {
   const u = current(b);
   const t = typeOf(u);
   const mates = alive(b, u.side), foes = alive(b, u.side === "player" ? "enemy" : "player");
-  if (a.kind === "retreat") return -999;
+  if (a.kind === "retreat" || a.kind === "wait") return -999;
   if (a.kind === "guard" || (a.kind === "skill" && (t.skill === "wall" || t.skill === "brace"))) return defend(b, a);
   if (a.kind === "swap") {
     const other = a.col !== undefined ? undefined : mates.find((x) => x.col === u.col && x.row !== u.row);
@@ -20,7 +20,7 @@ export function worth(b: Battle, a: Action): number {
   if (a.kind === "rally") { const x = unit(b, a.target); return x.morale < 55 ? 200 - x.morale : -5; }
   if (a.kind === "skill") {
     const x = unit(b, a.target);
-    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? Math.min(tending(u, false), y.max - y.troops) : y.row === x.row && Math.abs(y.col - x.col) === 1 ? Math.min(tending(u, true), y.max - y.troops) : 0), 0) + (x.morale < 45 ? 12 : 3);
+    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? given(u, y, false) : y.row === x.row && Math.abs(y.col - x.col) === 1 ? given(u, y, true) : 0), 0) + (x.morale < 45 ? 12 : 3);
   }
   if (a.kind === "command" && t.general!.command === "hold") return mates.filter((m) => m.row === 0).length > 1 ? 150 : -5;
   if (a.kind === "command" && t.general!.command === "whisper") {
@@ -29,7 +29,9 @@ export function worth(b: Battle, a: Action): number {
   }
   if (a.kind === "command" && t.general!.command === "cry") return 150;
   if (a.kind === "command" && t.general!.command === "relight") return mates.filter((m) => m.rest.shot).length > 1 || u.rest.shot ? 150 : -5;
-  return forecast(b, a).reduce((sum, f) => {
+  // A hook is best spent on somebody under cover.
+  const covered = a.kind === "skill" && t.skill === "hook" ? ((x) => (x.guard || x.wall || x.brace ? 10 : -8))(unit(b, a.target)) : 0;
+  return covered + forecast(b, a).reduce((sum, f) => {
     const x = unit(b, f.target), mid = (f.min + f.max) / 2;
     return sum + mid + (mid >= x.troops ? 26 : 0) + (f.min >= x.troops ? 20 : 0) + mid * (1 - x.troops / x.max) * 0.5 + typeOf(x).attack * 0.25
       + (x.morale < 30 ? 8 : 0) - (f.counter ? 14 : 0) + (x.row === 1 && exposed(b, x) ? 4 : 0);
@@ -39,7 +41,7 @@ export function worth(b: Battle, a: Action): number {
 /** R-100: what holding is worth: blows softened, and a harder one to come. */
 function defend(b: Battle, a: Action): number {
   const u = current(b), mates = alive(b, u.side), foes = alive(b, u.side === "player" ? "enemy" : "player"), skill = a.kind === "skill" ? typeOf(u).skill : null;
-  const covered = skill === "wall" ? mates.filter((m) => m.row === u.row && Math.abs(m.col - u.col) <= 1) : [u];
+  const covered = skill === "wall" ? mates.filter((m) => m.row === u.row && Math.abs(m.col - u.col) <= WALL) : [u];
   // Each foe is taken to spread its blows evenly over whoever it can reach.
   const danger = (m: typeof u) => foes.reduce((n, f) => { const l = reachable(b, f); return l.includes(m) ? n + damage(b, { from: f, to: m, power: 1 }) / l.length : n; }, 0);
   const saved = covered.filter((m) => !m.guard && !m.wall).reduce((n, m) => n + 0.27 * danger(m) * (2 - m.troops / m.max), 0);
@@ -51,7 +53,7 @@ function defend(b: Battle, a: Action): number {
 export function decide(b: Battle, wits = 1): Action {
   let seed = (b.rng ^ 0x5bd1e995) >>> 0, best: Action = { kind: "guard" }, top = -Infinity;
   for (const a of legalActions(b)) {
-    if (a.kind === "retreat") continue;
+    if (a.kind === "retreat" || a.kind === "wait") continue;
     const [r, next] = roll(seed);
     seed = next;
     const score = worth(b, a) + r * (1 - wits) * 60;

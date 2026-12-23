@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Action, type Battle, alive, current, exposed, sheltered, spearCover, forecast, mends, label, typeOf, unit, wading, columns, forced, loadState } from "../src/core/battle";
 import { startAt, width, act, actions, autoBattle, begin, aftermath, choose, fragile, idle, enemyAction, arrange, company, describe as sheet, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, weak, wages, takeBack, whyLost, type Company, isPlayersTurn, lineProblem, newJourney, next, outcomeText, scenario, scene, type Journey } from "../src/core/journey";
-import { again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
+import { EDGE, beaten, fears, again, COMMANDS, KIT_TEXT, SKILLS, STATES, UNITS, type TypeId } from "../src/data/units";
 import { LATER } from "../src/data/battles";
 import { DUNCAN_FLED, LATE_CLOSING, closing } from "../src/data/story";
 
@@ -18,7 +18,7 @@ const name = (b: Battle, id: string) => `${label(unit(b, id))}[${id}]`;
 const menu = (j: Journey) => actions(j).filter((a) => a.kind !== "retreat" && a.kind !== "rally");
 function describe(b: Battle, a: Action): string {
   const t = typeOf(current(b));
-  const f = forecast(b, a).map((x) => `${name(b, x.target)} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? ` (it strikes back: you lose ${x.cost[0]}..${x.cost[1]})` : ""}`).join(", ");
+  const f = forecast(b, a).map((x) => `${name(b, x.target)}${t.beats.includes(typeOf(unit(b, x.target)).kind) ? " [+35% edge]" : ""} ${x.min >= unit(b, x.target).troops ? "certain to beat them" : `-${x.min}..${x.max}`}${x.counter ? ` (it strikes back: you lose ${x.cost[0]}..${x.cost[1]})` : ""}`).join(", ");
   switch (a.kind) {
     case "attack": return `Attack: ${f}`;
     case "skill": return `${SKILLS[t.skill!].name}: ${f || name(b, a.target)}${t.skill === "tend" ? ` (+${mends(b, a.target)} men)` : ""}`;
@@ -26,10 +26,12 @@ function describe(b: Battle, a: Action): string {
     case "rally": return `Rally ${name(b, a.target)} (+20 morale; free, you still act)`;
     case "guard": return "Guard (45% less damage until this company's next turn, and its next blow lands 50% harder)";
     case "swap": {
+      if (a.col !== undefined && current(b).row === 0) return `Step across to empty front column ${a.col + 1} (arrives guarding; leaves this column open)`;
       if (a.col !== undefined) return `Step forward into empty front column ${a.col + 1} (arrives guarding, without a harder next blow)`;
       const u = current(b), o = alive(b, u.side).find((x) => x.col === u.col && x.row !== u.row);
       return `${u.row ? "Step forward (arrives guarding, without a harder next blow)" : `Fall back${o ? "" : " (nobody takes the slot, so they stay exposed)"}`}${o ? `, swapping with ${name(b, o.id)}` : ""}`;
     }
+    case "wait": return "Wait (act last this round instead of now; once a round)";
     case "retreat": return "Retreat (lose the battle)";
   }
 }
@@ -57,7 +59,7 @@ function show() {
     for (const l of s.intro) console.log(`  ${UNITS[l.who].name}: "${l.text}"`);
     console.log(`Enemy: front ${s.enemy.filter((p) => !p.row).map(foeName).join(", ")} / back ${s.enemy.filter((p) => p.row).map((p) => foeName(p)).join(", ")}`);
     console.log(`\nSILVER ${j.silver}${spent(j) ? ` (${spent(j)} spent here)` : ""}. ${s.prize ? `After a win your present army draws ${wages(j.army)} in wages from the prize of ${s.prize} (15 a company, none for generals).` : "This is the last battle: no prize and no wages."} One or two generals must lead; empty slots are normal.\nYour army:`);
-    const facts = (id: TypeId) => { const u = UNITS[id]; return `${u.reach}, attack ${u.attack}, armour ${u.armour}, speed ${u.speed}, morale ${u.morale}. ${u.note}${u.skill ? ` ${SKILLS[u.skill].name}: ${SKILLS[u.skill].text}${again(SKILLS[u.skill].rest)}` : ""}${u.general ? ` Command, ${COMMANDS[u.general.command].name}: ${COMMANDS[u.general.command].text}${again(COMMANDS[u.general.command].rest)} Trait: ${u.general.trait}` : ""}`; };
+    const facts = (id: TypeId) => { const u = UNITS[id]; return `${u.job.toUpperCase()}. ${u.beats.length ? `+${EDGE * 100}% against ${beaten(u, j.index >= LATER).join(" and ")}. ` : ""}${fears(u, j.index >= LATER).length ? `Beware ${fears(u, j.index >= LATER).join(", ")}.` : ""} ${u.reach}, attack ${u.attack}, armour ${u.armour}, speed ${u.speed}, morale ${u.morale}. ${u.note}${u.skill ? ` ${SKILLS[u.skill].name}: ${SKILLS[u.skill].text}${again(SKILLS[u.skill].rest)}` : ""}${u.general ? ` Command, ${COMMANDS[u.general.command].name}: ${COMMANDS[u.general.command].text}${again(COMMANDS[u.general.command].rest)} Trait: ${u.general.trait}` : ""}`; };
     const told = new Set<TypeId>();
     for (const c of j.army) {
       const price = (k: "arms" | "armour") => { const n = kitCost(c, k, j); return n === null ? `${k} at best` : `${k} +1 for ${n}`; };

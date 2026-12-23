@@ -24,6 +24,8 @@ const sturdy = (c: Company) => (UNITS[c.type].armour + STEP.armour * c.armour) *
 /** How much a company adds to the line: who fights, before who stands where. */
 const value = (c: Company) => strength(c) * (10 + 4 * c.arms + 4 * c.armour);
 export const WEAK = 65;
+/** R-122: a company lost in 1402 is raised again by 1464, at this strength and with plain arms. */
+export const RAISED = 60;
 
 /** R-54, R-36: a sound line from whoever you have: sturdy companies in front, generals inside, bows behind somebody. */
 /** R-96: the company to hold back, its slot, and who should take it. */
@@ -151,7 +153,7 @@ export function homecoming(j: Journey): Company[] {
 }
 
 /** R-120: fewer enemies, so each is larger, to keep the battle as hard as the wide one. */
-export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.15, 1.08];
+export const NARROW = (globalThis as { NARROW?: number[] }).NARROW ?? [1.2, 1.3, 1.25, 1.1, 1.05];
 export function scenario(j: Journey): Scenario {
   const s = BATTLES[j.index];
   return j.narrow ? { ...s, enemy: s.narrow.map((p) => ({ ...p, troops: Math.round((p.troops ?? 100) * NARROW[j.index]) })), field: { ...s.field, width: 3 } } : s;
@@ -208,9 +210,9 @@ function homeward(j: Journey): string[] {
     return !u ? [c] : u.gone === "fallen" ? [] : [{ ...c, men: u.troops }];
   }));
   if (!scenario(j).prize) return lost.length ? [`Lost: ${lost.join(", ")}.`] : [];
-  return [...(lost.length ? [`Lost for good, with all they carried: ${lost.join(", ")}.`] : []), ...(back ? [`${back} of the hurt will be back on their feet.`] : []),
+  return [...(lost.length ? [`${j.index === LATER ? "Destroyed" : "Lost for good"}, with all they carried: ${lost.join(", ")}.`] : []), ...(back ? [`${back} of the hurt will be back on their feet.`] : []),
     `The dale pays you ${scenario(j).prize} silver, ${wages(homecoming(j)) ? `less ${scenario(j).prize - payday(j)} in wages` : "and there is nobody left to draw wages"}.`,
-    ...(j.index === LATER ? ["Sixty years pass. Sons and daughters fill the old companies back to full strength."] : [])];
+    ...(j.index === LATER ? [`Sixty years pass. The companies that came home are full again${lost.length ? `, and those that were lost are raised anew, ${RAISED} strong, with plain arms` : ""}.`] : [])];
 }
 
 const DRY = " The farms have no more silver to send.";
@@ -304,12 +306,12 @@ export function whyLost(j: Journey): string {
   const cheapest = Math.min(...j.forHire.map((t) => UNITS[t].price), KIT_COST[0]);
   if (j.silver >= Math.max(30, cheapest)) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
-  if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow can reach him.`);
+  if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow or a gun can reach him.`);
   if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);
   const refilled = lost.some((u) => u !== first && u.col === first.col && u.row === 0);
   if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. A reserve can step into any gap in the front."
     : "The rest went one after another. Guard whoever they're all hitting, and set your own companies on one of theirs together."}`);
-  if (j.line.length <= foes - 3) reasons.splice(1, 0, `You had ${j.line.length} companies against ${foes}. Numbers tell, so fill another slot if you can.`);
+  if (j.line.length <= foes - 3 && j.silver + helped(j) >= Math.min(...j.forHire.map((t) => UNITS[t].price))) reasons.splice(1, 0, `You had ${j.line.length} companies against ${foes}. Numbers tell, so fill another slot before you improve anyone.`);
   return reasons.slice(0, 2).join(" ");
 }
 
@@ -353,7 +355,7 @@ function march(j: Journey, won?: Flag): Journey {
   if (won === "ransom") silver += 160;
   if (j.index === 1 && !captured(j, "duncan")) silver += 90; // R-92
   // R-122: between the later wars there is time to make good.
-  if (j.index === LATER) army = army.map((c) => ({ ...c, men: FULL }));
+  if (j.index === LATER) army = j.army.map((c) => (army.some((x) => x.id === c.id) ? { ...army.find((x) => x.id === c.id)!, men: FULL } : { ...c, men: RAISED, arms: 0, armour: 0 }));
   if (j.index === LATER - 1 || j.index === BATTLES.length - 1) return { ...j, army, stage: "done", flags: j.index < LATER && captured(j, "voss") ? [...j.flags, "voss"] : j.flags, battle: null };
   return pitch({ ...j, army, silver, forHire: [...BATTLES[j.index + 1].forHire], index: j.index + 1, tries: 0, wary: undefined, stage: "muster", battle: null, auto: false });
 }

@@ -29,22 +29,22 @@ export const BATTLES: Scenario[] = [
     enemy: line(["axemen", "spearmen", "axemen", null], [null, "archers", null, null]),
     narrow: line(["axemen", "spearmen", "axemen"], [null, "archers", null]),
     forHire: ["spearmen", "archers", "axemen"] },
-  { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, prize: 200, wits: 0.8,
+  { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, prize: 200, wits: 0.9,
     intro: [
       { who: "aldith", text: "That's no raid. Seven companies, and a man in front of them singing." },
       { who: "wymond", text: "Duncan mac Raith. Beat him, or break his nerve, while no more than two of his companies are gone, and he's ours. After that he'll have a way out. Take him or not, the rest will fight on." },
     ],
-    enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", null, "chaplain", "archers"]), ["duncan", 110], ["axemen", 90], ["menatarms", 90]),
-    narrow: strong(line(["axemen", "duncan", "menatarms"], ["archers", "chaplain", "archers"]), ["duncan", 110], ["axemen", 90], ["menatarms", 90]),
+    enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", null, "chaplain", "archers"]), ["duncan", 115]),
+    narrow: strong(line(["axemen", "duncan", "menatarms"], ["archers", "chaplain", "archers"]), ["duncan", 115]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
-  { name: "Carrow Ford", place: "The Tees in flood", field: { ford: true, rain: true }, prize: 0, wits: 0.75,
+  { name: "Carrow Ford", place: "The Tees in flood", field: { ford: true, rain: true }, prize: 0, wits: 0.85,
     intro: [
       { who: "wymond", text: "Named for my grandfather. He drowned in it." },
       { who: "aldith", text: "Voss holds the far bank. Mud spoils a charge, and wet strings are no friend to a bow." },
       { who: "voss", text: "Come across, both of you! I've changed sides three times this year and one hardly feels it." },
     ],
-    enemy: strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
-    narrow: strong(kitted(line(["menatarms", "voss", "axemen"], ["chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["axemen", 85], ["crossbows", 85]),
+    enemy: strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["crossbows", 90]),
+    narrow: strong(kitted(line(["menatarms", "voss", "axemen"], ["chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["crossbows", 90]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
   { name: "Sorley Moor", place: "The border, autumn 1402", field: { ford: false, rain: false, drilled: true }, prize: 240, wits: 0.75,
     intro: [
@@ -67,8 +67,8 @@ export const BATTLES: Scenario[] = [
 ];
 /** R-110: an army for each later battle, for those who start there. */
 export const LATE_START: Record<number, { army: TypeId[]; silver: number; /** Fewer slots to fill when the line is three wide. */ less: number }> = {
-  3: { army: ["aldith", "maud", "menatarms", "spearmen", "longbowmen"], silver: 330, less: 50 },
-  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 430, less: 10 },
+  3: { army: ["aldith", "maud", "menatarms", "spearmen", "longbowmen"], silver: 400, less: 40 },
+  4: { army: ["aldith", "maud", "menatarms", "billmen", "longbowmen"], silver: 400, less: 40 },
 };
 
 /** What you begin with (R-80). */

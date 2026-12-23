@@ -15,13 +15,18 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 ## Fighting
 - **R-10** Fewer troops SHALL mean weaker attacks, and armour SHALL reduce damage.
+- **R-130** Each kind of company SHALL have one kind it hits 35% harder: spears beat riders, riders beat shooters, bows beat blades,
+  axes beat shields, shields beat spears. Bills beat riders; crossbows and guns beat shields. (From the owner's own playtest: the units
+  were only "frontline and backline".)
+- **R-131** What a company is for, what it beats and what beats it SHALL be shown where it is hired, improved and commanded, and
+  WHILE a company is acting, every enemy it has the edge over SHALL be marked.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
 - **R-12** Guarding SHALL reduce damage until the unit's next turn.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
 - **R-14** Skills and commands SHALL need turns to recover before they can be used again.
 - **R-16** A battle cry's extra damage SHALL last through each ally's next action.
 - **R-17** Whoever arrives in the front row by a change of row SHALL arrive guarding, including a unit swapped forward.
-- **R-18** Locked shields SHALL cover the unit and its neighbours until the unit that called it acts again, and MAY be
+- **R-18** Locked shields SHALL cover the unit and up to two on each side of it, so a middle slot covers all four, until the unit that called it acts again, and MAY be
   held turn after turn.
 - **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard; in the later wars, every company
   in the front row SHALL.
@@ -53,7 +58,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   it SHALL yield, so decided battles don't drag.
 - **R-34** Healing SHALL never take a company above the size it started at.
 
-- **R-35** Healing SHALL shrink as the chaplain's own company does.
+- **R-35** Healing SHALL shrink as the chaplain's own company does, and SHALL NOT give back more men than still stand.
 - **R-36** The muster SHALL warn when bows or a chaplain stand in the front row while a sturdier one
   stands behind.
 - **R-37** Reports SHALL say which company is meant when a side has two of a kind.
@@ -121,10 +126,13 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-118** Longbows SHALL hit the back row as hard as the front.
 - **R-119** Maud Ashlock's order SHALL load every gun on her side at once.
 - **R-121** Cannon SHALL be for hire in 1464 but not in 1402.
-- **R-122** Between 1402 and 1464 every surviving company SHALL be brought back to full strength.
-- **R-123** WHEN Voss's side yields in 1464, he SHALL be taken, not ride away.
+- **R-122** Between 1402 and 1464 every surviving company SHALL be brought back to full strength, and every lost one raised
+  again, 60 strong and with plain arms.
+- **R-123** WHEN Voss is beaten or his side yields in 1464, he SHALL be taken, not ride away.
 - **R-124** Arms and armour SHALL cost twice as much in the later wars, so that hiring and improving are both worth weighing.
 - **R-125** WHILE a cannon can do nothing but reload, its turn SHALL pass by itself, on guard.
+- **R-126** A front company SHALL be able to step sideways into an empty front slot beside it, for its turn, arriving on guard.
+- **R-127** Any company SHALL be able to wait, once a round, and act after everyone else.
 - **R-120** THE GAME SHALL be playable with a line 3 or 4 companies wide, by the same rules, so the two can be compared.
 
 ## Journey
