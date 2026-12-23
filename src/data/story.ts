@@ -1,6 +1,6 @@
 import type { TypeId } from "./units";
 
-export type Flag = "hild" | "horses" | "duncan" | "ransom";
+export type Flag = "hild" | "horses" | "duncan" | "ransom" | "voss";
 export type Choice = { flag: Flag; label: string; reply: { who: TypeId; text: string }; effect: string };
 export type Scene = { title: string; lines: { who: TypeId; text: string }[]; choices: Choice[] };
 
@@ -34,4 +34,18 @@ export const DUNCAN: Scene = {
       effect: "Two more companies of axemen join you. Duncan goes home." },
   ],
 };
-export const DUNCAN_FLED = "Duncan mac Raith ran when his men ran. Nobody took him, so nobody can ask him to stay.";
+export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay.";
+
+/** R-44: the last scene, drawn from what happened. */
+export function closing(flags: Flag[]): { who: TypeId; text: string }[] {
+  const has = (f: Flag) => flags.includes(f);
+  return [
+    ...(has("voss") ? [{ who: "voss" as const, text: "I surrender, warmly and without reservation. I've a very good oath I've hardly used." },
+      { who: "aldith" as const, text: "Put him in the tower. The room without the view." }]
+      : [{ who: "aldith" as const, text: "Voss got away. He'll be somebody's loyal friend by Sunday." }]),
+    ...(has("duncan") ? [{ who: "duncan" as const, text: "Six barns. I've not forgotten. Who's got a hammer?" }] : []),
+    ...(has("ransom") ? [{ who: "wymond" as const, text: "Duncan's people paid up. He sent a note. It's mostly a song." }] : []),
+    ...(has("hild") ? [{ who: "hild" as const, text: "The dale's fed and the ford's open. That's more than the last three armies managed." }]
+      : [{ who: "wymond" as const, text: "The dale's shut its doors to us. Forty farms, and not one light. Those were good horses, though." }]),
+  ];
+}

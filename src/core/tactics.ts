@@ -18,15 +18,15 @@ export function worth(b: Battle, a: Action): number {
     if (u.row === 0 && other && !wantsFront && tough(other) > tough(u) + 4) return 20;
     return -5;
   }
-  if (a.kind === "rally") { const x = unit(b, a.target); return x.morale < 35 ? 34 : x.morale < 50 ? 14 : 1; }
+  if (a.kind === "rally") { const x = unit(b, a.target); return x.morale < 55 ? 200 - x.morale : -5; }
   if (a.kind === "skill") {
     const x = unit(b, a.target);
     if (t.skill === "tend") return Math.min(18, x.max - x.troops) + (x.morale < 45 ? 12 : 3);
-    if (t.skill === "wall") return mates.filter((m) => m.row === u.row && Math.abs(m.col - u.col) <= 1).length * 6;
+    if (t.skill === "wall") return mates.filter((m) => m.row === u.row && Math.abs(m.col - u.col) <= 1).length * 7;
     if (t.skill === "brace") return u.row === 0 ? 11 + foes.filter((f) => typeOf(f).mounted).length * 4 : 0;
   }
-  if (a.kind === "command" && t.general!.command === "hold") return mates.filter((m) => m.row === 0).length * 6;
-  if (a.kind === "command" && t.general!.command === "cry") return foes.length * 4 + mates.length * 2.5;
+  if (a.kind === "command" && t.general!.command === "hold") return mates.filter((m) => m.row === 0).length > 1 ? 150 : -5;
+  if (a.kind === "command" && t.general!.command === "cry") return 150;
   return forecast(b, a).reduce((sum, f) => {
     const x = unit(b, f.target), mid = (f.min + f.max) / 2;
     return sum + mid + (mid >= x.troops ? 26 : 0) + mid * (1 - x.troops / x.max) * 0.5 + typeOf(x).attack * 0.25

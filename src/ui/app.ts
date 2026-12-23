@@ -1,6 +1,6 @@
-import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, label, targets, typeOf, unit, wading } from "../core/battle";
-import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scenario, scene, setLine, type Journey } from "../core/journey";
-import { DUNCAN_FLED, type Choice } from "../data/story";
+import { type Action, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, sheltered, label, targets, typeOf, unit, wading } from "../core/battle";
+import { act, autoBattle, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scenario, scene, setLine, whyLost, type Journey } from "../core/journey";
+import { DUNCAN_FLED, closing, type Choice } from "../data/story";
 import { COMMANDS, SKILLS, UNITS, type TypeId } from "../data/units";
 import { company, portrait } from "../art/figures";
 import { type Store, load, save } from "../storage";
@@ -45,14 +45,14 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const hits = marks.filter((e) => "to" in e && e.to === u.id);
     const pops = hits.map((e, i) => e.kind === "hit" ? `<b class="pop" style="--i:${i}">−${e.troops}</b>` : e.kind === "heal" ? `<b class="pop good" style="--i:${i}">+${e.amount}</b>` : "").join("");
     const word = marks.find((e) => e.kind === "word" && e.from === u.id);
-    const tags = [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", u.morale < WAVER && "Wavering", row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading"].filter(Boolean);
+    const tags = [u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", u.morale < WAVER && "Wavering", row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded"].filter(Boolean);
     const cls = [side, "unit", current(B).id === u.id && !B.outcome && "now", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers"].filter(Boolean).join(" ");
     return `<button class="slot ${cls}" data-unit="${u.id}" aria-label="${esc(`${label(u)}, ${u.troops} troops, morale ${u.morale}${tags.length ? `, ${tags.join(", ")}` : ""}`)}">
       ${company(u.type, u.side, u.troops, u.max, !!t.general)}
       <span class="name">${t.name}</span>
       <span class="bars"><i class="troops" style="--v:${pct(u.troops)}"></i><i class="morale" style="--v:${pct(u.morale)}"></i></span>
       <span class="count">${u.troops}</span>
-      ${tags.length ? `<span class="tag">${tags.slice(-1)[0]}</span>` : ""}
+      ${tags.length ? `<span class="tag">${tags[0]}</span>` : ""}
       ${f ? `<span class="cast">−${f.min}–${f.max}</span>` : ""}${pops}${word?.kind === "word" ? `<span class="shout">${esc(word.text)}</span>` : ""}
     </button>`;
   }
@@ -66,7 +66,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
   function panel(): string {
     const B = b();
     if (confirmLeave) return `<h2>${confirmLeave === "auto" ? "Let your captains finish it?" : "Sound the retreat?"}</h2>
-      <p>${confirmLeave === "auto" ? "The rest of the battle is fought for you, by the same rules." : "This counts as a defeat. You can muster and try again."}</p>
+      <p>${confirmLeave === "auto" ? "The rest of the battle is fought for you, by the same rules." + (j.index === 1 ? " Your captains won't go out of their way to take Duncan." : "") : "This counts as a defeat. You can muster and try again."}</p>
       <button class="big" data-do="${confirmLeave}-yes">${confirmLeave === "auto" ? "Finish the battle" : "Retreat"}</button><button data-do="leave-no">Keep fighting</button>`;
     if (looking) {
       const u = unit(B, looking), t = typeOf(u);
@@ -83,7 +83,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
       return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${rest ? `<small>ready in ${rest}</small>` : off ? "<small>no target</small>" : ""}</button>`;
     };
     const text = mode === "attack" ? (t.reach === "ranged" ? "Shoot anyone, in either row." : t.reach === "reach" ? "Strike the enemy front, even from behind your own." : "Strike the enemy front, or anyone exposed.")
-      : mode === "skill" ? SKILLS[t.skill!].text : mode === "command" ? COMMANDS[t.general!.command].text : "Raise one company's morale by 20.";
+      : mode === "skill" ? SKILLS[t.skill!].text : mode === "command" ? COMMANDS[t.general!.command].text : "Raise one company's morale by 20. Doesn't use the turn.";
     const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
     const chosen = target ?? (self ? u.id : null);
     const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];
@@ -144,6 +144,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     const gone = (side: string) => B.units.filter((u) => u.side === side && u.gone).map((u) => `${typeOf(u).name} ${u.gone}`).join(", ") || "none";
     return `<main class="page"><h1>${win ? "The field is yours" : B.outcome === "retreat" ? "You withdraw" : "The line is broken"}</h1>
       <p>${scenario(j).name}, round ${B.round}${B.nightfall ? ", at nightfall" : ""}. Your losses: ${gone("player")}. Theirs: ${gone("enemy")}.</p>
+      ${win ? "" : `<p><b>What went wrong.</b> ${whyLost(j)}</p>`}
       ${j.index === 1 && win && !captured(j, "duncan") ? `<p>${DUNCAN_FLED}</p>` : ""}
       <h2>How was that one?</h2>${scale("fun", "Fun", "Dull", "Great")}${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("clear", "Did you know what was going on?", "Lost", "Clear")}
       <label>Anything to add?<textarea rows="2" maxlength="600">${esc(note)}</textarea></label>
@@ -154,7 +155,7 @@ export function mount(root: HTMLElement, store: Store | null): void {
     return `<main class="page"><h1>${s.title}</h1>${reply ? `${speech(reply.choice.reply)}<p><b>${reply.choice.effect}</b></p><button class="big" data-do="march">March on</button>`
       : `${s.lines.map(speech).join("")}<div class="choices">${s.choices.map((c) => `<button data-flag="${c.flag}">${esc(c.label)}</button>`).join("")}</div>`}</main>`;
   }
-  const done = () => `<main class="page"><h1>The ford is open</h1><p>That's the end of the prototype. Voss will have a fourth oath ready by morning.</p>
+  const done = () => `<main class="page"><h1>The ford is open</h1>${closing(j.flags).map(speech).join("")}<p>That's the end of the prototype.</p>
     <p>Send your feedback to whoever gave you this game. Nothing is sent unless you do it.</p>${sharing()}<button data-do="restart">Play again from the start</button></main>`;
 
   // ---- Drawing and tapping ----

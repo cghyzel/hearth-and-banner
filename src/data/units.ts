@@ -11,9 +11,9 @@ export type UnitType = {
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  wall: { name: "Lock shields", rest: 2, text: "This unit and its neighbours in the row take 35% less until its next turn." },
+  wall: { name: "Lock shields", rest: 1, text: "This unit and its neighbours in the row take 45% less until it acts again. Can be held turn after turn." },
   brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at every melee attack until the next turn." },
-  cleave: { name: "Hew", rest: 2, text: "Hit one enemy, and those either side of it for just over half." },
+  cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back." },
@@ -21,10 +21,10 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
-  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale." },
+  hold: { name: "Not one step", rest: 4, text: "Your whole front row guards and gains 6 morale. Doesn't use the turn." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
   loose: { name: "Loose together", rest: 3, text: "Every ranged unit on your side shoots one enemy for 60% damage." },
-  cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side hits 20% harder until each unit's next turn." },
+  cry: { name: "Burning-day cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
 };
 
 const list: UnitType[] = [
@@ -48,11 +48,11 @@ const list: UnitType[] = [
       bio: "She has held a border tower for nine winters since her husband rode out of it. Counts everything twice." } },
   { id: "wymond", name: "Wymond Carrow", reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, mounted: true, skill: "charge",
     note: "Light riders. Quick, not sturdy.",
-    general: { epithet: "Rider of the debatable land", command: "ride", invented: true, trait: "Your side acts sooner: +2 speed.",
+    general: { epithet: "Rider of the debatable land", command: "ride", invented: true, trait: "Your side acts sooner: +1 speed.",
       bio: "Knows every ford between two kingdoms, mostly from leaving in a hurry. Owes money in both." } },
   { id: "hild", name: "Hild Ravensworth", reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, skill: "aimed",
     note: "Bow company. Best in the back row.",
-    general: { epithet: "Bow-reeve of the dale", command: "loose", invented: true, trait: "Your ranged units hit 15% harder.",
+    general: { epithet: "Bow-reeve of the dale", command: "loose", invented: true, trait: "Your ranged units hit 10% harder.",
       bio: "Speaks for forty farms that have been burned by both sides. Will follow anyone who feeds people first." } },
   { id: "duncan", name: "Duncan mac Raith", reach: "melee", attack: 25, armour: 11, speed: 11, morale: 63, skill: "cleave",
     note: "Axe company. Wants the front.",

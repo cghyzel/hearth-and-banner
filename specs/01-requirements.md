@@ -16,6 +16,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-12** Guarding SHALL reduce damage until the unit's next turn.
 - **R-13** THE GAME SHALL forecast damage before an action is confirmed, and the result SHALL fall inside the forecast.
 - **R-14** Skills and commands SHALL need turns to recover before they can be used again.
+- **R-16** A battle cry's extra damage SHALL last through each ally's next action.
+- **R-17** Stepping forward SHALL leave a unit guarding, so a reserve can arrive alive.
+- **R-18** Locked shields SHALL cover the unit and its neighbours until the unit that called it acts again, and MAY be
+  held turn after turn.
 - **R-15** Rain SHALL weaken ranged attacks; the ford SHALL weaken charges and units wading.
 
 ## Morale
@@ -23,23 +27,35 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-21** WHILE morale is under 40 a unit SHALL waver and hit less hard; WHEN it reaches 0 the unit SHALL flee.
 - **R-22** A general SHALL be able to rally a unit.
 
+- **R-23** WHILE a general has two or more companies beside or behind them, their household SHALL take part of any blow
+  aimed at them, so no general falls before acting to a simple rush.
+
+- **R-24** Words SHALL be free and blows SHALL cost the turn: after a rally, "Not one step" or "Burning-day cry", the
+  general SHALL still act.
+
 ## Ending
 - **R-30** A battle SHALL end when one side has nobody left, when the player retreats, or at nightfall after round 15,
   judged by the share of troops standing.
 - **R-31** Auto-resolve SHALL use the same rules as play by hand.
 
+- **R-32** After a defeat, THE GAME SHALL say in one or two lines what went wrong, drawn from that battle.
+
 ## Generals
 - **R-40** Generals SHALL each have a portrait, a voice, a signature command and a trait that helps their side.
 - **R-41** Generals SHALL join only through story or conquest, never by hiring.
 - **R-42** Hild SHALL join through the choice after battle 1, and a different reward SHALL come from refusing her.
-- **R-43** Duncan SHALL be recruitable only if captured: beaten to the last man, not frightened off the field.
+- **R-43** Duncan SHALL be recruitable only if captured. He SHALL be captured if beaten while at least 6 of his 8 companies
+  still stand, and flee if his side breaks first. The text SHALL match what happened.
+- **R-44** The last battle SHALL close with a scene that reflects who was recruited and whether Voss was taken.
 
 ## Journey
 - **R-50** THE GAME SHALL offer three linked battles, with a muster before each and a retry after a defeat.
 - **R-51** THE GAME SHALL save after every action and resume mid-battle; an unreadable save SHALL be dropped safely.
 - **R-52** After a battle, THE GAME SHALL collect ratings and a comment and turn them into text to copy or share. It SHALL
   NOT send anything anywhere itself.
-- **R-53** A text version SHALL play the same rules, listing the state and every legal action.
+- **R-54** WHEN a story choice wins a company, the next suggested line-up SHALL include it.
+- **R-53** A text version SHALL play the same rules, listing the state, every legal action, and
+  how long resting abilities need.
 
 ## Screen
 - **R-60** At 1210×834 and 834×1210, the whole battle SHALL fit without scrolling.

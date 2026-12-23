@@ -18,10 +18,10 @@ export const BATTLES: Scenario[] = [
     enemy: line(["axemen", "spearmen", "axemen", null], [null, "archers", null, null]),
     pool: ["aldith", "wymond", "menatarms", "spearmen", "axemen", "archers"],
     suggested: line(["wymond", "aldith", "menatarms", null], [null, "archers", "spearmen", null]) },
-  { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, limit: 8, wits: 0.88,
+  { name: "The Long Acre", place: "Below the moor, a week later", field: { ford: false, rain: false }, limit: 8, wits: 0.95,
     intro: [
       { who: "aldith", text: "That's no raid. Eight companies, and a man in front of them singing." },
-      { who: "wymond", text: "Duncan mac Raith. Once his men start to break, he goes with them. If you want him taken, go for him early." },
+      { who: "wymond", text: "Duncan mac Raith. Lose three of his companies and he'll slip away. If you want him taken, clear a neighbour or two, then go for him." },
     ],
     enemy: line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", "spearmen", "chaplain", "archers"]),
     pool: ["aldith", "wymond", "menatarms", "spearmen", "spearmen", "axemen", "archers", "archers", "crossbows", "knights", "chaplain"],

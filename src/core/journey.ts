@@ -1,23 +1,33 @@
 import { BATTLES } from "../data/battles";
 import { DUNCAN, HILD, type Flag, type Scene } from "../data/story";
 import { UNITS, type TypeId } from "../data/units";
-import { type Action, type Battle, type Event, type Placement, alive, createBattle, current, legalActions, perform } from "./battle";
+import { type Action, type Battle, type Event, type Placement, alive, typeOf, createBattle, current, legalActions, perform } from "./battle";
 import { autoResolve, decide } from "./tactics";
 
 export type Rating = { battle: number; outcome: string; fun?: number; hard?: number; clear?: number; note?: string };
 export type Journey = {
-  version: 1; seed: number; stage: "muster" | "battle" | "result" | "story" | "done"; index: number; tries: number;
+  version: 2; seed: number; stage: "muster" | "battle" | "result" | "story" | "done"; index: number; tries: number;
   flags: Flag[]; line: Placement[]; battle: Battle | null; auto: boolean; ratings: Rating[];
 };
 
-const fresh = (index: number) => structuredClone(BATTLES[index].suggested);
+/** R-54: whoever you have just won takes a place in the suggested line. */
+function fresh(index: number, flags: Flag[] = []): Placement[] {
+  const line = structuredClone(BATTLES[index].suggested);
+  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers", "crossbows"]], horses: ["knights", ["wymond"]],
+    duncan: ["duncan", ["menatarms"]], ransom: ["axemen", ["menatarms"]], voss: null };
+  for (const f of flags) {
+    const s = swaps[f], spot = s && s[1].map((t) => line.find((p) => p.type === t)).find(Boolean);
+    if (s && spot) spot.type = s[0];
+  }
+  return line;
+}
 export const newJourney = (seed: number): Journey =>
-  ({ version: 1, seed, stage: "muster", index: 0, tries: 0, flags: [], line: fresh(0), battle: null, auto: false, ratings: [] });
+  ({ version: 2, seed, stage: "muster", index: 0, tries: 0, flags: [], line: fresh(0), battle: null, auto: false, ratings: [] });
 export const scenario = (j: Journey) => BATTLES[j.index];
 
 /** Every company that may be mustered, including those won along the way. */
 export function pool(j: Journey): TypeId[] {
-  const won: Record<Flag, TypeId[]> = { hild: ["hild"], horses: ["knights"], duncan: ["duncan"], ransom: ["axemen", "axemen"] };
+  const won: Record<Flag, TypeId[]> = { hild: ["hild"], horses: ["knights"], duncan: ["duncan"], ransom: ["axemen", "axemen"], voss: [] };
   return [...scenario(j).pool, ...j.flags.flatMap((f) => won[f])];
 }
 
@@ -66,6 +76,20 @@ export function outcomeText(j: Journey): string {
   return `${b.outcome}${j.auto ? " (auto)" : ""} in round ${b.round}${b.nightfall ? ", at nightfall" : ""}; yours left ${men("player")}, theirs ${men("enemy")}`;
 }
 
+/** R-32: what went wrong, drawn from the battle itself. */
+export function whyLost(j: Journey): string {
+  const b = j.battle!;
+  if (b.outcome === "retreat") return "You left the field before it was decided.";
+  if (b.nightfall) return "Night fell with more of them standing than of yours. Guarding holds a line, but it doesn't win one.";
+  const lost = b.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound);
+  const first = lost[0], name = typeOf(first).name;
+  const start = `${name} went first, in round ${first.goneRound}.`;
+  if (typeOf(first).general) return `${start} Losing a general shakes everyone. Keep two companies close and they shield each other.`;
+  if (lost.filter((u) => u.gone === "fled").length >= 3) return `${start} Then the line lost its nerve: ${lost.filter((u) => u.gone === "fled").length} companies ran with men still standing. Rally the ones whose lower bar runs short.`;
+  if (first.row === 0 && typeOf(first).armour < 9) return `${start} They're lightly armoured, and the front row takes the worst of it.`;
+  return `${start} That left a gap for whoever stood behind. Guard a tired company, or step a fresh one forward.`;
+}
+
 export const captured = (j: Journey, type: TypeId) =>
   j.battle?.outcome === "win" && j.battle.units.some((u) => u.side === "enemy" && u.type === type && u.gone === "captured");
 
@@ -88,8 +112,8 @@ export function choose(j: Journey, flag: Flag): Journey {
 }
 
 function march(j: Journey): Journey {
-  if (j.index === BATTLES.length - 1) return { ...j, stage: "done", battle: null };
-  return { ...j, index: j.index + 1, tries: 0, stage: "muster", line: fresh(j.index + 1), battle: null, auto: false };
+  if (j.index === BATTLES.length - 1) return { ...j, stage: "done", flags: captured(j, "voss") ? [...j.flags, "voss"] : j.flags, battle: null };
+  return { ...j, index: j.index + 1, tries: 0, stage: "muster", line: fresh(j.index + 1, j.flags), battle: null, auto: false };
 }
 
 export function feedbackText(j: Journey): string {

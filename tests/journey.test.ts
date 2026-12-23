@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scene, type Journey } from "../src/core/journey";
+import { act, actions, autoBattle, begin, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, pool, rate, scene, whyLost, type Journey } from "../src/core/journey";
+import { createBattle, perform } from "../src/core/battle";
+import { closing } from "../src/data/story";
 import { decide } from "../src/core/tactics";
 import { BATTLES } from "../src/data/battles";
 import { COMMANDS, UNITS } from "../src/data/units";
@@ -41,6 +43,39 @@ describe("generals", () => {
     expect(scene(how("fled"))).toBeNull();
     expect(next(how("fled")).index).toBe(2);
     expect(pool(choose(next(how("captured")), "duncan"))).toContain("duncan");
+  });
+});
+
+describe("endings", () => {
+  it("R-43: a general is taken while most of the side stands, and slips away after", () => {
+    const beat = (standing: number) => {
+      const b = createBattle([{ type: "axemen", row: 0, col: 0 }], BATTLES[1].enemy, BATTLES[1].field, 4);
+      const d = b.units.find((u) => u.type === "duncan")!;
+      d.troops = 1;
+      b.units.filter((u) => u.side === "enemy" && u !== d).slice(standing - 1).forEach((u) => { u.gone = "fallen"; });
+      b.order = ["p1", ...b.order.filter((id) => id !== "p1")];
+      return perform(b, { kind: "attack", target: d.id }).battle.units.find((u) => u.id === d.id)!.gone;
+    };
+    expect([beat(8), beat(6), beat(5), beat(3)]).toEqual(["captured", "captured", "fled", "fled"]);
+  });
+  it("R-32: a defeat explains itself", () => {
+    for (let s = 0; s < 30; s++) {
+      const j = { ...newJourney(s), index: 2, line: LINES.spears };
+      const b = play(2, PLAYERS.careless, s, LINES.spears);
+      if (b.outcome === "loss") expect(whyLost({ ...j, battle: b })).toMatch(/round \d+|Night fell/);
+    }
+  });
+  it("R-44: the closing scene follows your choices", () => {
+    const who = (f: Parameters<typeof closing>[0]) => closing(f).map((l) => l.who);
+    expect(who(["hild", "duncan", "voss"])).toEqual(["voss", "aldith", "duncan", "hild"]);
+    expect(who(["horses", "ransom"])).toEqual(["aldith", "wymond", "wymond"]);
+  });
+  it("R-54: a company just won is in the next suggested line", () => {
+    const story = next(won(newJourney(1)));
+    expect(choose(story, "hild").line.some((p) => p.type === "hild")).toBe(true);
+    const horses = choose(story, "horses");
+    expect(horses.line.filter((p) => p.type === "knights")).toHaveLength(2);
+    expect(lineProblem(horses)).toBeNull();
   });
 });
 

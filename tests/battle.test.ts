@@ -18,12 +18,12 @@ describe("formation and turns", () => {
     expect(createBattle(nine.slice(0, 8), [p("archers", 0, 0)], open, 1).units).toHaveLength(9);
   });
   it("R-02: everyone acts once a round, faster units generally first", () => {
-    const b = createBattle([p("crossbows", 0, 0), p("knights", 0, 1)], [p("menatarms", 0, 0)], open, 3);
+    const b = createBattle([p("crossbows", 0, 0), p("knights", 0, 1)], [p("chaplain", 0, 0)], open, 3);
     expect([...b.order].sort()).toEqual(["e1", "p1", "p2"]);
     expect(b.order[0]).toBe("p2");
     expect(b.order[2]).toBe("p1");
     const led = createBattle([p("menatarms", 0, 0), p("wymond", 0, 1)], [p("menatarms", 0, 0)], open, 3);
-    expect(speed(led, unit(led, "p1"))).toBe(speed(b, unit(b, "e1")) + 2);
+    expect(speed(led, unit(led, "p1"))).toBe(speed(led, unit(led, "e1")) + 1);
   });
   it("R-03: the same seed gives the same battle", () => {
     const go = () => autoResolve(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0), p("archers", 1, 0)], open, 42), 0.5);
@@ -100,6 +100,31 @@ describe("fighting", () => {
     expect(legalActions(b).some((a) => a.kind === "skill")).toBe(false);
     expect(() => perform(b, { kind: "skill", target: "e1" })).toThrow();
   });
+  it("R-16: the cry strengthens each ally's next action, then fades", () => {
+    const b = turn(createBattle([p("duncan", 0, 0), p("menatarms", 0, 2)], [p("menatarms", 0, 0), p("menatarms", 0, 1)], open, 5), "p1");
+    const plain = hit(turn(b, "p2"), attack("e1"));
+    let after = perform(b, { kind: "command", target: "p1" }).battle;
+    while (current(after).id !== "p2") after = perform(after, { kind: "guard" }).battle;
+    unit(after, "e1").guard = false;
+    expect(hit(after, attack("e1"))).toBeGreaterThan(plain);
+    expect(unit(perform(after, attack("e1")).battle, "p2").fury).toBe(false);
+  });
+  it("R-17: a unit stepping forward arrives guarding", () => {
+    const b = turn(createBattle([p("knights", 1, 0), p("aldith", 0, 1)], [p("axemen", 0, 0)], open, 5), "p1");
+    expect(unit(perform(b, { kind: "swap" }).battle, "p1").guard).toBe(true);
+  });
+  it("R-18: locked shields last until their caller acts again, and can be held", () => {
+    let b = turn(createBattle([p("menatarms", 0, 0), p("spearmen", 0, 1)], [p("axemen", 0, 0)], open, 5), "p1");
+    b = perform(b, { kind: "skill", target: "p1" }).battle;
+    for (let i = 0; i < 6 && current(b).id !== "p1"; i++) { expect(unit(b, "p2").wall).toBe("p1"); b = perform(b, { kind: "guard" }).battle; }
+    expect(unit(b, "p2").wall).toBeNull();
+    expect(legalActions(b).some((a) => a.kind === "skill")).toBe(true);
+  });
+  it("R-23: two companies close by shield a general", () => {
+    const lone = turn(createBattle([p("knights", 0, 0)], [p("duncan", 0, 1), p("axemen", 0, 0)], open, 5), "p1");
+    const held = turn(createBattle([p("knights", 0, 0)], [p("duncan", 0, 1), p("axemen", 0, 0), p("archers", 1, 1)], open, 5), "p1");
+    expect(hit(held, attack("e1"))).toBeLessThan(hit(lone, attack("e1")) * 0.75);
+  });
   it("R-15: rain spoils bows; the ford spoils charges and slows waders", () => {
     expect(hit(duel("archers", "axemen", { ford: false, rain: true }), attack("e1"))).toBeLessThan(hit(duel("archers", "axemen"), attack("e1")));
     const ford = { ford: true, rain: false };
@@ -130,6 +155,15 @@ describe("morale and ending", () => {
     unit(b, "p2").morale = 20;
     expect(unit(perform(b, { kind: "rally", target: "p2" }).battle, "p2").morale).toBe(40);
     expect(legalActions(turn(b, "p2")).some((a) => a.kind === "rally")).toBe(false);
+  });
+  it("R-24: words are free, blows are not", () => {
+    const b = turn(createBattle([p("aldith", 0, 0), p("archers", 1, 0)], [p("axemen", 0, 0)], open, 2), "p1");
+    const held = perform(b, { kind: "command", target: "p1" }).battle;
+    expect(current(held).id).toBe("p1");
+    const rallied = perform(held, { kind: "rally", target: "p2" }).battle;
+    expect(current(rallied).id).toBe("p1");
+    expect(legalActions(rallied).some((a) => a.kind === "command" || a.kind === "rally")).toBe(false);
+    expect(perform(rallied, attack("e1")).battle.order[0]).not.toBe("p1");
   });
   it("R-30: battles end by victory, retreat or nightfall", () => {
     let b = createBattle([p("aldith", 0, 0), p("menatarms", 0, 1)], [p("aldith", 0, 0)], open, 9);
