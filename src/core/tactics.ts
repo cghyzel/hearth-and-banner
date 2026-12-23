@@ -10,18 +10,18 @@ export function worth(b: Battle, a: Action): number {
   if (a.kind === "retreat") return -999;
   if (a.kind === "guard") return u.row === 0 ? 5 + hurt * 14 : 2;
   if (a.kind === "swap") {
-    const other = mates.find((x) => x.col === u.col && x.row !== u.row);
+    const other = a.col !== undefined ? undefined : mates.find((x) => x.col === u.col && x.row !== u.row);
     const tough = (x: typeof u) => typeOf(x).armour * x.troops / 100;
     const wantsFront = t.reach === "melee" && t.id !== "chaplain";
-    if (u.row === 1 && wantsFront && !other) return 30;
-    if (u.row === 1 && wantsFront && other) return tough(u) > tough(other) + 5 ? 22 : 1;
+    if (u.row === 1 && wantsFront && !other) return 30 - (a.col !== undefined ? 2 : 0);
+    if (u.row === 1 && wantsFront && other) return tough(u) > tough(other) + 5 ? 22 : -60;
     if (u.row === 0 && other && !wantsFront && tough(other) > tough(u) + 4) return 20;
-    return -5;
+    return -60;
   }
   if (a.kind === "rally") { const x = unit(b, a.target); return x.morale < 55 ? 200 - x.morale : -5; }
   if (a.kind === "skill") {
     const x = unit(b, a.target);
-    if (t.skill === "tend") return Math.min(18, x.max - x.troops) + (x.morale < 45 ? 12 : 3);
+    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? Math.min(20, y.max - y.troops) : y.row === x.row && Math.abs(y.col - x.col) === 1 ? Math.min(10, y.max - y.troops) : 0), 0) + (x.morale < 45 ? 12 : 3);
     if (t.skill === "wall") return mates.filter((m) => m.row === u.row && Math.abs(m.col - u.col) <= 1).length * 7;
     if (t.skill === "brace") return u.row === 0 ? 11 + foes.filter((f) => typeOf(f).mounted).length * 4 : 0;
   }

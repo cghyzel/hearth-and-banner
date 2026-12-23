@@ -12,12 +12,12 @@ export type UnitType = {
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
   wall: { name: "Lock shields", rest: 1, text: "This unit and its neighbours in the row take 45% less until it acts again. Can be held turn after turn." },
-  brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at every melee attack until the next turn." },
+  brace: { name: "Set spears", rest: 1, text: "Take 45% less, and strike back at melee attacks on this unit, those beside it and the one in front, until the next turn." },
   cleave: { name: "Hew", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
   volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for half damage each." },
   aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
   charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back." },
-  tend: { name: "Tend", rest: 2, text: "Return 18 troops to an ally's ranks and lift its morale by 12." },
+  tend: { name: "Tend", rest: 2, text: "Return 20 troops and 12 morale to an ally, and half that to those beside it." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {

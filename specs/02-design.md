@@ -23,6 +23,9 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 - Turn order: speed plus a seeded 0–4, rolled each round.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 
+- A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back for the units beside
+  them and the one in front. Tend returns 20 troops, and 10 to those beside.
+
 ## Taking a general
 A beaten enemy general is captured while three quarters of their side still stands, and slips away after that. Two companies
 close by shield them, so the way in is to clear a neighbour or two first, but not three. Your own generals are only wounded.
@@ -32,5 +35,5 @@ An embroidered hanging: linen ground, wool-dyed figures, stitched borders. Yours
 madder red and walnut. A company is drawn as a crowd that thins as troops fall.
 
 ## Known simplifications
-No losses carried between battles, no equipment or levels. All characters are invented. The rules treat every company as
-100 troops.
+No losses carried between battles, no equipment or levels. All characters are invented. Most companies are 100 troops; a few enemy ones are
+larger or smaller, and say so at the muster.

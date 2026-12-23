@@ -50,6 +50,17 @@ describe("formation and turns", () => {
   });
 });
 
+describe("reserves", () => {
+  it("R-07: a reserve may step into any empty front slot", () => {
+    const b = turn(createBattle([p("aldith", 0, 0), p("knights", 1, 0)], [p("axemen", 0, 0)], open, 1), "p2");
+    const after = perform(b, { kind: "swap", col: 3 }).battle;
+    expect(unit(after, "p2")).toMatchObject({ row: 0, col: 3, guard: true });
+    expect(unit(after, "p1")).toMatchObject({ row: 0, col: 0 });
+    expect(() => perform(b, { kind: "swap", col: 0 })).toThrow();
+    expect(() => perform(turn(b, "p1"), { kind: "swap", col: 2 })).toThrow();
+  });
+});
+
 describe("fighting", () => {
   const duel = (a: TypeId, d: TypeId, field = open) => turn(createBattle([p(a, 0, 0)], [p(d, 0, 0)], field, 5), "p1");
   it("R-10: fewer troops hit less hard, and armour helps", () => {
@@ -124,6 +135,23 @@ describe("fighting", () => {
     const lone = turn(createBattle([p("knights", 0, 0)], [p("duncan", 0, 1), p("axemen", 0, 0)], open, 5), "p1");
     const held = turn(createBattle([p("knights", 0, 0)], [p("duncan", 0, 1), p("axemen", 0, 0), p("archers", 1, 1)], open, 5), "p1");
     expect(hit(held, attack("e1"))).toBeLessThan(hit(lone, attack("e1")) * 0.75);
+  });
+  it("R-19: shields and spears in front start on guard", () => {
+    const b = createBattle([p("knights", 0, 0)], [p("menatarms", 0, 0), p("axemen", 0, 1), p("spearmen", 1, 0)], open, 5);
+    expect(["e1", "e2", "e3"].map((id) => unit(b, id).guard)).toEqual([true, false, false]);
+  });
+  it("R-25: set spears strike back for their neighbours", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("archers", 0, 0), p("spearmen", 0, 1), p("archers", 0, 3)], open, 5), "p1");
+    unit(b, "e2").brace = true;
+    expect(forecast(b, attack("e1"))[0].counter).toBe(true);
+    expect(forecast(b, attack("e3"))[0].counter).toBe(false);
+    expect(unit(perform(b, attack("e1")).battle, "p1").troops).toBeLessThan(100);
+  });
+  it("R-26: a wall falls with the company that made it", () => {
+    const b = turn(createBattle([p("axemen", 0, 0)], [p("menatarms", 0, 0), p("archers", 0, 1)], open, 5), "p1");
+    unit(b, "e1").wall = unit(b, "e2").wall = "e1";
+    unit(b, "e1").troops = 1;
+    expect(unit(perform(b, attack("e1")).battle, "e2").wall).toBeNull();
   });
   it("R-15: rain spoils bows; the ford spoils charges and slows waders", () => {
     expect(hit(duel("archers", "axemen", { ford: false, rain: true }), attack("e1"))).toBeLessThan(hit(duel("archers", "axemen"), attack("e1")));

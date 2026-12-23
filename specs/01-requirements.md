@@ -10,6 +10,9 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-05** Melee units in the back row SHALL NOT attack; spears SHALL reach from it, and ranged units SHALL hit either row.
 - **R-06** Changing row SHALL swap a unit with whatever is in the slot in front of or behind it, and use its turn.
 
+- **R-07** A back-row unit SHALL be able to step into any empty front slot, not only its own column's.
+- **R-08** A line SHALL have one or two generals, never more.
+
 ## Fighting
 - **R-10** Fewer troops SHALL mean weaker attacks, and armour SHALL reduce damage.
 - **R-11** Spears SHALL blunt a cavalry charge and strike back at it.
@@ -20,6 +23,9 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-17** Stepping forward SHALL leave a unit guarding, so a reserve can arrive alive.
 - **R-18** Locked shields SHALL cover the unit and its neighbours until the unit that called it acts again, and MAY be
   held turn after turn.
+- **R-19** Shield companies and spearmen in the front row SHALL begin the battle on guard.
+- **R-25** Set spears SHALL strike back at melee attacks on the spearmen, the units beside them and the unit in front.
+- **R-26** Cover from locked shields SHALL end when the company that called it leaves the field.
 - **R-15** Rain SHALL weaken ranged attacks; the ford SHALL weaken charges and units wading.
 
 ## Morale

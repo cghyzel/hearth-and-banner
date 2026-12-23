@@ -24,6 +24,7 @@ export const LINES: Record<string, Placement[]> = {
   allShoot: L(["aldith", "menatarms", "menatarms", "spearmen"], ["archers", "archers", "crossbows", "hild"]),
   horse: L(["knights", "knights", "wymond", "aldith"], ["spearmen", "spearmen", "chaplain", "crossbows"]),
   axes: L(["axemen", "duncan", "axemen", "axemen"], ["archers", "crossbows", "chaplain", "spearmen"]),
+  best: L(["knights", "duncan", "axemen", "wymond"], ["spearmen", "crossbows", "archers", "archers"]),
   swift: L(["knights", "axemen", "menatarms", "wymond"], ["spearmen", "spearmen", "archers", "archers"]),
   spears: L(["spearmen", "aldith", "spearmen", "menatarms"], ["crossbows", "archers", "chaplain", "archers"]),
 };

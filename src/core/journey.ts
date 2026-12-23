@@ -1,7 +1,7 @@
 import { BATTLES } from "../data/battles";
 import { DUNCAN, HILD, type Flag, type Scene } from "../data/story";
 import { UNITS, type TypeId } from "../data/units";
-import { type Action, type Battle, type Event, type Placement, alive, typeOf, createBattle, current, legalActions, perform } from "./battle";
+import { type Action, type Battle, type Event, type Placement, alive, typeOf, yielded, createBattle, current, legalActions, perform } from "./battle";
 import { autoResolve, decide } from "./tactics";
 
 export type Rating = { battle: number; outcome: string; fun?: number; hard?: number; clear?: number; note?: string };
@@ -13,11 +13,17 @@ export type Journey = {
 /** R-54: whoever you have just won takes a place in the suggested line. */
 function fresh(index: number, flags: Flag[] = []): Placement[] {
   const line = structuredClone(BATTLES[index].suggested);
-  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers", "crossbows"]], horses: ["knights", ["wymond"]],
-    duncan: ["duncan", ["menatarms"]], ransom: ["axemen", ["menatarms"]], voss: null };
+  const swaps: Record<Flag, [TypeId, TypeId[]] | null> = { hild: ["hild", ["archers", "crossbows"]], horses: ["knights", ["menatarms"]],
+    duncan: ["duncan", ["menatarms", "wymond"]], ransom: ["crossbows", ["archers", "chaplain"]], voss: null };
   for (const f of flags) {
     const s = swaps[f], spot = s && s[1].map((t) => line.find((p) => p.type === t)).find(Boolean);
     if (s && spot) spot.type = s[0];
+  }
+  // R-08: a newcomer takes an older general's place, and a plain company fills in.
+  const newest = flags.at(-1);
+  for (const old of ["wymond", "hild", "aldith"] as TypeId[]) {
+    const spot = line.find((p) => p.type === old);
+    if (spot && old !== newest && line.filter((p) => UNITS[p.type].general).length > 2) spot.type = spot.row ? "archers" : "axemen";
   }
   return line;
 }
@@ -27,7 +33,7 @@ export const scenario = (j: Journey) => BATTLES[j.index];
 
 /** Every company that may be mustered, including those won along the way. */
 export function pool(j: Journey): TypeId[] {
-  const won: Record<Flag, TypeId[]> = { hild: ["hild"], horses: ["knights"], duncan: ["duncan"], ransom: ["axemen", "axemen"], voss: [] };
+  const won: Record<Flag, TypeId[]> = { hild: ["hild"], horses: ["knights"], duncan: ["duncan"], ransom: ["crossbows", "crossbows"], voss: [] };
   return [...scenario(j).pool, ...j.flags.flatMap((f) => won[f])];
 }
 
@@ -41,6 +47,7 @@ export function lineProblem(j: Journey, line = j.line): string | null {
   if (line.length > scenario(j).limit) return `This battle has room for ${scenario(j).limit}.`;
   if (new Set(line.map((p) => `${p.row}${p.col}`)).size < line.length) return "Two companies can't share a slot.";
   if (!line.some((p) => UNITS[p.type].general)) return "Somebody has to lead. Add a general.";
+  if (line.filter((p) => UNITS[p.type].general).length > 2) return "Two generals at most. A third would only argue.";
   if (!line.some((p) => p.row === 0)) return "Put at least one company in the front row.";
   return null;
 }
@@ -75,6 +82,16 @@ export function outcomeText(j: Journey): string {
   const men = (s: "player" | "enemy") => alive(b, s).reduce((n, u) => n + u.troops, 0);
   return `${b.outcome}${j.auto ? " (auto)" : ""} in round ${b.round}${b.nightfall ? ", at nightfall" : ""}; yours left ${men("player")}, theirs ${men("enemy")}`;
 }
+
+/** Things worth knowing after a battle that the losses alone don't say. */
+export function aftermath(j: Journey): string[] {
+  const b = j.battle!;
+  const hurt = b.units.filter((u) => u.gone === "wounded").map((u) => typeOf(u).name);
+  return [...(yielded(b) ? [b.outcome === "win" ? "Only their chaplain was left standing, and he yielded." : "Only your chaplain was left standing, and he yielded."] : []),
+    ...(hurt.length ? [`${hurt.join(" and ")} ${hurt.length > 1 ? "were" : "was"} wounded, but will be fit for the next fight.`] : [])];
+}
+/** Swordsmen and riders behind the line can't strike until they step forward. */
+export const idle = (line: Placement[]) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain").map((p) => UNITS[p.type].name);
 
 /** R-32: what went wrong, drawn from the battle itself. */
 export function whyLost(j: Journey): string {

@@ -30,7 +30,7 @@ header div { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .slot { position: relative; min-height: 0; min-width: 0; padding: 2px 8px 5px; border: 2px dashed #2b2a3322; border-radius: 6px; background: none; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 button.slot { background: #2d5a7b1c; border-style: solid; border-color: #2d5a7b55; } button.slot.enemy { background: #a5382f1a; border-color: #a5382f55; }
 .company { flex: 1 1 0; min-height: 0; width: 100%; }
-.name { font-size: 17px; line-height: 1.15; font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; align-self: flex-start; padding-right: 34px; }
+.name { font-size: 17px; line-height: 1.2; font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; align-self: flex-start; padding-right: 32px; letter-spacing: -.02em; } .lines .name { padding-right: 0; }
 .count { position: absolute; right: 8px; bottom: 17px; font-weight: 700; font-size: 18px; line-height: 1.15; }
 .bars { width: 100%; display: grid; gap: 2px; margin-top: 2px; } .bars i { height: 6px; border-radius: 3px; background: linear-gradient(var(--c), var(--c)) 0 0 / var(--v) 100% no-repeat #2b2a332e; }
 .troops { --c: var(--woad); } .enemy .troops { --c: var(--madder); } .bars .morale { --c: #a87a10; height: 4px; }
@@ -39,6 +39,7 @@ button.slot { background: #2d5a7b1c; border-style: solid; border-color: #2d5a7b5
 .tag, .cast, .shout { position: absolute; top: 4px; left: 4px; font-size: 15px; line-height: 1.2; padding: 1px 7px; border-radius: 4px; background: var(--ink); color: var(--linen); white-space: nowrap; }
 .cast { left: auto; right: 4px; background: var(--madder); font-weight: 700; font-size: 17px; } .shout { top: auto; left: 50%; bottom: 46%; transform: translateX(-50%); background: var(--weld); color: var(--ink); font-weight: 700; z-index: 2; }
 .pop { position: absolute; top: 18%; left: calc(50% + var(--i) * 12px); font-size: 30px; color: var(--madder); -webkit-text-stroke: 5px var(--linen); paint-order: stroke fill; z-index: 3; } .pop.good { color: var(--moss); }
+.slot.open { border: 2px dashed var(--woad); justify-content: center; font-size: 17px; }
 .empty { margin: auto; opacity: .7; }
 
 aside { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }

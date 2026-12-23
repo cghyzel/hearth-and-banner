@@ -23,15 +23,15 @@ export const HILD: Scene = {
 export const DUNCAN: Scene = {
   title: "The singer",
   lines: [
-    { who: "duncan", text: "You kept hitting me until there was nobody left to hide behind. I respect that. My mother would've liked you." },
+    { who: "duncan", text: "You came looking for me in the middle of all that. I respect it. My mother would've liked you." },
     { who: "aldith", text: "He burned six barns." },
     { who: "duncan", text: "Five. The sixth was already on fire." },
   ],
   choices: [
     { flag: "duncan", label: "Give him back his axe and ask for his oath", reply: { who: "duncan", text: "Six barns, then. I'll build them back. After the fighting; I'm better at one than the other." },
       effect: "Duncan mac Raith joins you." },
-    { flag: "ransom", label: "Ransom him and hire axemen", reply: { who: "duncan", text: "They'll pay. They'll moan about it, but they'll pay." },
-      effect: "Two more companies of axemen join you. Duncan goes home." },
+    { flag: "ransom", label: "Ransom him and hire Flemish crossbowmen", reply: { who: "duncan", text: "They'll pay. They'll moan about it, but they'll pay." },
+      effect: "Two more companies of crossbowmen join you. Duncan goes home." },
   ],
 };
 export const DUNCAN_FLED = "Too many of his men had gone, and Duncan mac Raith slipped away with the rest. Nobody took him, so nobody can ask him to stay.";

@@ -24,6 +24,20 @@ describe("generals", () => {
     expect(lineProblem(j, [{ type: "hild", row: 0, col: 0 }])).toMatch(/no more/);
     for (const b of BATTLES) expect(b.pool).not.toContain("duncan");
   });
+  it("R-08: two generals at most, in every suggested line too", () => {
+    const j = { ...newJourney(1), index: 1, flags: ["hild" as const] };
+    const three = (["aldith", "wymond", "hild"] as const).map((type, col) => ({ type, row: 0 as const, col }));
+    expect(lineProblem(j, three)).toMatch(/Two generals/);
+    for (const a of ["hild", "horses"] as const) for (const b of ["duncan", "ransom"] as const) {
+      const two = choose({ ...next(won(newJourney(1))) }, a);
+      expect(lineProblem(two)).toBeNull();
+      const w = won(two);
+      w.battle!.units.find((u) => u.type === "duncan" && u.side === "enemy")!.gone = "captured";
+      const three_ = choose(next(w), b);
+      expect(lineProblem(three_)).toBeNull();
+      expect(three_.line.some((p) => p.type === (b === "duncan" ? "duncan" : "crossbows"))).toBe(true);
+    }
+  });
   it("R-42: the grain wins Hild or horses, never both", () => {
     const story = next(won(newJourney(1)));
     expect(story.stage).toBe("story");

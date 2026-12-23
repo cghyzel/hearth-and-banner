@@ -9,6 +9,10 @@ export type Scenario = {
   enemy: Placement[]; pool: TypeId[]; suggested: Placement[];
 };
 
+/** Larger veteran companies, named on the muster screen. */
+const strong = (list: Placement[], ...sizes: [TypeId, number][]): Placement[] =>
+  list.map((p) => { const s = sizes.find(([t]) => t === p.type); return s ? { ...p, troops: s[1] } : p; });
+
 export const BATTLES: Scenario[] = [
   { name: "Smoke at Thornbeck", place: "The Tees valley, summer 1138", field: { ford: false, rain: false }, limit: 5, wits: 0.55,
     intro: [
@@ -23,15 +27,15 @@ export const BATTLES: Scenario[] = [
       { who: "aldith", text: "That's no raid. Eight companies, and a man in front of them singing." },
       { who: "wymond", text: "Duncan mac Raith. Lose three of his companies and he'll slip away. If you want him taken, clear a neighbour or two, then go for him." },
     ],
-    enemy: line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", "spearmen", "chaplain", "archers"]),
+    enemy: strong(line(["axemen", "duncan", "menatarms", "spearmen"], ["archers", "spearmen", "chaplain", "archers"]), ["duncan", 130], ["menatarms", 130], ["axemen", 120]),
     pool: ["aldith", "wymond", "menatarms", "spearmen", "spearmen", "axemen", "archers", "archers", "crossbows", "knights", "chaplain"],
     suggested: line(["knights", "aldith", "menatarms", "wymond"], ["archers", "crossbows", "chaplain", "spearmen"]) },
   { name: "Carrow Ford", place: "The Tees in flood", field: { ford: true, rain: true }, limit: 8, wits: 0.85,
     intro: [
       { who: "wymond", text: "Named for my grandfather. He drowned in it." },
-      { who: "aldith", text: "Voss holds the far bank. The water will slow our front line for two rounds, and wet strings are no friend to a bow." },
+      { who: "aldith", text: "Voss holds the far bank. The water will slow our front line for two rounds. The mud spoils a charge all day, and wet strings are no friend to a bow." },
     ],
-    enemy: [...line(["menatarms", "voss", "axemen", "spearmen"], ["crossbows", "chaplain", "archers", null]), { type: "spearmen", row: 1, col: 3, troops: 45 }],
+    enemy: strong(line(["menatarms", "voss", "axemen", "spearmen"], ["crossbows", "chaplain", "archers", null]), ["voss", 130], ["menatarms", 130], ["axemen", 120]).concat({ type: "spearmen", row: 1, col: 3, troops: 60 }),
     pool: ["aldith", "wymond", "menatarms", "menatarms", "spearmen", "spearmen", "axemen", "archers", "archers", "crossbows", "knights", "chaplain"],
-    suggested: line(["knights", "aldith", "menatarms", "wymond"], ["spearmen", "crossbows", "chaplain", "axemen"]) },
+    suggested: line(["knights", "aldith", "menatarms", "wymond"], ["spearmen", "crossbows", "chaplain", "archers"]) },
 ];

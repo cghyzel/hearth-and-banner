@@ -18,7 +18,8 @@ export type Battle = {
 };
 export type Action =
   | { kind: "attack" | "skill" | "command" | "rally"; target: string }
-  | { kind: "guard" | "swap" | "retreat" };
+  | { kind: "guard" | "retreat" }
+  | { kind: "swap"; col?: number };
 export type Event =
   | { kind: "hit"; from: string; to: string; troops: number; counter: boolean }
   | { kind: "morale" | "heal"; to: string; amount: number }
@@ -49,12 +50,14 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
     if (slots.size !== list.length || list.some((p) => ![0, 1].includes(p.row) || ![0, 1, 2, 3].includes(p.col)))
       throw new Error("Each unit needs its own slot: 4 front, 4 back");
     return list.map((p, i): Unit => ({
-      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: 100, morale: UNITS[p.type].morale,
+      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: Math.max(100, p.troops ?? 0), morale: UNITS[p.type].morale,
       guard: false, wall: null, brace: false, fury: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
     }));
   };
   const b: Battle = { rng: seed >>> 0, round: 0, order: [], units: [...make("player", player), ...make("enemy", enemy)],
     field, outcome: null, nightfall: false, log: [] };
+  // R-19: a planned line is ready before the first blow lands.
+  for (const u of b.units) if (u.row === 0 && ["menatarms", "aldith", "spearmen"].includes(u.type)) u.guard = true;
   startRound(b);
   beginTurn(b);
   return b;
@@ -115,6 +118,10 @@ export function targets(b: Battle, kind: "attack" | "skill" | "command" | "rally
   }
 }
 
+/** R-07: empty front slots in other columns that a back-row unit may step into. */
+export const openings = (b: Battle, u: Unit): number[] =>
+  u.row === 1 ? [0, 1, 2, 3].filter((c) => c !== u.col && !at(b, u.side, 0, c)) : [];
+
 export function legalActions(b: Battle): Action[] {
   if (b.outcome) return [];
   const u = current(b);
@@ -128,13 +135,14 @@ export function legalActions(b: Battle): Action[] {
       if (!twin) out.push({ kind, target: t.id });
     }
   }
-  out.push({ kind: "guard" }, { kind: "swap" });
+  out.push({ kind: "guard" }, { kind: "swap" }, ...openings(b, u).map((col): Action => ({ kind: "swap", col })));
   if (u.side === "player") out.push({ kind: "retreat" });
   return out;
 }
 
 const isLegal = (b: Battle, a: Action) => {
   if (b.outcome) return false;
+  if (a.kind === "swap" && a.col !== undefined) return openings(b, current(b)).includes(a.col);
   if (!("target" in a)) return a.kind !== "retreat" || current(b).side === "player";
   return targets(b, a.kind).some((t) => t.id === a.target);
 };
@@ -194,7 +202,13 @@ function damage(b: Battle, s: Strike): number {
 }
 const LOW = 0.9, HIGH = 1.1;
 
-const countered = (s: Strike) => typeOf(s.from).reach === "melee" && (s.to.brace || (!!s.charge && s.to.type === "spearmen"));
+/** R-11, R-25: who strikes back. Set spears also cover the units beside them and the one in front. */
+function striker(b: Battle, s: Strike): Unit | undefined {
+  if (typeOf(s.from).reach !== "melee") return undefined;
+  if (s.to.brace || (s.charge && s.to.type === "spearmen")) return s.to;
+  return alive(b, s.to.side).find((x) => x.brace && ((x.row === s.to.row && Math.abs(x.col - s.to.col) === 1)
+    || (x.row === 1 && s.to.row === 0 && x.col === s.to.col)));
+}
 
 /** R-13: what an action would do to each unit it strikes. */
 export function forecast(b: Battle, a: Action): Forecast[] {
@@ -204,7 +218,7 @@ export function forecast(b: Battle, a: Action): Forecast[] {
     const f = out.get(s.to.id) ?? { target: s.to.id, min: 0, max: 0, counter: false };
     f.min += Math.max(1, Math.floor(d * LOW));
     f.max += Math.max(1, Math.ceil(d * HIGH));
-    f.counter ||= countered(s);
+    f.counter ||= !!striker(b, s);
     out.set(s.to.id, f);
   }
   return [...out.values()].map((f) => {
@@ -236,8 +250,9 @@ function leave(b: Battle, u: Unit, how: Gone, ev: Event[]) {
   if (general) u.gone = u.side === "player" ? "wounded" : alive(b, u.side).length >= side.length * 0.75 ? "captured" : "fled";
   else u.gone = how;
   u.goneRound = b.round;
+  for (const x of b.units) if (x.wall === u.id) x.wall = null; // R-26
   ev.push({ kind: "gone", to: u.id, how: u.gone });
-  b.log.push(`${label(u)} ${u.gone === "fled" ? "flees the field" : u.gone === "captured" ? "is taken prisoner" : u.gone === "wounded" ? "is carried from the field, wounded" : "is destroyed"}.`);
+  b.log.push(`${label(u)} ${u.gone === "fled" ? (u.troops <= 0 ? "is beaten, and slips away" : "flees the field") : u.gone === "captured" ? "is taken prisoner" : u.gone === "wounded" ? "is carried from the field, wounded" : "is destroyed"}.`);
   for (const f of alive(b, foe(u.side))) lift(f, general ? 8 : 4, ev);
   for (const a of alive(b, u.side)) shake(b, a, general ? 14 : 7, ev);
 }
@@ -270,6 +285,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   const list = strikes(b, a);
   if (a.kind === "guard") { u.guard = true; say("Guard"); lift(u, 5, ev); }
   if (a.kind === "swap") {
+    if (a.col !== undefined) u.col = a.col;
     const other = at(b, u.side, u.row ? 0 : 1, u.col);
     if (other) other.row = u.row;
     u.row = u.row ? 0 : 1;
@@ -285,10 +301,14 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     if (skill === "brace") u.brace = true;
     if (skill === "tend") {
       const x = unit(b, a.target);
-      const n = Math.min(18, x.max - x.troops);
-      x.troops += n;
-      if (n) ev.push({ kind: "heal", to: x.id, amount: n });
-      lift(x, 12, ev);
+      for (const y of alive(b, u.side)) {
+        const near = y.row === x.row && Math.abs(y.col - x.col) === 1;
+        if (y !== x && !near) continue;
+        const n = Math.min(near ? 10 : 20, y.max - y.troops);
+        y.troops += n;
+        if (n) { ev.push({ kind: "heal", to: y.id, amount: n }); b.log.push(`${label(y)} gets ${n} back, ${y.troops} standing.`); }
+        lift(y, near ? 6 : 12, ev);
+      }
     }
   }
   if (a.kind === "command") {
@@ -302,9 +322,9 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     }
   }
   for (const s of list) {
-    const back = countered(s);
+    const back = striker(b, s);
     hit(b, s, ev);
-    if (back) hit(b, { from: s.to, to: s.from, power: 0.6 }, ev, true);
+    if (back) hit(b, { from: back, to: s.from, power: 0.6 }, ev, true);
   }
   if (isFree(before, a)) { settleOutcome(b); return { battle: b, events: ev }; }
   if (wasFired) u.fury = false; // R-16: the cry lasts through the next action
@@ -314,9 +334,11 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
 
 const share = (b: Battle, side: Side) => {
   const all = b.units.filter((u) => u.side === side);
-  return alive(b, side).reduce((n, u) => n + u.troops, 0) / all.length / 100;
+  return alive(b, side).reduce((n, u) => n + u.troops, 0) / all.reduce((n, u) => n + u.max, 0);
 };
 
+/** The beaten side still has somebody on the field, but only chaplains. */
+export const yielded = (b: Battle) => !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;
 const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain");
 
 /** R-24: words are free, blows cost the turn. */
@@ -326,6 +348,7 @@ export const isFree = (b: Battle, a: Action) => a.kind === "rally"
 function settleOutcome(b: Battle) {
   if (helpless(b, "enemy")) b.outcome = "win"; // chaplains left alone yield
   else if (helpless(b, "player")) b.outcome = "loss";
+  if (b.outcome && yielded(b)) b.log.push("Only a chaplain is left standing, and he yields.");
 }
 
 function advance(b: Battle) {
