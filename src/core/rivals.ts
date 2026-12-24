@@ -82,9 +82,11 @@ function command(d: Campaign, r: RealmId, a: Army) {
     return { p, odds: mine / Math.max(1, against), value: x.pop / 20 + (x.owner === "free" ? 0.35 : 0) + (x.owner !== "free" && citiesOf(d, x.owner).length === leader && leader >= 5 ? 0.6 : 0) };
   });
   const risky = alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
+  // R-282: nobody sits outside hungry walls for ever.
+  const starved = (p: ProvinceId) => d.cities[p].siege?.army === a.id && d.cities[p].siege!.turns >= 3;
   // Some commanders gamble, so a storm isn't always settled before it starts.
   const sure = SURE + (isWinter(d) ? SNOW : 0) - BOLD * random(d);
-  const best = targets.filter((t) => t.odds > sure + (risky ? RISK : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
+  const best = targets.filter((t) => t.odds > sure + (risky ? RISK : 0) - (starved(t.p) ? 0.3 : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
   if (best && a.companies.length >= 3) { attempt(() => march(d, r, a.id, best.p)); return; }
   const siege = targets.filter((t) => t.odds > SIEGE + (isWinter(d) ? SNOW : 0) && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
   if (siege && a.companies.length >= 5 && attempt(() => besiege(d, r, a.id, siege.p))) return;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
-  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, raising, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
+  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, shutIn, raising, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
 import { END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, turnAt, type RealmId } from "../src/data/realm";
@@ -251,10 +251,22 @@ describe("round three", () => {
   it("R-277: townsfolk have their own names and strength, and building news uses the realm's troops", () => {
     const d = start(), a = led(d, "aldith"); a.companies[1].men = 100; march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!, foes = b.units.filter((u) => u.side === "enemy"), names = foes.map((u) => typeOf(u).name);
     expect(names).toContain("Town spears"); expect(foes.filter((u) => u.town).every((u) => u.folk === "scotland" && /^Town/.test(typeOf(u).name))).toBe(true); expect(typeOf(foes.find((u) => u.town && u.type === "archers")!).skill).toBe(UNITS.archers.skill);
-    expect(raising(d, "barracks")).toBe("Raises Foot knights and Shire axes."); expect(raising(d, "church")).toMatch(/Unrest falls by 5 a turn\. Raises Parish priest/);
+    expect(raising(d, "barracks")).toBe("Raises Foot knights and Shire axes."); expect(raising(d, "church")).toMatch(/Unrest falls by 5 a turn.* Raises Parish priest/);
   });
   it("R-278: nobody gives their own capital away", () => {
     const d = start(); d.armies = d.armies.filter((a) => a.at !== "london"); expect(() => letGo(d, "england", "london")).toThrow(/capital/); expect(d.cities.london.owner).toBe("england");
+  });
+  it("R-279, R-280: help arrives fresh, slipping out costs men, and a beaten storm leaves the city hungry this turn", () => {
+    const d = start(), h = led(d, "hild"), a = led(d, "aldith"), w = led(d, "wymond"); w.at = "northumbria"; d.turn = 5; d.cities.york.siege = { army: w.id, turns: 2, on: 4 }; expect(shutIn(d, h)).toBeCloseTo(0.3); a.at = "london"; d.cities.mercia.owner = "england"; a.at = "mercia"; march(d, "england", a.id, "york"); expect(shutIn(d, a)).toBe(0); expect(a.companies[1].men).toBe(100);
+    march(d, "england", h.id, "mercia"); expect(h.companies[1].men).toBe(90);
+    const e = start(), x = led(e, "aldith"); e.cities.cumbria.siege = { army: x.id, turns: 2, on: 0 }; e.cities.cumbria.fort = 4; for (const u of x.companies) u.men = 30; const n = militia(e, "cumbria").length; march(e, "england", x.id, "cumbria"); autoFight(e); expect(n).toBeGreaterThan(2); expect(e.cities.cumbria.owner).toBe("scotland"); expect(e.cities.cumbria.siege).toBeNull(); expect(walls(e, "cumbria")).toBe(0);
+  });
+  it("R-281: soldiers stand before townsfolk", () => {
+    const d = start(), h = led(d, "hild"); h.companies.push(...(["archers", "archers", "archers"] as const).map((type, i) => ({ id: 700 + i, type, men: 60, arms: 0 as const, armour: 0 as const }))); const l = defenders(d, "york"); for (const u of h.companies.slice(0, 8)) expect(l.some((k) => k.id === u.id)).toBe(true); expect(l).toHaveLength(8);
+  });
+  it("R-282: a rival storms a city it has starved", () => {
+    const d = start("scotland"), a = led(d, "aldith"); a.companies = a.companies.slice(0, 1).concat(["menatarms", "knights", "axemen", "menatarms", "crossbows", "crossbows", "archers"].map((type, i) => ({ id: 800 + i, type: type as "knights", men: 100, arms: 1 as const, armour: 1 as const }))); d.armies = d.armies.filter((x) => x === a); d.silver.england = 0; d.cities.lothian.siege = { army: a.id, turns: 3, on: 0 };
+    let n = 0; while (!d.fight && n++ < 30 && rival(d, "england")); expect(d.fight).toBeTruthy();
   });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
@@ -345,7 +357,7 @@ describe("campaign screens", () => {
     hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector("aside")!.textContent).toMatch(/Home ground.*Local spears/); hit("[data-do=attack]"); expect(root.querySelector(".ways")!.textContent).toMatch(/You: Close order.*They: Home ground/);
   });
   it("R-270: riot advice leaves out what has been done", () => {
-    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/More companies there may stop it/); expect(t).not.toMatch(/feast|low taxes/);
+    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/More companies there would stop it in London|it would take|Nothing will stop it in London/); expect(t).not.toMatch(/feast|low taxes/);
   });
   it("R-274: the realm page explains the numbers on the map", () => { begun(); hit("[data-go=realm]"); expect(root.querySelector("aside")!.textContent).toMatch(/white house counts the townsfolk/); });
   it("R-263: one tap arms a whole army", () => {

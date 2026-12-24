@@ -13,7 +13,7 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 /** What a campaign, or the title page, needs from the battle screen. */
 /** Said after a campaign battle is won: the attack, then the defence. */
 const CHEERS = [["The gates are open. Go gently: these are your people now.", "It's ours. Somebody find whoever keeps the keys.", "Quiet, now. They've had a worse day than we have.", "Put the ladders away. We live here now."],
-  ["They're going. Let them. Nobody chases anybody past the ditch.", "They'll be back. But not this season.", "Count everybody. Then count them again, and then sleep.", "The walls did their share. So did you."]];
+  ["They're going. Let them. Nobody chases anybody past the ditch.", "They'll be back. But not this season.", "Count everybody. Then count them again, and then sleep.", "Tell the bakers they can light the ovens again."]];
 export type Host = { /** A battle to fight instead of the saved one. */ battle?: Journey; keep?: (j: Journey) => void; done?: (j: Journey) => void; /** Leaves without a battle. */ leave?: () => void; /** What the way out is called. */ leaving?: string; /** Asked before leaving, when it can't be taken back. */ sure?: string };
 /** Returns what stops it, for a host that takes the screen back. */
 export function mount(root: HTMLElement, store: Store | null, host: Host = {}): () => void {
@@ -33,7 +33,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   // ---- Battle ----
   const firstMode = (): Mode => (["attack", "skill", "command", "rally"] as const).find((m) => knows(m) && targets(b(), m).length) ?? "attack";
   /** R-146: the first battle brings in orders over three rounds. */
-  const level = () => (prefs.taught || j.index || j.tries ? 3 : Math.min(3, b().round));
+  const level = () => (prefs.taught || j.custom || j.index || j.tries ? 3 : Math.min(3, b().round));
   const SINCE = { attack: 1, guard: 1, skill: 2, swap: 2, command: 3, rally: 3, wait: 3 };
   const knows = (k: keyof typeof SINCE) => SINCE[k] <= level() || (k === "swap" && !targets(b(), "attack").length);
   /** R-147: while the captains fight, the player only watches. */
@@ -158,7 +158,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       const off = !targets(B, m).length;
       return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${fresh(m)}${rest ? `<small>ready in ${rest}</small>` : !off && (m === "rally" || (m === "command" && FREE.includes(t.general!.command))) ? "<small>free, then act</small>" : off ? `<small>${reloading(u) && t.gun && m !== "rally" && m !== "command" ? "reloading" : m === "command" && t.general?.command === "relight" ? "guns are loaded" : "no target"}</small>` : ""}</button>`;
     };
-    const text = mode === "attack" ? reach(t)
+    const text = mode === "attack" ? reach(t) + (u.rush && u.folk === "scotland" && t.reach !== "ranged" ? " <b>First rush: this blow hits 25% harder.</b>" : "")
       : mode === "skill" ? SKILLS[t.skill!].text + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20. Doesn't use the turn.${again(3)}`;
     const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
     const chosen = target ?? (self ? u.id : null);
@@ -236,7 +236,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   }
 
   // ---- Before and after ----
-  const speech = (l: { who: TypeId; text: string }) => `<div class="speech">${UNITS[l.who].general ? portrait(l.who) : ""}<p><b>${UNITS[l.who].name}</b>${esc(l.text)}</p></div>`;
+  const speech = (l: { who: TypeId; text: string; town?: boolean }) => `<div class="speech">${UNITS[l.who].general ? portrait(l.who) : ""}<p><b>${l.town && !UNITS[l.who].general ? "Town spears" : UNITS[l.who].name}</b>${esc(l.text)}</p></div>`;
 
   const silver = (n: number) => `<span class="cost">${n} silver</span>`;
   function sheet(): string {
@@ -299,7 +299,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     return `<main class="page${win ? " won" : ""}"><h1>${win ? "The field is yours" : B.outcome === "retreat" ? "You withdraw" : "The line is broken"}</h1>${B.outcome === "loss" && yielded(B) ? `<p>${B.units.filter((u) => u.side === "player" && u.gone).length} of your ${B.units.filter((u) => u.side === "player").length} companies were gone, and too few men were left to go on. The rest gave up the field.</p>` : ""}
       ${win ? `<div class="triumph${scenario(j).field.ford ? " ford" : ""}" aria-hidden="true">${view(scenario(j).field.ford, scenario(j).field.snow)}<div>${alive(B, "player").sort((x, y) => Number(!!typeOf(y).general) - Number(!!typeOf(x).general)).slice(0, 5).map((u) => company(u.type, "player", u.troops, u.max, !!typeOf(u).general, u.troops, u.town ? "town" : u.folk)).join("")}</div></div>` : ""}
       ${taken.map((u) => `<div class="taken">${portrait(u.type)}<p><b>${typeOf(u).name} is your prisoner.</b> ${u.gone === "captured" ? `“${esc(TAKEN[u.type] ?? "Enough. I yield.")}”` : "There was nowhere left to run."}</p></div>`).join("")}
-      <div class="after">${speech({ who: j.army.find((c) => UNITS[c.type].general)?.type ?? (away ? "spearmen" : "aldith"), text: win && away ? CHEERS[+!j.custom!.attacking][j.seed % 4] : win ? WON[j.index] : B.outcome === "retreat" ? "Better a long walk home than a short grave here. We'll come back." : "Get them up. Get them all up, and away. We'll reckon with this tomorrow." })}</div>
+      <div class="after">${speech({ who: j.army.find((c) => UNITS[c.type].general)?.type ?? (away ? "spearmen" : "aldith"), town: away, text: win && away ? CHEERS[+!j.custom!.attacking][j.seed % 4] : win ? WON[j.index] : B.outcome === "retreat" ? "Better a long walk home than a short grave here. We'll come back." : "Get them up. Get them all up, and away. We'll reckon with this tomorrow." })}</div>
       <p>${scenario(j).name}, round ${B.round}${B.nightfall ? ", at nightfall" : ""}. ${tally("player", "Your losses")} ${tally("enemy", "Theirs")}</p>
       ${away ? "" : aftermath(j).map((l) => `<p>${l}</p>`).join("")}
       ${win || (away && j.custom!.leaderless) ? "" : `<p><b>What went wrong.</b> ${whyLost(j)}</p>`}

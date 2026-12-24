@@ -315,6 +315,7 @@ export function whyLost(j: Journey): string {
   if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner, so refill them before you buy anything else.`);
   const total = (side: "player" | "enemy") => b.units.filter((u) => u.side === side).reduce((n, u) => n + u.max, 0);
   if (j.custom?.sides && total("enemy") > total("player") * 1.2) reasons.unshift(`They had ${total("enemy")} men to your ${total("player")}. That is hard to put right in the field.`);
+  if (j.custom?.sides?.[0] === "scotland" && b.units.some((u) => u.side === "player" && u.rush && typeOf(u).reach !== "ranged" && u.type !== "chaplain") && b.round >= 2) reasons.push("Some of your companies never made their first rush. Scots win early or not at all, so send them in together.");
   const cheapest = Math.min(...j.forHire.map((t) => UNITS[t].price), KIT_COST[0]);
   if (j.silver >= Math.max(30, cheapest)) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);

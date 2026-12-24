@@ -267,3 +267,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-276** A city SHALL settle sooner under a realm that ruled it before, and the end of a siege SHALL be in the news.
 - **R-277** Townsfolk SHALL have their own names, dress and strength, whoever rules their city, and news of a building SHALL name the realm's own troops.
 - **R-278** A realm SHALL NOT let its own capital go.
+- **R-279** An army that marches into a besieged city SHALL only weaken from the turns it is there, and a city that beats off a storm SHALL stay weakened by the siege until the turn ends.
+- **R-280** An army that leaves a besieged city for another of its own SHALL lose 10% of its men, and the screen SHALL say so.
+- **R-281** Soldiers in a city SHALL take their places before townsfolk, unless a company has fewer than 40 men.
+- **R-282** A rival that has starved a city as far as it will go SHALL be readier to storm it.

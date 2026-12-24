@@ -90,7 +90,7 @@ const axeArm = (d: Dye, k = 1) => arm(held("axe", 10, -9, 35, k) + L("M6-8l3-.6"
 function native(type: TypeId, d: Dye, who: string): string | null {
   const h = HAIR[pose % HAIR.length], red = HAIR[[1, 0, 3, 4, 1, 2][pose % 6]], dark = ["#2e2a33", "#3b2f2a", "#2e2a33", "#54362a", "#2e2a33", "#3b2f2a"][pose % 6];
   if (who === "england") switch (type) {
-    case "menatarms": return legs("#8e9aa8") + mail() + L("M-9.4 0Q0 3.6 9.6 0", C.leather, 1.6) + head(face(), mailHood, helm) + sword + kite(d);
+    case "menatarms": return legs("#8e9aa8") + mail() + L("M-9.4 0Q0 3.6 9.6 0", C.leather, 1.6) + head(face(), mailHood, helm) + sword + kite({ coat: d.trim, trim: d.coat });
     case "spearmen": return legs() + torso(d.coat) + head(face(), helm) + spearArm(d) + `<g transform="translate(-1 1) scale(.94)">${kite(d)}</g>`;
     case "axemen": return legs() + padded(d.coat) + head(face(), helm, beard(h)) + axeArm(d);
     default: return null;
