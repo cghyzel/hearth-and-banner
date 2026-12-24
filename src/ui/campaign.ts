@@ -144,7 +144,7 @@ export function play(root: HTMLElement, store: Store | null): void {
 
   // ---- Pages ----
   const BECKET = `On 29 December ${END_YEAR} four knights kill Archbishop Becket in his own cathedral. The kings of Europe talk of nothing else, and this story stops here.`;
-  const ENDS = { win: ["The island is yours", "Eight provinces fly your banner, and the rest have stopped arguing."], loss: ["The last gate opens", "You have no city left. Somebody else will finish the story."], "judged-win": ["They all come to your table", `${BECKET} Nobody holds more than you do, and everybody knows it.`], "judged-loss": ["Somebody else sits at the head", `${BECKET} Another realm holds more than yours. You still have your own hearth.`] };
+  const ENDS = { win: ["The island is yours", "Your banner flies from one end of it to the other, and the rest have stopped arguing."], loss: ["The last gate opens", "You have no city left. Somebody else will finish the story."], "judged-win": ["They all come to your table", `${BECKET} Nobody holds more than you do, and everybody knows it.`], "judged-loss": ["Somebody else sits at the head", `${BECKET} Another realm holds more than yours. You still have your own hearth.`] };
   function over(): string {
     const [h, t] = ENDS[c!.over!], who = HOUSE_IDS.filter((x) => c!.lords[x].owner === you() && c!.lords[x].state !== "away");
     return `<main class="page${/win/.test(c!.over!) ? " won" : ""}"><h1>${h}</h1><p>${t}</p><div class="heads">${who.map((x) => portrait(x as TypeId)).join("")}</div>
