@@ -89,7 +89,7 @@ const list: UnitType[] = [
   { id: "mabel", name: "Mabel Harcourt", kind: "shooters", job: "Pierces armour", beats: ["shields"], reach: "ranged", attack: 23, armour: 8, speed: 9, morale: 82, price: 70, skill: "aimed",
     note: "Crossbow company. Best in the back row. Their bolts ignore half of any armour.",
     general: { epithet: "Steward of Bristol", command: "loose", invented: true, trait: "Your side loses 25% less morale.",
-      bio: "Ran a castle, a harbour and a war from the same ledger. Has never once been surprised by a siege." } },
+      bio: "Ran a castle, a harbour and a war from the same roll of accounts. Has never once been surprised by a siege." } },
   { id: "cadell", name: "Cadell ap Rhys", kind: "spears", job: "Stops horses", beats: ["riders"], reach: "reach", attack: 20, armour: 14, speed: 11, morale: 84, price: 70, skill: "brace",
     note: "Spear company. Strongest in the front row, but they strike from the back too.",
     general: { epithet: "Keeper of the high passes", command: "cry", invented: true, trait: "Your side acts sooner: +1 speed.",
