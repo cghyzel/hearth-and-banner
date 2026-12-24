@@ -1,14 +1,15 @@
-import { CRAFTS, HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
+import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, type TypeId } from "../data/units";
 import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, feast, generals, jobs, march, might, raise, raises, random, ransom, refillOne, seat, setTax,
-  startWork, transfer, truceLeft, unrestChange, yearOf, type Army, type Campaign } from "./campaign";
+  startWork, transfer, truceLeft, unrestChange, engines, isWinter, type Army, type Campaign } from "./campaign";
 
 /** How keen the computer is: it attacks when it looks this much stronger. */
 const BOLD = 1;
 /** And when it settles in to starve them out. */
 const SIEGE = 0.65;
 const SURE = 1.4;
-const G = { LEAD: 40, RISK: 1.5 };
+/** How much more it wants before leaving a threatened city empty, and before marching in winter. */
+const RISK = 1.5, SNOW = 0.15;
 /** How often it puts its cities before its armies. */
 const THRIFT = 0.8;
 const attempt = (f: () => void) => { try { f(); return true; } catch { return false; } };
@@ -54,22 +55,17 @@ function troops(d: Campaign, r: RealmId) {
   }
 }
 function works(d: Campaign, r: RealmId) {
-  // R-252: with guns coming, one city is brought on until it can make them, and silver is kept for learning.
-  const known = d.crafts[r], next = !known.includes("powder") ? CRAFTS.powder : !known.includes("handgun") ? CRAFTS.handgun : null, near = !!next && yearOf(d) >= next.year - G.LEAD;
-  const forge = near ? citiesOf(d, r).sort((x, y) => +d.cities[y].buildings.includes("smithy") * 2 + d.cities[y].dev - +d.cities[x].buildings.includes("smithy") * 2 - d.cities[x].dev || d.cities[y].pop - d.cities[x].pop)[0] : null;
-  const ready = !!forge && yearOf(d) >= next!.year && d.cities[forge].buildings.includes("smithy") && d.cities[forge].dev >= next!.dev && !citiesOf(d, r).some((p) => d.cities[p].work?.kind === "study"), keep = ready && d.silver[r] < next!.cost + 30;
   for (const p of citiesOf(d, r).sort((x, y) => d.cities[y].pop - d.cities[x].pop)) {
     const x = d.cities[p]; if (x.work) continue;
-    if (keep && d.silver[r] > next!.cost * 0.3 && !x.breach) continue;
     const open = jobs(d, p).filter((j) => !j.why && j.cost + 30 <= d.silver[r]);
-    const worth = (j: (typeof open)[number]) => random(d) * 2 + (p === forge && (j.what === "smithy" || (j.kind === "develop" && x.dev < next!.dev)) ? 5 : 0) + (j.kind === "fortify" && x.breach ? 4 : j.kind === "study" ? 6 : j.kind === "develop" ? 4.5 - 0.5 * x.dev : j.kind === "fortify" ? (foes(d, r, p).length ? 3 - x.fort * 0.8 : 0) : j.what === "market" ? 4 : j.what === "church" ? (x.unrest > 20 ? 5 : 2) : j.what === "smithy" ? 3 : 2.8);
+    const worth = (j: (typeof open)[number]) => random(d) * 2 + (j.kind === "fortify" && x.breach ? 4 : j.kind === "study" ? 6 : j.kind === "develop" ? 4.5 - 0.5 * x.dev : j.kind === "fortify" ? (foes(d, r, p).length ? 3 - x.fort * 0.8 : 0) : j.what === "market" ? 4 : j.what === "church" ? (x.unrest > 20 ? 5 : 2) : j.what === "smithy" ? 3 : 2.8);
     const best = open.map((j) => [worth(j), j] as const).sort((m, n) => n[0] - m[0])[0]?.[1];
     if (best) attempt(() => startWork(d, r, p, best.kind, best.what));
   }
 }
 
 function command(d: Campaign, r: RealmId, a: Army) {
-  const near = PROVINCES[a.at].near, mine = might(a.companies), guns = a.companies.some((u) => u.type === "cannon"), here = d.cities[a.at];
+  const near = PROVINCES[a.at].near, mine = might(a.companies), guns = engines(d, r), here = d.cities[a.at];
   // Somebody has to stay while a new city is still angry.
   const alone = armiesAt(d, a.at, r).length === 1;
   if (alone && here.owner === r && here.unrest + unrestChange(d, a.at) + 9 >= 85) return;
@@ -81,10 +77,10 @@ function command(d: Campaign, r: RealmId, a: Army) {
   });
   const risky = alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
   // Some commanders gamble, so a storm isn't always settled before it starts.
-  const sure = SURE - BOLD * random(d);
-  const best = targets.filter((t) => t.odds > sure + (risky ? G.RISK : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
+  const sure = SURE + (isWinter(d) ? SNOW : 0) - BOLD * random(d);
+  const best = targets.filter((t) => t.odds > sure + (risky ? RISK : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
   if (best && a.companies.length >= 3) { attempt(() => march(d, r, a.id, best.p)); return; }
-  const siege = targets.filter((t) => t.odds > SIEGE && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
+  const siege = targets.filter((t) => t.odds > SIEGE + (isWinter(d) ? SNOW : 0) && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
   if (siege && a.companies.length >= 5 && attempt(() => besiege(d, r, a.id, siege.p))) return;
   // Otherwise go where it is needed: a threatened or angry city, or the front.
   const need = (p: ProvinceId) => (armiesAt(d, p, r).filter((x) => x !== a).length ? -60 : 0) + danger(d, r, p) * 0.5 + (d.cities[p].unrest > 55 ? 60 : 0) + (foes(d, r, p).length ? 25 : 0) + d.cities[p].pop * 0.5;

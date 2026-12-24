@@ -1,6 +1,6 @@
 # Hearth & Banner
 
-An original medieval strategy RPG for the browser. Lead England, Scotland or the Angevins from 1138 to 1463: run cities,
+An original medieval strategy RPG for the browser. Lead England, Scotland or the Angevins from 1138 to 1170, a summer and a winter at a time: run cities,
 raise armies, study crafts, and fight battles of up to eight companies a side. Five set battles can be played on their own.
 
 ```

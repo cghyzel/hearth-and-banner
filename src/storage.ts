@@ -1,8 +1,8 @@
 import type { Campaign } from "./core/campaign";
 import type { Journey } from "./core/journey";
 import { BATTLES } from "./data/battles";
-import { HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS } from "./data/realm";
-import { UNITS } from "./data/units";
+import { END_TURN, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS } from "./data/realm";
+import { UNITS, type TypeId } from "./data/units";
 
 export const KEY = "hearth-and-banner";
 export type Store = Pick<Storage, "getItem" | "setItem">;
@@ -49,10 +49,22 @@ export function savePrefs(store: Store | null, p: Prefs): void {
 }
 /** R-240: the campaign, and the battle it is in the middle of. */
 export type CampaignSave = { campaign: Campaign; battle: Journey | null };
+/** R-255: a campaign begun when a turn was five years goes on, turn for turn, with the kinds of its new time. */
+function older(c: Campaign) {
+  if ((c.version as number) !== 3) return;
+  const now: Partial<Record<TypeId, TypeId>> = { longbowmen: "archers", handgunners: "crossbows", cannon: "crossbows", billmen: "axemen" };
+  for (const a of c.armies) { a.companies = a.companies.filter((u) => u.type !== "maud"); for (const u of a.companies) u.type = now[u.type] ?? u.type; }
+  // Whoever was left without a general goes home.
+  c.armies = c.armies.filter((a) => a.companies.some((u) => UNITS[u.type].general));
+  delete (c.lords as Record<string, unknown>).maud; for (const r of REALM_IDS) c.crafts[r] = []; c.turn = Math.min(c.turn, END_TURN - 1);
+  if (c.fight && !c.armies.some((a) => a.id === c.fight!.army)) c.fight = null;
+  c.version = 4;
+}
 export function loadCampaign(store: Store | null): CampaignSave | null {
   try {
     const s = JSON.parse(store?.getItem(`${KEY}-campaign`) ?? "null") as CampaignSave | null, c = s?.campaign;
-    if (!s || !c || c.version !== 3 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
+    if (c) older(c);
+    if (!s || !c || c.version !== 4 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
     if (![c.armies, c.news, c.todo].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
     if (!c.armies.every((a) => Object.hasOwn(PROVINCES, a.at) && Array.isArray(a.companies) && a.companies.every((u) => Object.hasOwn(UNITS, u.type)))) return null;
     return { campaign: c, battle: s.battle?.custom && c.fight ? s.battle : null };

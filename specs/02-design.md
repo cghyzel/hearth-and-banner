@@ -76,15 +76,14 @@ larger or smaller, and say so at the muster.
 | `scripts/simulate-campaign.ts` | Whole campaigns played by the computer |
 
 A campaign battle is a `Journey` with a `custom` scenario, so the battle screen, tests and Auto are the ones already in use.
-One turn is five years: long for a march, right for a city. Marches are treated as the campaign that mattered in those years.
+One turn is a season. Summer is for marching: in winter an army loses 8% on its way to an attack and 14% outside a besieged city, not 7%. Cities grow and build faster than real ones did.
 
-**Simplified from history.** Three realms last until 1463, whatever happened to the real ones. Eleven broad provinces. Carlisle starts Scottish (sources
+**Simplified from history.** Three realms last until 1170, whatever happened to the real ones. Eleven broad provinces. Carlisle starts Scottish (sources
 disagree on how firmly in 1138). Exeter starts Angevin for balance; Stephen had retaken it in 1136. Chester and Winchester start with nobody, since their lords
-played both sides. Gwynedd is on its own. All generals are invented. Dates for crafts are when they could first be widespread, not first seen:
-longbows 1278, cannon 1343, handguns 1388 (uncertain), bills 1428 (records name them from 1450).
-"Not in common use before" is as much as the game claims. The later set battle was moved from 1402 to 1432 so that its bills are not early.
-**Real events used:** Magna Carta 1215, the hunger of 1258, the great famine 1315, Arbroath 1320, the plague 1348 and 1361, the rising of 1381,
-Owain Glyndŵr from 1400, Jack Cade 1450.
+played both sides. Gwynedd is on its own. All generals are invented.
+Winchester was Stephen's too, and Matilda didn't land until 1139. Crafts are things a city learns to do well, not inventions: stone-throwers, stone keeps and tallies were all known by 1138.
+**Real events used:** the Standard 1138, Arundel 1139, Lincoln and Winchester 1141, Oxford 1142, Durham's two bishops 1143, Robert of Gloucester 1147, Henry's knighting 1149, King David's
+death and the Winchester peace 1153, the north handed back 1157, the earls at Perth 1160, Henry in Wales 1165. No dated famine or plague was found for these years, so none is claimed.
 
 **Balance, December 2026, after three rounds with two critics.** Computer against computer, 90 campaigns: England 41, the Angevins 33, Scotland 16;
 half end by 1293; about 28 battles and one revolt in each. A careful player with captains fighting, 180 campaigns: ahead at the end in 82, 11 of them outright.

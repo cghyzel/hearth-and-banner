@@ -197,7 +197,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-70** Sensible play SHALL win each battle more often than careless play, and no simple habit SHALL win them all.
 
 ## Campaign
-- **R-200** THE GAME SHALL let the player choose England, Scotland or the Angevins, and run from 1138 to 1463 in turns of five years.
+- **R-200** THE GAME SHALL let the player choose England, Scotland or the Angevins, and run from summer 1138 to winter 1170, with a summer turn and a winter turn each year.
 - **R-201** The map SHALL show 11 provinces of Britain, each with a city, its owner and any armies in it. Neighbours SHALL be plain to see.
 - **R-202** The same seed and the same orders SHALL always give the same campaign.
 - **R-203** An army SHALL be led by one or two generals, hold up to 8 companies, and move or attack once a turn, to a neighbouring province.
@@ -221,12 +221,12 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 ## Houses
 - **R-220** Each general SHALL belong to a house. WHEN one dies of age, an heir SHALL take over with the same face, company and way of fighting.
 - **R-221** Generals SHALL join only through story or conquest. A captive can be asked for an oath or ransomed.
-- **R-222** WHEN a realm first learns gunpowder, Maud Ashlock's house SHALL join it.
+- **R-222** A craft learned in one city SHALL serve the whole realm: siege engines, building in stone, master smiths, or clerks.
 
 ## Rivals and ending
 - **R-230** Rivals SHALL run their cities, raise companies, defend and attack by the same rules and prices as the player.
 - **R-231** The player SHALL be able to buy a truce of 20 years from a rival who isn't sure of winning.
-- **R-232** Holding 8 of the 11 provinces for 15 years, with none in riot, SHALL win, and the player MAY play on to 1463. Holding none SHALL lose. A rival holding 8 SHALL NOT end it: there is still time to bring them down. In 1463, whoever holds the most SHALL be judged the winner.
+- **R-232** Holding 8 of the 11 provinces for 3 seasons, with none in riot, SHALL win, and the player MAY play on to 1170. Holding none SHALL lose. A rival holding 8 SHALL NOT end it: there is still time to bring them down. At the end of 1170, whoever holds the most SHALL be judged the winner.
 - **R-233** No realm SHALL win more than six in ten campaigns when the computer plays all three.
 - **R-240** THE GAME SHALL save the campaign after every order and resume it, in the middle of a battle too. The single battles SHALL stay playable on their own.
 - **R-241** The campaign SHALL fit at 1210×834 and 834×1210. The map SHALL NOT scroll.
@@ -239,6 +239,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-248** The screen SHALL say how long the winning provinces have been held, and the news SHALL say when the count is broken.
 - **R-249** Yielding a city SHALL ask first. Townsfolk beaten in a storm SHALL turn out at half strength for the next turn.
 - **R-250** The screen SHALL name the player's cities that have no army while an enemy army is next door, and SHALL say before an attack what one more city adds to unrest everywhere.
-- **R-251** The news SHALL name the real rulers of England and Scotland for the year, and say when a king was a child abroad, a prisoner or in exile.
-- **R-252** Rivals SHALL prepare a city for guns before they can be had, and SHALL think harder before leaving a threatened city empty.
+- **R-251** The news SHALL name the real rulers of England and Scotland for the season, and say when a king was a prisoner.
+- **R-252** Rivals SHALL learn crafts, and SHALL think harder before leaving a threatened city empty.
 - **R-253** The player SHALL be able to let a city go, after being asked, when no army is in it and it isn't besieged.
+- **R-254** In winter, an army SHALL lose men on its way to an attack and lose twice as many outside a besieged city, and the map and the attack page SHALL show that it is winter.
+- **R-255** A campaign saved when a turn was five years SHALL go on, turn for turn, in seasons.
+- **R-256** BEFORE a turn ends, the screen SHALL name the cities about to riot, and what might stop them.
+- **R-257** The result of a campaign battle SHALL show as prisoners exactly the generals who are taken.

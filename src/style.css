@@ -129,7 +129,7 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 /* ---- Campaign ---- */
 .host { height: 100%; }
 .realm { height: 100%; display: grid; gap: 8px 14px; padding: 10px 14px; grid-template: "head head" auto "map side" minmax(0, 1fr) / minmax(0, 1fr) 376px; }
-.realm header h1 { font-size: 27px; } .purse small { font-size: 17px; color: var(--linen); font-weight: 400; } .end { background: var(--weld); font-weight: 900; }
+.realm header h1 { font-size: 24px; white-space: nowrap; } .map .folk { font: 800 14px var(--face, sans-serif); text-anchor: middle; fill: #17141f; } .realm header span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .realm header nav { flex: none; } .purse small { font-size: 17px; color: var(--linen); font-weight: 400; } .end { background: var(--weld); font-weight: 900; }
 .island { grid-area: map; min-height: 0; border: 4px solid var(--ink); border-radius: 3px; background: #8fd0f3; overflow: hidden; } .map { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
 .land, .army { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; } .land path { stroke: #17141f; stroke-width: 2.5; stroke-linejoin: round; } .land.on path:first-child { stroke: #ff7a2f; stroke-width: 9; } .land.on .edge-line { stroke-width: 2.5; }
 .land.can path:first-child { fill: #ffe06b; stroke: #17141f; stroke-width: 8; } .land.can .edge-line { stroke: #ffc928; stroke-width: 4; } :is(.land, .army):focus-visible path:first-child { stroke: #ff7a2f; stroke-width: 9; }

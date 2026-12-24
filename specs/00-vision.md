@@ -9,7 +9,7 @@ companies a side, four in front and four behind. The setting is the real English
 
 ## Milestones
 1. The battle prototype, done and approved by the owner.
-2. **Now: a small, complete campaign.** Three kingdoms, 11 provinces, 1138 to 1463.
+2. **Now: a small, complete campaign.** Three kingdoms, 11 provinces, 1138 to 1170, in summer and winter turns.
 3. A bigger map, more story, offline install.
 
 ## Goals

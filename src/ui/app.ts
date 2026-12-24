@@ -11,6 +11,9 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 /** What a campaign, or the title page, needs from the battle screen. */
+/** Said after a campaign battle is won: the attack, then the defence. */
+const CHEERS = [["The gates are open. Go gently: these are your people now.", "It's ours. Somebody find whoever keeps the keys.", "Quiet, now. They've had a worse day than we have.", "Put the ladders away. We live here now."],
+  ["They're going. Let them. Nobody chases anybody past the ditch.", "They'll be back. But not this season.", "Count everybody. Then count them again, and then sleep.", "The walls did their share. So did you."]];
 export type Host = { /** A battle to fight instead of the saved one. */ battle?: Journey; keep?: (j: Journey) => void; done?: (j: Journey) => void; /** Leaves without a battle. */ leave?: () => void; /** What the way out is called. */ leaving?: string; /** Asked before leaving, when it can't be taken back. */ sure?: string };
 /** Returns what stops it, for a host that takes the screen back. */
 export function mount(root: HTMLElement, store: Store | null, host: Host = {}): () => void {
@@ -273,7 +276,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
           ${bare(j.line).length ? `<p>${bare(j.line).join(" and ")} will stand exposed, behind an empty front slot.</p>` : ""}
           ${waiting(j).map((w) => `<p>${w}.</p>`).join("")}
           ${!away && weak(j).length ? `<p>Under strength: ${weak(j).map((c) => `${UNITS[c.type].name} (${c.men} men)`).join(", ")}.</p>` : ""}
-          <p class="prompt">${problem ?? `${j.line.length} in the line, ${s.enemy.length} against you.`}</p><div class="go">${hurt.length && !away ? `<button data-do="refill-all" ${hurt.some((c) => refillCost(c, j.silver).men > 0) ? "" : "disabled"}>Refill the army ${silver(hurt.reduce((n, c) => n + refillCost(c).cost, 0))}</button>` : ""}<button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button></div>`}</aside>
+          <p class="prompt">${problem ?? `${j.line.length} in the line, ${s.enemy.length} against you.`}</p><div class="go">${hurt.length && !away ? `<button data-do="refill-all" ${hurt.some((c) => refillCost(c, j.silver).men > 0) ? "" : "disabled"}>Refill the army ${silver(hurt.reduce((n, c) => n + refillCost(c).cost, 0))}</button>` : ""}<button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button>${away ? `<button data-do="skip-battle" ${problem ? "disabled" : ""}>Let the captains fight it<small>straight to the result</small></button>` : ""}</div>`}</aside>
       <section class="reserve" aria-label="Waiting, and for hire">${out.map((c) => chip(c.type, c.men, "Waiting", `data-own="${c.id}"`, !!picked && "id" in picked && picked.id === c.id)).join("")}${[...new Set(j.forHire)].map((t) => { const n = j.forHire.filter((x) => x === t).length; return chip(t, GREEN, `${UNITS[t].price} silver${n > 1 ? ` ×${n}` : ""}`, `data-hire="${t}"`, !!picked && "hire" in picked && picked.hire === t, UNITS[t].price > j.silver); }).join("") || (out.length ? "" : away ? "<p>Everybody is in the line.</p>" : "<p>Nobody is left to hire.</p>")}</section></main>`;
   }
 
@@ -285,14 +288,15 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   function result(): string {
     const B = b(), win = B.outcome === "win";
     const gone = (side: string) => B.units.filter((u) => u.side === side && u.gone).map((u) => `${typeOf(u).name} ${u.gone}`).join(", ") || "none";
-    const taken = B.units.filter((u) => u.side === "enemy" && u.gone === "captured");
+    // In the campaign, whoever loses the field keeps no prisoners, and generals with nowhere to run are taken.
+    const cornered = away && win && !!j.custom!.attacking && !!j.custom!.cornered, taken = B.units.filter((u) => u.side === "enemy" && (cornered ? !!typeOf(u).general : u.gone === "captured" && (!away || win)));
     return `<main class="page${win ? " won" : ""}"><h1>${win ? "The field is yours" : B.outcome === "retreat" ? "You withdraw" : "The line is broken"}</h1>
       ${win ? `<div class="triumph${scenario(j).field.ford ? " ford" : ""}" aria-hidden="true">${view(scenario(j).field.ford)}<div>${alive(B, "player").sort((x, y) => Number(!!typeOf(y).general) - Number(!!typeOf(x).general)).slice(0, 5).map((u) => company(u.type, "player", u.troops, u.max, !!typeOf(u).general)).join("")}</div></div>` : ""}
-      ${taken.map((u) => `<div class="taken">${portrait(u.type)}<p><b>${typeOf(u).name} is your prisoner.</b> “${esc(TAKEN[u.type] ?? "Enough. I yield.")}”</p></div>`).join("")}
-      <div class="after">${speech({ who: j.army.find((c) => UNITS[c.type].general)?.type ?? (away ? "spearmen" : "aldith"), text: win && away ? (j.custom!.attacking ? "The gates are open. Go gently: these are your people now." : "They're going. Let them. Nobody chases anybody past the ditch.") : win ? WON[j.index] : B.outcome === "retreat" ? "Better a long walk home than a short grave here. We'll come back." : "Get them up. Get them all up, and away. We'll reckon with this tomorrow." })}</div>
+      ${taken.map((u) => `<div class="taken">${portrait(u.type)}<p><b>${typeOf(u).name} is your prisoner.</b> ${u.gone === "captured" ? `“${esc(TAKEN[u.type] ?? "Enough. I yield.")}”` : "There was nowhere left to run."}</p></div>`).join("")}
+      <div class="after">${speech({ who: j.army.find((c) => UNITS[c.type].general)?.type ?? (away ? "spearmen" : "aldith"), text: win && away ? CHEERS[+!j.custom!.attacking][j.seed % 4] : win ? WON[j.index] : B.outcome === "retreat" ? "Better a long walk home than a short grave here. We'll come back." : "Get them up. Get them all up, and away. We'll reckon with this tomorrow." })}</div>
       <p>${scenario(j).name}, round ${B.round}${B.nightfall ? ", at nightfall" : ""}. Your losses: ${gone("player")}. Theirs: ${gone("enemy")}.</p>
       ${away ? "" : aftermath(j).map((l) => `<p>${l}</p>`).join("")}
-      ${win ? "" : `<p><b>What went wrong.</b> ${whyLost(j)}</p>`}
+      ${win || (away && j.custom!.leaderless) ? "" : `<p><b>What went wrong.</b> ${whyLost(j)}</p>`}
       ${j.index === 1 && win && !captured(j, "duncan") ? `<p>${DUNCAN_FLED}</p>` : ""}
       ${away ? `<button class="big" data-do="next">Back to the map</button></main>` : `<h2>How was that one?</h2>${scale("fun", "Fun", "Dull", "Great")}${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("clear", "Did you know what was going on?", "Lost", "Clear")}
       <label>Anything to add?<textarea rows="2" maxlength="600">${esc(note)}</textarea></label>
@@ -369,6 +373,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       case "suggest": set(setLine(j, arrange(j.army, j.wary, width(j)))); picked = null; break;
       case "fight": set(begin(j)); ready(); draw(); return schedule();
       case "leave": if (host.sure) { askLeave = true; picked = null; break; } clearTimeout(timer); return host.leave?.();
+      case "skip-battle": set(autoBattle(begin(j))); break;
       case "leave-stay": askLeave = false; break;
       case "leave-yes": clearTimeout(timer); return host.leave?.();
       case "next": if (away) return host.done?.(j); set(next(rated())); ratings = {}; note = ""; sent = ""; picked = null; break;
