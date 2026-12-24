@@ -4,7 +4,12 @@ import type { TypeId, UnitType } from "../data/units";
 export const INK = "#17141f";
 const C = { steel: "#b9c6d3", leather: "#8a5230", wood: "#a4703c", skin: "#f3bd8f", bone: "#fff3d6", gold: "#ffc928", hose: "#4b4560" };
 type Dye = { coat: string; trim: string };
-export const dye = (side: "player" | "enemy"): Dye => side === "player" ? { coat: "#2476c4", trim: C.gold } : { coat: "#dc3a2c", trim: "#f0dcae" };
+const PLAIN: Record<"player" | "enemy", Dye> = { player: { coat: "#2476c4", trim: C.gold }, enemy: { coat: "#dc3a2c", trim: "#f0dcae" } };
+/** R-258: in the campaign each realm wears its own colours, on the map and in the field. */
+const LIVERY: Record<string, Dye> = { england: { coat: "#d0392c", trim: C.gold }, scotland: { coat: "#2476c4", trim: "#f3ead0" }, anjou: { coat: "#7d43a0", trim: "#f0dcae" }, free: { coat: "#94804a", trim: "#efe3c0" } };
+let worn = PLAIN;
+export const setColours = (player?: string, enemy?: string) => { worn = { player: LIVERY[player ?? ""] ?? PLAIN.player, enemy: LIVERY[enemy ?? ""] ?? PLAIN.enemy }; };
+export const dye = (side: "player" | "enemy"): Dye => worn[side];
 
 /** An inked shape. */
 const S = (d: string, fill: string, w = 1.7) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`;

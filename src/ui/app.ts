@@ -3,7 +3,7 @@ import { startAt, width, act, autoBattle, captainAction, begin, captured, choose
 import { LATER } from "../data/battles";
 import { AWAY, DUNCAN_FLED, LATE_CLOSING, TAKEN, WON, closing, type Choice } from "../data/story";
 import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, EFFECTS, inPeriod, type TypeId, type UnitType } from "../data/units";
-import { burst, company, icon, impact, portrait, scene as view, setEra, shot, smoke } from "../art/figures";
+import { burst, company, icon, impact, portrait, scene as view, setColours, setEra, shot, smoke } from "../art/figures";
 import { type Store, load, loadPrefs, save, savePrefs } from "../storage";
 
 type Mode = "attack" | "skill" | "command" | "rally";
@@ -287,14 +287,15 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
 
   function result(): string {
     const B = b(), win = B.outcome === "win";
-    const gone = (side: string) => B.units.filter((u) => u.side === side && u.gone).map((u) => `${typeOf(u).name} ${u.gone}`).join(", ") || "none";
     // In the campaign, whoever loses the field keeps no prisoners, and generals with nowhere to run are taken.
     const cornered = away && win && !!j.custom!.attacking && !!j.custom!.cornered, taken = B.units.filter((u) => u.side === "enemy" && (cornered ? !!typeOf(u).general : u.gone === "captured" && (!away || win)));
+    const gone = (side: string) => B.units.filter((u) => u.side === side && u.gone).map((u) => `${typeOf(u).name} ${away && side === "enemy" && taken.includes(u) ? "captured" : away && !win && side === "enemy" && u.gone === "captured" ? "fled" : u.gone}`).join(", ") || "none";
+    const tally = (side: "player" | "enemy", what: string) => { const l = B.units.filter((u) => u.side === side), down = l.reduce((n, u) => n + Math.max(0, u.max - u.troops), 0); return `${what}: ${away ? `${down} men; ${gone(side) === "none" ? "no company broken" : gone(side)}` : gone(side)}.`; };
     return `<main class="page${win ? " won" : ""}"><h1>${win ? "The field is yours" : B.outcome === "retreat" ? "You withdraw" : "The line is broken"}</h1>
       ${win ? `<div class="triumph${scenario(j).field.ford ? " ford" : ""}" aria-hidden="true">${view(scenario(j).field.ford)}<div>${alive(B, "player").sort((x, y) => Number(!!typeOf(y).general) - Number(!!typeOf(x).general)).slice(0, 5).map((u) => company(u.type, "player", u.troops, u.max, !!typeOf(u).general)).join("")}</div></div>` : ""}
       ${taken.map((u) => `<div class="taken">${portrait(u.type)}<p><b>${typeOf(u).name} is your prisoner.</b> ${u.gone === "captured" ? `“${esc(TAKEN[u.type] ?? "Enough. I yield.")}”` : "There was nowhere left to run."}</p></div>`).join("")}
       <div class="after">${speech({ who: j.army.find((c) => UNITS[c.type].general)?.type ?? (away ? "spearmen" : "aldith"), text: win && away ? CHEERS[+!j.custom!.attacking][j.seed % 4] : win ? WON[j.index] : B.outcome === "retreat" ? "Better a long walk home than a short grave here. We'll come back." : "Get them up. Get them all up, and away. We'll reckon with this tomorrow." })}</div>
-      <p>${scenario(j).name}, round ${B.round}${B.nightfall ? ", at nightfall" : ""}. Your losses: ${gone("player")}. Theirs: ${gone("enemy")}.</p>
+      <p>${scenario(j).name}, round ${B.round}${B.nightfall ? ", at nightfall" : ""}. ${tally("player", "Your losses")} ${tally("enemy", "Theirs")}</p>
       ${away ? "" : aftermath(j).map((l) => `<p>${l}</p>`).join("")}
       ${win || (away && j.custom!.leaderless) ? "" : `<p><b>What went wrong.</b> ${whyLost(j)}</p>`}
       ${j.index === 1 && win && !captured(j, "duncan") ? `<p>${DUNCAN_FLED}</p>` : ""}
@@ -312,7 +313,8 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
 
   // ---- Drawing and tapping ----
   function draw() {
-    setEra(j.index);
+    setEra(j.index); setColours(...(j.custom?.sides ?? []));
+    root.dataset.us = j.custom?.sides?.[0] ?? ""; root.dataset.them = j.custom?.sides?.[1] ?? "";
     root.innerHTML = inPeriod(j.stage === "battle" || last ? battle() : j.stage === "muster" ? muster() : j.stage === "result" ? result() : j.stage === "story" ? story() : done(), late());
     if (j.stage === "battle" || last) lunge();
   }

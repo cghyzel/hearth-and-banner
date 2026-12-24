@@ -246,3 +246,6 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-255** A campaign saved when a turn was five years SHALL go on, turn for turn, in seasons.
 - **R-256** BEFORE a turn ends, the screen SHALL name the cities about to riot, and what might stop them.
 - **R-257** The result of a campaign battle SHALL show as prisoners exactly the generals who are taken.
+- **R-258** In campaign battles and army lists, each realm SHALL wear its colours from the map.
+- **R-259** A general who storms two cities SHALL be named for the last one, and one who holds a city against a storm SHALL be named for it. Each name SHALL help a little, and pass to the heir.
+- **R-260** Turning back before an attack SHALL cost nothing.
