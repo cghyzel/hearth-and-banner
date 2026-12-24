@@ -250,7 +250,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-259** A general who storms two cities SHALL be named for the last one, and one who holds a city against a storm SHALL be named for it. Each name SHALL help a little, and pass to the heir.
 - **R-260** Turning back before an attack SHALL cost nothing.
 - **R-261** The words on the attack page SHALL come from the captains fighting it out, not from adding up strength.
-- **R-262** A rival with nobody left to lead an army SHALL be able to get its own generals back.
+- **R-262** A rival with nobody left to lead an army SHALL be able to get its own generals back, and until then its cities SHALL turn out two more companies each.
 - **R-263** Where there is a smithy, one tap SHALL give a whole army its next step of arms or armour.
 - **R-264** Each feast SHALL make the next one in the same city dearer for a time, and an army SHALL calm a city by how many companies stay.
 - **R-265** A city that is let go SHALL keep its unrest.
@@ -259,3 +259,9 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-268** A campaign battle fought in winter SHALL be fought on snow.
 - **R-269** No rival SHALL sell a truce to a player who holds enough provinces to win.
 - **R-270** Advice about a city close to a riot SHALL name only what is still to be done and would help.
+- **R-271** An army that has attacked or camped outside a city SHALL NOT be refilled until the next turn.
+- **R-272** BEFORE a city is defended, the screen SHALL say whether the captains expect to hold it.
+- **R-273** The battle SHALL warn when losing one more company could end it, and a defeat with men still standing SHALL say why.
+- **R-274** The realm page SHALL say what the numbers on the map stand for.
+- **R-275** Townsfolk who beat off a storm SHALL take time to recover, and an army shut in by a siege SHALL NOT be refilled.
+- **R-276** A city SHALL settle sooner under a realm that ruled it before, and the end of a siege SHALL be in the news.

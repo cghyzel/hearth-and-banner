@@ -498,6 +498,9 @@ const troops = (b: Battle, side: Side) => alive(b, side).filter((u) => u.type !=
 const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain")
   || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 || alive(b, side).length === 1 ? 2 : 4)); // R-107
 
+/** R-273: one more company lost, and the rest may give up. */
+export const brink = (b: Battle, side: Side) => { const n = alive(b, side).length - 1; return n > 0 && n <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 ? 1.5 : 3); };
+
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"
   || (a.kind === "command" && FREE.includes(typeOf(current(b)).general!.command));

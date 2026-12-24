@@ -151,5 +151,6 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 @media (prefers-reduced-motion: no-preference) { .land.can path:first-child { animation: lit 1.4s ease-in-out infinite; } @keyframes lit { 50% { fill: #fff3b8; } } }
 /* R-258: each realm's colours, ours and theirs. */
 [data-us="england"] { --us-p: #ffd9cb; --us-q: #f39c84; --us-c: #c92f22; } [data-them="england"] { --them-p: #ffd9cb; --them-q: #f39c84; --them-c: #c92f22; } [data-us="scotland"] { --us-p: #cfe8fb; --us-q: #6db7ea; --us-c: #1f69b0; } [data-them="scotland"] { --them-p: #cfe8fb; --them-q: #6db7ea; --them-c: #1f69b0; } [data-us="anjou"] { --us-p: #ead9f3; --us-q: #c39adb; --us-c: #7b3f98; } [data-them="anjou"] { --them-p: #ead9f3; --them-q: #c39adb; --them-c: #7b3f98; } [data-us="free"] { --us-p: #f0e7c8; --us-q: #cdb97f; --us-c: #8c7a4d; } [data-them="free"] { --them-p: #f0e7c8; --them-q: #cdb97f; --them-c: #8c7a4d; }
-/* R-267 */
+/* R-267, R-273 */
+.brink { border-left: 7px solid var(--madder); padding-left: 10px; }
 .way { border-left: 7px solid var(--o); background: #fff; padding: 6px 10px; border-radius: 4px; } .way b { display: block; }

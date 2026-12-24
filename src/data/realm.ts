@@ -53,8 +53,8 @@ export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 /** R-222: things a city can learn, for the whole realm. */
 export const CRAFTS: Record<CraftId, { name: string; cost: number; turns: number; needs: BuildingId; dev: number; text: string }> = {
   engines: { name: "Siege engines", cost: 200, turns: 2, needs: "smithy", dev: 2, text: "Whenever you attack, walls protect the defenders one step less." },
-  masons: { name: "Building in stone", cost: 140, turns: 2, needs: "church", dev: 2, text: "Your cities can build strong castles and curtain walls." },
-  mail: { name: "Master smiths", cost: 180, turns: 2, needs: "smithy", dev: 3, text: "Your smithies can make the best arms and armour." },
+  masons: { name: "Building in stone", cost: 90, turns: 2, needs: "church", dev: 2, text: "Your cities can build strong castles and curtain walls." },
+  mail: { name: "Master smiths", cost: 260, turns: 2, needs: "smithy", dev: 3, text: "Your smithies can make the best arms and armour." },
   clerks: { name: "Clerks and tallies", cost: 220, turns: 2, needs: "church", dev: 3, text: "Every city pays 10% more." },
 };
 export const CRAFT_IDS = Object.keys(CRAFTS) as CraftId[];

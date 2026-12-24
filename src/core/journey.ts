@@ -14,7 +14,7 @@ export type Journey = Purse & {
   /** A battle from the campaign, with its own enemy and ground. */
   custom?: Custom;
 };
-export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean; /** The city defended has nowhere for its generals to run. */ cornered?: boolean; /** Whose colours each side wears: yours, then theirs. */ sides?: [string, string] };
+export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean; /** The city defended has nowhere for its generals to run. */ cornered?: boolean; /** Whose colours each side wears: yours, then theirs. */ sides?: [string, string]; /** R-272: how likely the captains are to hold, when defending. */ hope?: number };
 
 const FULL = 100;
 /** R-80: hired companies arrive a little short of full strength. */
