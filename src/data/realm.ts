@@ -44,7 +44,7 @@ export const FORDS: [ProvinceId, ProvinceId][] = [["lothian", "northumbria"], ["
 export const BUILDINGS: Record<BuildingId, { name: string; cost: number; turns: number; text: string; opens: TypeId[] }> = {
   market: { name: "Market", cost: 110, turns: 1, text: "This city pays 40% more.", opens: [] },
   church: { name: "Abbey", cost: 90, turns: 1, text: "Unrest falls by 5 a turn. Raises chaplains.", opens: ["chaplain"] },
-  barracks: { name: "Barracks", cost: 90, turns: 1, text: "Raises men-at-arms and axemen.", opens: ["menatarms", "axemen"] },
+  barracks: { name: "Garrison", cost: 90, turns: 1, text: "Raises men-at-arms and axemen.", opens: ["menatarms", "axemen"] },
   yard: { name: "Archery yard", cost: 90, turns: 1, text: "Raises crossbowmen.", opens: ["crossbows"] },
   stables: { name: "Stables", cost: 120, turns: 1, text: "Raises knights.", opens: ["knights"] },
   smithy: { name: "Smithy", cost: 110, turns: 1, text: "Forges better arms and armour.", opens: [] },
@@ -53,7 +53,7 @@ export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 /** R-222: things a city can learn, for the whole realm. */
 export const CRAFTS: Record<CraftId, { name: string; cost: number; turns: number; needs: BuildingId; dev: number; text: string }> = {
   engines: { name: "Siege engines", cost: 200, turns: 2, needs: "smithy", dev: 2, text: "Whenever you attack, walls protect the defenders one step less." },
-  masons: { name: "Building in stone", cost: 140, turns: 2, needs: "church", dev: 2, text: "Your cities can build great stone keeps and curtain walls." },
+  masons: { name: "Building in stone", cost: 140, turns: 2, needs: "church", dev: 2, text: "Your cities can build strong castles and curtain walls." },
   mail: { name: "Master smiths", cost: 180, turns: 2, needs: "smithy", dev: 3, text: "Your smithies can make the best arms and armour." },
   clerks: { name: "Clerks and tallies", cost: 220, turns: 2, needs: "church", dev: 3, text: "Every city pays 10% more." },
 };
@@ -62,7 +62,7 @@ export const CRAFT_IDS = Object.keys(CRAFTS) as CraftId[];
 export const LEVY: TypeId[] = ["spearmen", "archers"];
 
 export const DEVELOP = { cost: [0, 100, 170, 260, 360], turns: 2 };
-export const FORTS = ["No walls", "Motte and ditch", "Castle keep", "Great stone keep", "Curtain wall"];
+export const FORTS = ["No walls", "Motte and ditch", "Castle keep", "Strong castle", "Curtain wall"];
 export const FORTIFY = { cost: [60, 100, 170, 260], turns: 1, repair: 50 };
 export const TAXES = [{ name: "Low", rate: 0.6, unrest: -6 }, { name: "Fair", rate: 1, unrest: 0 }, { name: "High", rate: 1.45, unrest: 9 }];
 
@@ -84,8 +84,8 @@ export const HAPPENINGS: Happening[] = [
   { when: ["winter", 1139], title: "A guest at Arundel", text: "On 30 September 1139 the Empress Matilda landed with 140 knights. She isn't visiting.", unrest: -10, realm: "anjou" },
   { when: ["winter", 1140], title: "The king is taken", text: "On 2 February 1141 Stephen fights at Lincoln, and loses. He is kept at Bristol, later in chains.", unrest: 10, realm: "england" },
   { when: ["summer", 1141], title: "Winchester burns", text: "On 2 August 1141 the bishop's men set fire to Winchester. It was the bishop's city.", pop: -0.1, unrest: 10, at: "wessex" },
-  { when: ["winter", 1142], title: "Out of Oxford", text: "Just before Christmas 1142 the Empress leaves a besieged castle and crosses the ice on foot.", unrest: -5, realm: "anjou" },
-  { when: ["summer", 1143], title: "Two bishops", text: "In 1143 Durham elects a bishop. William Cumin, who took the castle two years ago, hasn't noticed.", unrest: 10, at: "northumbria" },
+  { when: ["winter", 1142], title: "Out of Oxford", text: "In December 1142 the Empress leaves a besieged castle and crosses the ice on foot.", unrest: -5, realm: "anjou" },
+  { when: ["summer", 1143], title: "Two bishops", text: "On 20 June 1143 Durham's new bishop is consecrated. William Cumin, who took the castle two years ago, hasn't noticed.", unrest: 10, at: "northumbria" },
   { when: ["winter", 1147], title: "Earl Robert dies", text: "In 1147 Robert of Gloucester dies at Bristol, in bed. Hardly anybody has managed that lately.", unrest: 10, at: "severn" },
   { when: ["summer", 1149], title: "A knight at Carlisle", text: "On 22 May 1149 King David knights his great-nephew Henry, who is sixteen and wants England.", unrest: -5, at: "cumbria" },
   { when: ["summer", 1153], title: "A boy king", text: "David dies at Carlisle on 24 May 1153. Malcolm, his grandson, is twelve.", unrest: 8, realm: "scotland" },
@@ -98,7 +98,7 @@ export const HAPPENINGS: Happening[] = [
 /** Who really ruled, by the season it began in. */
 type Reign = [season: "summer" | "winter", year: number, who: string];
 const REIGNS: Record<"England" | "Scotland", Reign[]> = {
-  England: [["summer", 1138, "Stephen"], ["winter", 1140, "Stephen, until they capture him in February"], ["summer", 1141, "Stephen, a prisoner, while Matilda claims the crown"], ["winter", 1141, "Stephen"], ["winter", 1154, "Henry II"], ["summer", 1170, "Henry II, and his son crowned beside him"]],
+  England: [["summer", 1138, "Stephen"], ["winter", 1140, "Stephen, captured at Lincoln in February"], ["summer", 1141, "Stephen, a prisoner, while Matilda claims the crown"], ["winter", 1141, "Stephen"], ["winter", 1154, "Henry II"], ["summer", 1170, "Henry II, and his son crowned beside him"]],
   Scotland: [["summer", 1138, "David I"], ["summer", 1153, "Malcolm IV"], ["winter", 1165, "William I"]] };
 export const turnAt = (season: "summer" | "winter", year: number) => (year - START_YEAR) * 2 + +(season === "winter");
 /** "summer 1141", or "winter 1140–41", which runs into the next year. */

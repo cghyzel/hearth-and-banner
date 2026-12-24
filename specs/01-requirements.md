@@ -254,3 +254,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-263** Where there is a smithy, one tap SHALL give a whole army its next step of arms or armour.
 - **R-264** Each feast SHALL make the next one in the same city dearer for a time, and an army SHALL calm a city by how many companies stay.
 - **R-265** A city that is let go SHALL keep its unrest.
+- **R-266** In the campaign England, Scotland, the Angevins and the independent cities SHALL each field their own troops, with their own names, strengths, look and one rule for how they fight.
+- **R-267** The screens where a kingdom is chosen, companies are raised, a city is attacked and a company is read SHALL say what sets those troops apart.

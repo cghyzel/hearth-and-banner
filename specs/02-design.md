@@ -85,6 +85,12 @@ Winchester was Stephen's too, and Matilda didn't land until 1139. Crafts are thi
 **Real events used:** the Standard 1138, Arundel 1139, Lincoln and Winchester 1141, Oxford 1142, Durham's two bishops 1143, Robert of Gloucester 1147, Henry's knighting 1149, King David's
 death and the Winchester peace 1153, the north handed back 1157, the earls at Perth 1160, Henry in Wales 1165. No dated famine or plague was found for these years, so none is claimed.
 
-**Balance, December 2026, after three rounds with two critics.** Computer against computer, 90 campaigns: England 41, the Angevins 33, Scotland 16;
-half end by 1293; about 28 battles and one revolt in each. A careful player with captains fighting, 180 campaigns: ahead at the end in 82, 11 of them outright.
-Defenders hold about one storm in seven when captains fight. Known gap: realms learn only one or two crafts a campaign, so rivals seldom field guns. `scripts/simulate-player.ts` plays one side carefully, with the captains fighting every battle.
+**Balance, December 2026, summer and winter turns.** Computer against computer, 90 campaigns: Scotland 32, England 29, the Angevins 29; the median ends in 1161, with about 17 battles each. A careful player with captains
+fighting, 45 campaigns: ahead at the end in 25, 10 of them outright. `scripts/simulate-player.ts` plays one side carefully; `scripts/simulate-peoples.ts` sets the same line-up against itself in each people's colours.
+
+**Four peoples (R-266).** The unit kinds are shared, so who beats whom never changes. Each people has its own names, numbers, look and one rule. In fair fights they win 44 to 56% overall, and each has line-ups it is good and bad at.
+England: close order, from the dismounted knights at Northallerton in 1138. Scotland: first rush, from the men of Galloway, who asked for the front there and wore no mail. Their axes are a liberty; the chronicles give them spears.
+The Angevins: paid soldiers and Welsh troops, who fought for Robert of Gloucester at Lincoln in 1141; Gwent's bowmen are praised by Gerald of Wales, writing late in the century. No kilts and no tartan, which come centuries later.
+
+**Liberties taken with the building and the people.** Cities can grow by half in ten years; the real rise for England and Wales was nearer a quarter in the whole century. A castle takes a season; Newcastle's keep took about five years.
+Bangor's keep is assumed. Generals' nicknames are invented. Losses of 8% and 14% are game figures. "Men-at-arms" is a later term, used here only in the set battles.

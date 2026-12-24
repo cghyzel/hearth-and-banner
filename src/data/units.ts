@@ -103,6 +103,52 @@ export const beaten = (t: UnitType, late: boolean): string[] => t.beats.flatMap(
 export const fears = (t: UnitType, late: boolean): string[] => [...new Set(list.filter((x) => x.beats.includes(t.kind) && (late || !LATE.includes(x.id))).map((x) => WEAPON[x.id] ?? KINDS[x.kind]))];
 export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<TypeId, UnitType>;
 
+/** R-266: in the campaign each people has its own troops, and its own way of fighting. */
+export type Folk = "england" | "scotland" | "anjou" | "free";
+export const WAYS: Record<Folk, { name: string; text: string }> = {
+  england: { name: "Close order", text: "A company takes 14% less while another stands beside it in the same row." },
+  scotland: { name: "First rush", text: "Each company's first blow hand to hand hits 25% harder." },
+  anjou: { name: "Paid soldiers", text: "Special moves are ready again a turn sooner. Healing isn't hurried." },
+  free: { name: "Home ground", text: "Every company takes 7% less, and loses 15% less morale." },
+};
+export const WAY = { close: 0.86, rush: 1.25, home: 0.85, cover: 0.93 };
+type Own = Partial<Pick<UnitType, "name" | "attack" | "armour" | "speed" | "morale" | "price" | "skill" | "job" | "note">>;
+const PEOPLES: Record<Folk, Partial<Record<TypeId, Own>>> = {
+  england: {
+    menatarms: { name: "Foot knights", attack: 25, armour: 18, speed: 8, morale: 82, price: 80, note: "Knights who send their horses to the rear and stand with everybody else. The heaviest foot anyone has." },
+    spearmen: { name: "Shire spears", attack: 17, armour: 12, speed: 9, morale: 72, note: "Farmers with long shields. Slow, and very hard to shift." },
+    axemen: { name: "Shire axes", attack: 23, armour: 10, speed: 10, note: "Woodsmen in borrowed helmets. Steadier than most axemen." },
+    archers: { name: "Shire bows", note: "Shoot together, at a whole row. Keep them behind somebody." },
+    knights: { name: "King's knights", attack: 24, armour: 17, speed: 12, note: "Well mailed and well drilled. They ride round to anyone left uncovered." },
+    chaplain: { name: "Parish priest" },
+  },
+  scotland: {
+    menatarms: { name: "Lothian foot", attack: 22, armour: 14, speed: 10, morale: 76, price: 65, note: "Round shields and good helmets. Lighter than English foot, and quicker." },
+    spearmen: { name: "Moray spears", attack: 21, armour: 8, speed: 12, morale: 72, note: "Long spears and light shields. They'd rather go to the enemy than wait." },
+    axemen: { name: "Galwegians", attack: 28, armour: 3, speed: 12, morale: 72, price: 70, note: "Men of Galloway. They wear no mail, and ask for the front. Nobody hits harder, or falls faster." },
+    archers: { name: "Hill archers", attack: 15, armour: 3, speed: 14, price: 55, note: "Few arrows and quick feet. Cheap, and first to shoot." },
+    crossbows: { name: "Burgh crossbows", attack: 21, armour: 6, price: 65 },
+    knights: { name: "Border riders", attack: 23, armour: 11, speed: 15, morale: 80, price: 80, note: "Light horses that know the hills. The fastest riders anyone has." },
+    chaplain: { name: "Culdee", note: "A monk of the old Scottish kind. Binds wounds and steadies nerves from the back row." },
+  },
+  anjou: {
+    menatarms: { name: "Hired swords", attack: 22, armour: 13, speed: 9, morale: 74, price: 75, note: "They fight for wages, and they've done it before. They lock shields more often than anybody." },
+    spearmen: { name: "Welsh spears", attack: 19, armour: 9, speed: 12, note: "From the hills across the Severn. Light, quick, and used to being charged." },
+    axemen: { name: "Hired axes", attack: 22, armour: 8, morale: 70, note: "Paid by the week. They can swing wide more often than anybody." },
+    archers: { name: "Gwent bows", attack: 19, armour: 3, morale: 64, price: 75, skill: "picked", job: "Pick off one company", note: "Welshmen with bows of rough elm. They don't shoot at a row. They choose somebody." },
+    crossbows: { name: "Anjou crossbows", attack: 23, armour: 6, morale: 66, price: 75, note: "They know their trade. Their bolts ignore half of any armour." },
+    knights: { name: "Angevin knights", attack: 27, armour: 13, morale: 82, price: 100, note: "Bred to the lance, and dear to keep. The hardest charge anyone has." },
+    chaplain: { name: "Household clerk" },
+  },
+  free: {
+    menatarms: { name: "Local watch", attack: 23, armour: 15 }, spearmen: { name: "Local spears", note: "Whoever lives here, with whatever was over the door." }, axemen: { name: "Local axes" },
+    archers: { name: "Local bows", note: "They hunt these hills most days. Today it's you." }, crossbows: { name: "Local crossbows" }, knights: { name: "Local riders", attack: 24, armour: 14 },
+  },
+};
+const PEOPLE = Object.fromEntries((Object.keys(PEOPLES) as Folk[]).map((f) => [f, Object.fromEntries(list.map((u) => [u.id, { ...u, ...PEOPLES[f][u.id] }]))])) as Record<Folk, Record<TypeId, UnitType>>;
+/** A company as this people fields it, or as the set battles do. */
+export const unitOf = (type: TypeId, folk?: string | null): UnitType => (folk && Object.hasOwn(PEOPLE, folk) ? PEOPLE[folk as Folk] : UNITS)[type];
+
 /** R-84: names for arms and armour as they improve, and what each step costs. */
 export const KIT = ["Plain", "Good", "Fine"];
 export const KIT_COST = [10, 20];

@@ -5,7 +5,9 @@ import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callO
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
 import { END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, turnAt, type RealmId } from "../src/data/realm";
-import { UNITS } from "../src/data/units";
+import { UNITS, unitOf } from "../src/data/units";
+import { createBattle, damage, restOf, typeOf } from "../src/core/battle";
+import { company, setColours } from "../src/art/figures";
 import { KEY, loadCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
 import { saveCampaign } from "../src/storage";
@@ -193,7 +195,7 @@ describe("round three", () => {
   });
   it("R-261: the words on the attack page come from fighting it out, and leave the dice alone", () => {
     const d = start(), a = led(d, "aldith"), was = JSON.stringify(d); for (const u of defenders(d, "cumbria")) expect(u.men).toBeGreaterThan(0);
-    const weak = chances(d, a.id, "cumbria"); expect(JSON.stringify(d)).toBe(was);
+    const full = chances(d, a.id, "cumbria"); expect(JSON.stringify(d)).toBe(was); expect(full).toBeGreaterThanOrEqual(0); for (const u of a.companies) u.men = 25; const weak = chances(d, a.id, "cumbria");
     a.companies.push(...["menatarms", "archers", "archers", "spearmen"].map((type, i) => ({ id: 700 + i, type: type as "archers", men: 100, arms: 1 as const, armour: 1 as const }))); const strong = chances(d, a.id, "cumbria"); expect(strong).toBeGreaterThan(weak); expect(strong).toBeGreaterThan(0.6);
   });
   it("R-262: a realm with nobody left to lead gets its generals back", () => {
@@ -207,6 +209,21 @@ describe("round three", () => {
     for (let i = 0; i < 5; i++) turn(d); expect(feastCost(d, "london")).toBeLessThan(first * 1.35);
     const a = led(d, "hild"); a.at = "york"; a.companies = a.companies.slice(0, 1); d.armies = d.armies.filter((x) => x === a || x.at !== "york"); expect(watch(d, "york")).toBe(3);
     a.at = "london"; d.cities.york.unrest = 90; d.cities.york.siege = null; letGo(d, "england", "york"); expect(d.cities.york.unrest).toBe(90);
+  });
+  it("R-266: each people has its own troops, and its own way of fighting", () => {
+    const kinds = ["menatarms", "spearmen", "axemen", "archers", "knights"] as const, folk = ["england", "scotland", "anjou", "free"] as const;
+    for (const k of kinds) { const l = folk.map((f) => unitOf(k, f)); expect(new Set(l.map((u) => u.name)).size).toBe(4); expect(new Set(l.map((u) => [u.attack, u.armour, u.speed, u.morale, u.skill].join())).size).toBeGreaterThanOrEqual(3); expect(unitOf(k)).toBe(UNITS[k]);
+      setColours("free", "free"); const looks = folk.map((f) => { setColours("free", f); return company(k, "enemy", 100, 100, false).replace(/#[0-9a-f]{3,6}/g, ""); }); expect(new Set(looks).size).toBeGreaterThanOrEqual(k === "knights" ? 2 : 4); }
+    setColours();
+    const at = (type: "spearmen", col: number) => ({ type, row: 0 as const, col }), pair = (you: typeof folk[number], them: typeof folk[number], n = 2) => createBattle([at("spearmen", 0), at("spearmen", 1)].slice(0, n), [at("spearmen", 0), at("spearmen", 1)], { ford: false, rain: false, folk: { player: you, enemy: them } }, 5);
+    const blow = (b: ReturnType<typeof pair>) => { const [from] = b.units.filter((u) => u.side === "player"), to = b.units.find((u) => u.side === "enemy" && u.col === 0)!; to.guard = false; return { b, n: damage(b, { from, to, power: 1 }), from, to }; };
+    const e = blow(pair("free", "england")), apart = e.n; e.b.units.find((u) => u.side === "enemy" && u.col === 1)!.col = 3; expect(apart).toBeCloseTo(damage(e.b, { from: e.from, to: e.to, power: 1 }) * 0.86);
+    const s = blow(pair("scotland", "scotland")); expect(s.from.rush).toBe(true); s.from.rush = false; expect(s.n).toBeCloseTo(damage(s.b, { from: s.from, to: s.to, power: 1 }) * 1.25);
+    const w = { type: "menatarms" as const, row: 0 as const, col: 0 }, x = createBattle([w], [w], { ford: false, rain: false, folk: { player: "anjou", enemy: "england" } }, 5); expect(x.units.map(restOf)).toEqual([1, 2]);
+  });
+  it("R-266: a fight over a city sets one people against the other", () => {
+    const d = start(), a = led(d, "aldith"); march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!; expect(b.units.find((u) => u.side === "player")!.folk).toBe("england"); expect(b.units.filter((u) => u.side === "enemy").every((u) => u.folk === "scotland")).toBe(true); expect(typeOf(b.units.find((u) => u.side === "enemy" && u.type === "spearmen")!).name).toBe("Moray spears");
+    const n = d.silver.scotland = 500; d.fight = null; const k = led(d, "wymond"); d.cities.lothian.buildings.push("barracks"); raise(d, "scotland", k.id, "axemen"); expect(d.silver.scotland).toBe(n - unitOf("axemen", "scotland").price);
   });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
@@ -291,6 +308,11 @@ describe("campaign screens", () => {
     hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*1 season.*\+\d+ silver a turn/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
     hit("[data-do=undo]"); expect(now().campaign.cities.york.work).toBeNull();
   });
+  it("R-267: the screens say what sets a people's troops apart", () => {
+    hit("[data-do=pick]"); expect(root.textContent).toMatch(/First rush/); expect(root.textContent).toMatch(/Galwegians/); expect(root.textContent).toMatch(/Gwent bows/); hit("[data-side=england]"); const id = led(now().campaign, "hild").id;
+    hit(`g[data-army="${id}"]`); hit("[data-go=raise]"); expect(root.querySelector("aside")!.textContent).toMatch(/Shire spears/); expect(root.querySelector("aside")!.textContent).toMatch(/Close order/);
+    hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector("aside")!.textContent).toMatch(/Home ground.*Local spears/); hit("[data-do=attack]"); expect(root.querySelector(".ways")!.textContent).toMatch(/You: Close order.*They: Home ground/);
+  });
   it("R-263: one tap arms a whole army", () => {
     begun(); const s = now(), a = led(s.campaign, "hild"); s.campaign.cities.york.buildings.push("smithy"); s.campaign.silver.england = 5000; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit(`g[data-army="${a.id}"]`); hit("[data-all=armour]"); expect(led(now().campaign, "hild").companies.every((u) => u.armour === 1)).toBe(true);
   });
@@ -300,7 +322,7 @@ describe("campaign screens", () => {
   });
   it("R-257: whoever is shown as a prisoner is one", () => {
     let shown = 0;
-    for (let s = 1; s <= 30; s++) { const d = newCampaign(s, "england"), a = led(d, "aldith"); a.companies.push(...["menatarms", "knights", "knights", "archers"].map((type, i) => ({ id: 800 + i, type: type as "knights", men: 100, arms: 1 as const, armour: 1 as const }))); d.cities.cumbria.owner = d.cities.alba.owner = s % 2 ? "england" : "scotland"; march(d, "england", a.id, "lothian");
+    for (let s = 1; s <= 30; s++) { const d = newCampaign(s, "england"), a = led(d, "aldith"); a.companies.push(...["menatarms", "knights", "knights", "archers"].map((type, i) => ({ id: 800 + i, type: type as "knights", men: 100, arms: 2 as const, armour: 2 as const }))); d.cities.cumbria.owner = d.cities.alba.owner = s % 2 ? "england" : "scotland"; march(d, "england", a.id, "lothian");
       const j = autoBattle(begin(fightJourney(d))), el = document.createElement("div"), stop = mount(el, null, { battle: j }); const names = [...el.querySelectorAll(".taken b")].map((e) => e.textContent!.split(" ")[0].toLowerCase()); stop(); finish(d, j);
       const held = HOUSE_IDS.filter((h) => d.lords[h].holder === "england" && j.custom!.enemy.some((p) => p.type === h)); expect(names.filter((n) => n !== "sir").sort()).toEqual([...held].sort()); shown += names.length; }
     expect(shown).toBeGreaterThan(0);

@@ -1,8 +1,8 @@
-import { covers, type Action, type Battle, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, breaks, canWait, columns, forced, loadState, reloading } from "../core/battle";
-import { startAt, width, act, autoBattle, captainAction, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
+import { covers, restOf, type Action, type Battle, type Event, type Placement, type Unit, WAVER, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, breaks, canWait, columns, forced, loadState, reloading } from "../core/battle";
+import { startAt, ours, width, act, autoBattle, captainAction, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { LATER } from "../data/battles";
 import { AWAY, DUNCAN_FLED, LATE_CLOSING, TAKEN, WON, closing, type Choice } from "../data/story";
-import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAGE, EFFECTS, inPeriod, type TypeId, type UnitType } from "../data/units";
+import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAYS, unitOf, WAGE, EFFECTS, inPeriod, type TypeId, type Folk, type UnitType } from "../data/units";
 import { burst, company, icon, impact, portrait, scene as view, setColours, setEra, shot, smoke } from "../art/figures";
 import { type Store, load, loadPrefs, save, savePrefs } from "../storage";
 
@@ -118,6 +118,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   const effect = (good: boolean, name: string, text: string) => `<li class="${good ? "good" : "bad"}"><b>${name}</b> ${text}</li>`;
   /** R-131: what a company beats and what beats it. */
   const edges = (t: UnitType) => (t.beats.length ? effect(true, "Strong", `+${EDGE * 100}% against ${and(beaten(t, late()))}`) : "") + (fears(t, late()).length ? effect(false, "Weak", `against ${and(fears(t, late()))}`) : "");
+  const wayOf = (f?: string) => (f && Object.hasOwn(WAYS, f) ? effect(true, WAYS[f as Folk].name, WAYS[f as Folk].text) : "");
   const effects = (t: UnitType, more = "") => { const l = edges(t) + more; return l && `<ul class="effects">${l}</ul>`; };
   const reach = (t: UnitType) => (t.reach === "ranged" ? "Shoot anyone, in either row." : t.reach === "reach" ? "Strike whoever is opposite or next to that, even from behind your own front." : t.mounted ? "Ride at anyone in front, or anyone with nobody in front of them." : "Strike whoever is opposite, or next to that.");
   /** What a company can do, to read rather than to tap. */
@@ -144,7 +145,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       const now = states(u).map((k) => effect(EFFECTS[k][0], k, STATES[k])).join("");
       return `<h2>${esc(label(u))} <small>${u.troops} of ${u.max} troops · morale ${u.morale}</small></h2>
         ${part("Description", `<p>${t.job}. ${t.general ? `${esc(t.general.epithet)}. ` : ""}${esc(t.note)}</p>`, "about")}
-        ${part("Effects", effects(t, outOfReach(u) + now + (t.general ? effect(true, "Leader", t.general.trait) : "") + (kitWords(u) ? effect(true, "Kit", kitWords(u)) : "")))}
+        ${part("Effects", effects(t, outOfReach(u) + now + (u.folk === "scotland" && !u.rush ? effect(false, "First rush", "already made.") : wayOf(u.folk)) + (t.general ? effect(true, "Leader", t.general.trait) : "") + (kitWords(u) ? effect(true, "Kit", kitWords(u)) : "")))}
         ${part("Actions", deeds(t), "acts")}
         <button data-do="look-no">Back to orders</button>`;
     }
@@ -158,7 +159,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${fresh(m)}${rest ? `<small>ready in ${rest}</small>` : !off && (m === "rally" || (m === "command" && FREE.includes(t.general!.command))) ? "<small>free, then act</small>" : off ? `<small>${reloading(u) && t.gun && m !== "rally" && m !== "command" ? "reloading" : m === "command" && t.general?.command === "relight" ? "guns are loaded" : "no target"}</small>` : ""}</button>`;
     };
     const text = mode === "attack" ? reach(t)
-      : mode === "skill" ? SKILLS[t.skill!].text + again(SKILLS[t.skill!].rest) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20. Doesn't use the turn.${again(3)}`;
+      : mode === "skill" ? SKILLS[t.skill!].text + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20. Doesn't use the turn.${again(3)}`;
     const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
     const chosen = target ?? (self ? u.id : null);
     const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];
@@ -240,7 +241,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   const silver = (n: number) => `<span class="cost">${n} silver</span>`;
   function sheet(): string {
     const c = picked && "id" in picked ? companyOf(j, picked.id) : undefined;
-    const type = c?.type ?? (picked as { hire: TypeId }).hire, info = UNITS[type];
+    const type = c?.type ?? (picked as { hire: TypeId }).hire, info = unitOf(type, ours(j));
     const kit = (k: Kit) => {
       const cost = kitCost(c!, k, j);
       return `<button data-kit="${k}" ${cost === null || cost > j.silver ? "disabled" : ""}>${cost === null ? `${KIT[2]} ${k}` : `${KIT[c![k] + 1]} ${k} ${silver(cost)}`}<small>${cost === null ? "as good as it gets" : KIT_TEXT[k]}</small></button>`;
@@ -250,30 +251,34 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       ${c ? `<div class="orders">${away ? "" : kit("arms") + kit("armour")}${!away && c.men < 100 ? `<button data-do="refill" ${fill!.men > 0 ? "" : "disabled"}>Refill ${silver(fill!.men > 0 ? fill!.cost : refillCost(c).cost)}<small>${fill!.men > 0 ? `${fill!.men} men` : "not enough silver"}</small></button>` : ""}${j.line.some((p) => p.id === c.id) ? `<button data-do="stand-down">Stand down</button>` : ""}</div><p class="prompt">Tap a slot to place them.</p>${info.general && !j.line.some((p) => p.id === c.id) && j.line.filter((p) => UNITS[p.type].general).length >= 2 ? "<p>Two generals already lead, so they'll rest in camp and recover 20 men. Silver spent here won't help the next battle.</p>" : ""}`
         : `<button class="big" data-do="hire" ${info.price > j.silver ? "disabled" : ""}>Hire for ${info.price} silver</button>${scenario(j).prize ? `<p>They draw ${WAGE} silver in wages after each win. Your army draws ${wages(j.army)} now.</p>` : ""}${info.price > j.silver ? `<p class="prompt">You have ${j.silver}.</p>` : ""}`}
       ${!c && spoiled(j, type) ? `<p><b>${spoiled(j, type)}</b></p>` : ""}${!c && crowded(j, type) ? "<p><b>Your front row is full.</b> One of your companies would wait behind it until a gap opens.</p>" : ""}<button data-do="unpick">Done</button>
-      ${part("Description", `<p>${info.job}. ${esc(info.note)}</p><p>${(() => { const n = numbers(c ?? { type, arms: 0, armour: 0 }); return `Attack ${n.attack} · armour ${n.armour} · speed ${n.speed}`; })()}</p>`, "about")}
-      ${part("Effects", effects(info, info.general ? effect(true, "Leader", info.general.trait) : ""))}
+      ${part("Description", `<p>${info.job}. ${esc(info.note)}</p><p>${(() => { const n = numbers(c ?? { type, arms: 0, armour: 0 }, ours(j)); return `Attack ${n.attack} · armour ${n.armour} · speed ${n.speed}`; })()}</p>`, "about")}
+      ${part("Effects", effects(info, (j.custom?.sides ? wayOf(ours(j)) : "") + (info.general ? effect(true, "Leader", info.general.trait) : "")))}
       ${part("Actions in battle", deeds(info))}${info.general ? part("Story", `<p>${esc(info.general.bio)}</p>`, "about") : ""}`;
   }
 
+  const mine0 = (t: TypeId) => unitOf(t, ours(j));
+  /** R-267: how each side fights, side by side. */
+  const ways = () => { const w = j.custom?.sides; return w ? `<ul class="effects ways">${w.map((f, i) => { const k = WAYS[f as Folk]; return k ? effect(!i, `${i ? "They" : "You"}: ${k.name}.`, k.text) : ""; }).join("")}</ul>` : ""; };
   function muster(): string {
     const s = scenario(j), problem = lineProblem(j), hurt = thinned(j);
     const out = j.army.filter((c) => !j.line.some((p) => p.id === c.id));
     const slot = (r: 0 | 1, c: number) => {
       const p = j.line.find((x) => x.row === r && x.col === c), own = p && companyOf(j, p.id);
       const on = own && picked && "id" in picked && picked.id === own.id;
-      return `<button class="slot player${on ? " aim" : picked && "id" in picked ? " can" : ""}" data-slot="${r}${c}" aria-label="${r ? "Back" : "Front"} ${c + 1}: ${own ? `${UNITS[own.type].name}, ${own.men} men${kitWords(own) ? `, ${kitWords(own)}` : ""}` : "empty"}">${own ? `${company(own.type, "player", own.men, 100, !!UNITS[own.type].general)}<span class="name">${UNITS[own.type].name}</span><span class="count">${own.men}</span>${pips(own)}` : `<span class="empty">${r ? "Back" : "Front"}</span>`}</button>`;
+      return `<button class="slot player${on ? " aim" : picked && "id" in picked ? " can" : ""}" data-slot="${r}${c}" aria-label="${r ? "Back" : "Front"} ${c + 1}: ${own ? `${mine0(own.type).name}, ${own.men} men${kitWords(own) ? `, ${kitWords(own)}` : ""}` : "empty"}">${own ? `${company(own.type, "player", own.men, 100, !!UNITS[own.type].general)}<span class="name">${mine0(own.type).name}</span><span class="count">${own.men}</span>${pips(own)}` : `<span class="empty">${r ? "Back" : "Front"}</span>`}</button>`;
     };
-    const cols = columns(s.field), foe = (r: number) => cols.map((c) => { const p = s.enemy.find((x) => x.row === r && x.col === c); return p ? `<div class="slot enemy">${company(p.type, "enemy", 100, 100, !!UNITS[p.type].general)}<span class="name">${UNITS[p.type].name}</span><span class="count">${p.troops ?? 100}</span>${pips(p)}${kitWords(p) ? `<span class="tag">${kitWords(p)}</span>` : ""}</div>` : `<div class="slot enemy"></div>`; }).join("");
-    const chip = (type: TypeId, men: number, foot: string, data: string, on: boolean, off = false) => `<button ${data} class="${on ? "aim" : ""}${off ? " dear" : ""}">${company(type, "player", men, 100, !!UNITS[type].general)}<span>${UNITS[type].general ? esc(UNITS[type].name).replace(/^(Sir )?(\S+)(.*)$/, "$1$2<span class=\"sur\">$3</span>") : UNITS[type].name}</span><i>${UNITS[type].beats.length ? `beats ${beaten(UNITS[type], late())[0]}` : UNITS[type].kind === "clergy" ? "heals" : "hits 2 rows"}</i><b>${foot}</b></button>`;
+    const cols = columns(s.field), foe = (r: number) => cols.map((c) => { const p = s.enemy.find((x) => x.row === r && x.col === c); return p ? `<div class="slot enemy">${company(p.type, "enemy", 100, 100, !!UNITS[p.type].general)}<span class="name">${unitOf(p.type, j.custom?.sides?.[1]).name}</span><span class="count">${p.troops ?? 100}</span>${pips(p)}${kitWords(p) ? `<span class="tag">${kitWords(p)}</span>` : ""}</div>` : `<div class="slot enemy"></div>`; }).join("");
+    const chip = (type: TypeId, men: number, foot: string, data: string, on: boolean, off = false) => `<button ${data} class="${on ? "aim" : ""}${off ? " dear" : ""}">${company(type, "player", men, 100, !!UNITS[type].general)}<span>${UNITS[type].general ? esc(UNITS[type].name).replace(/^(Sir )?(\S+)(.*)$/, "$1$2<span class=\"sur\">$3</span>") : mine0(type).name}</span><i>${UNITS[type].beats.length ? `beats ${beaten(UNITS[type], late())[0]}` : UNITS[type].kind === "clergy" ? "heals" : "hits 2 rows"}</i><b>${foot}</b></button>`;
     return `<main class="muster${s.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav>${away ? "" : `<span class="purse">${j.silver} silver</span>`}${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button>${!away ? `<button data-do="restart">${j.index || j.tries ? "Start over" : "Other battles"}</button>` : host.leave ? `<button data-do="leave">${host.leaving ?? "Turn back"}</button>` : ""}</nav></header>
       <section class="lines">${view(s.field.ford)}<div class="row enemy r1">${foe(1)}</div><div class="row enemy r0">${foe(0)}</div><div class="between"></div>
         <div class="row player r0">${cols.map((c) => slot(0, c)).join("")}</div><div class="row player r1">${cols.map((c) => slot(1, c)).join("")}</div></section>
       <aside>${askLeave ? `<h2>${host.leaving}?</h2><p>${host.sure}</p><button class="big" data-do="leave-yes">${host.leaving}</button><button data-do="leave-stay">Stay and fight</button>` : askRestart ? `<h2>Start somewhere else?</h2><p>This army and everything it has won will be gone.</p><button data-do="restart-no">Keep this army</button>${host.leave ? `<button data-do="leave">Back to the title page<small>this army will wait for you</small></button>` : ""}
           <button data-start="0">Start from the first battle<small>1138: shields, bows and horse</small></button><button data-start="3">Sorley Moor<small>1432: bills, longbows and the first guns</small></button><button data-start="4">The Guns at Thornbeck<small>1464: cannon on both sides</small></button>
           <p>How wide should the lines be?</p><div class="orders"><button data-wide="4" aria-pressed="${!narrow}">4 wide<small>up to 8 companies</small></button><button data-wide="3" aria-pressed="${narrow}">3 wide<small>up to 6 companies</small></button></div>` : picked ? sheet() : `${s.intro.map(speech).join("")}<p>${s.field.ford ? "Bows and charges are 30% weaker all battle. Wading makes your front row 20% weaker for two rounds." : away ? "Tap a company, then a slot, to move it." : "Tap a company to improve or move it. Tap one below to hire it. You won't often fill every slot."}</p>
-          ${idle(j.line).length ? `<p>${idle(j.line).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
-          ${fragile(j.line).length ? `<p>${fragile(j.line).join(" and ")}: lightly armoured for the front row, with sturdier men behind.</p>` : ""}
-          ${bare(j.line).length ? `<p>${bare(j.line).join(" and ")} will stand exposed, behind an empty front slot.</p>` : ""}
+          ${ways()}
+          ${idle(j.line, ours(j)).length ? `<p>${idle(j.line, ours(j)).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
+          ${fragile(j.line, ours(j)).length ? `<p>${fragile(j.line, ours(j)).join(" and ")}: lightly armoured for the front row, with sturdier men behind.</p>` : ""}
+          ${bare(j.line, ours(j)).length ? `<p>${bare(j.line, ours(j)).join(" and ")} will stand exposed, behind an empty front slot.</p>` : ""}
           ${waiting(j).map((w) => `<p>${w}.</p>`).join("")}
           ${!away && weak(j).length ? `<p>Under strength: ${weak(j).map((c) => `${UNITS[c.type].name} (${c.men} men)`).join(", ")}.</p>` : ""}
           <p class="prompt">${problem ?? `${j.line.length} in the line, ${s.enemy.length} against you.`}</p><div class="go">${hurt.length && !away ? `<button data-do="refill-all" ${hurt.some((c) => refillCost(c, j.silver).men > 0) ? "" : "disabled"}>Refill the army ${silver(hurt.reduce((n, c) => n + refillCost(c).cost, 0))}</button>` : ""}<button class="big" data-do="fight" ${problem ? "disabled" : ""}>Give battle</button>${away ? `<button data-do="skip-battle" ${problem ? "disabled" : ""}>Let the captains fight it<small>straight to the result</small></button>` : ""}</div>`}</aside>

@@ -1,11 +1,11 @@
-import { COMMANDS, EDGE, SKILLS, STEP, UNITS, type TypeId } from "../data/units";
+import { COMMANDS, EDGE, SKILLS, STEP, WAY, unitOf, type Folk, type TypeId } from "../data/units";
 import { roll } from "./random";
 
 export type Side = "player" | "enemy";
 export type Row = 0 | 1; // 0 front, 1 back
 export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
-  id: string; type: TypeId; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
+  id: string; type: TypeId; /** R-266: whose people they are. */ folk?: Folk; /** Still to make their first rush. */ rush?: boolean; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
   guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number; shot?: number };
   gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number; waited?: boolean; dragged?: boolean;
   /** R-136: who is taking the blows meant for this company. */
@@ -13,7 +13,7 @@ export type Unit = {
   /** Cover given up when its turn came, handed back if it waits. */
   kept?: { guard: boolean; brace: boolean; walled: string[]; warded: string[] };
 };
-export type Field = { ford: boolean; rain: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean };
+export type Field = { ford: boolean; rain: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean; /** Whose people stand on each side. */ folk?: Record<Side, Folk> };
 export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number };
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
@@ -57,7 +57,11 @@ export const reloading = (u: Unit) => !!u.rest.shot;
 export const loadState = (b: Battle, u: Unit) => (!u.rest.shot ? null : u.rest.shot > 1 || current(b).id === u.id ? "Reloading" : "Nearly loaded");
 /** R-125: nothing to choose: a cannon that is reloading can only wait. */
 export const forced = (b: Battle) => !b.outcome && legalActions(b).every((a) => a.kind === "guard" || a.kind === "retreat");
-export const typeOf = (u: Unit) => UNITS[u.type];
+export const typeOf = (u: Unit) => unitOf(u.type, u.folk);
+/** R-266: turns until a skill can be used again. */
+export const restOf = (u: Unit) => { const n = SKILLS[typeOf(u).skill!].rest; return u.folk === "anjou" && n > 1 && typeOf(u).skill !== "tend" ? n - 1 : n; };
+/** R-266: English companies cover each other along the row. */
+export const closed = (b: Battle, u: Unit) => u.folk === "england" && alive(b, u.side).some((x) => x.row === u.row && Math.abs(x.col - u.col) === 1);
 export const label = (u: Unit) => `${u.side === "enemy" && !typeOf(u).general ? "Enemy " : ""}${typeOf(u).name}`;
 /** R-37: names a company in the reports, with its place when its side has another like it. */
 const named = (b: Battle, u: Unit) => b.units.some((x) => x !== u && x.side === u.side && x.type === u.type)
@@ -82,7 +86,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
     if (slots.size !== list.length || list.some((p) => ![0, 1].includes(p.row) || !columns(field).includes(p.col)))
       throw new Error("Each unit needs its own slot in the front or back row");
     return list.map((p, i): Unit => ({
-      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: UNITS[p.type].morale,
+      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: unitOf(p.type, field.folk?.[side]).morale, ...(field.folk ? { folk: field.folk[side], rush: field.folk[side] === "scotland" } : {}),
       guard: false, wall: null, brace: false, fury: false, ready: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
       arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0, goneAt: 0,
     }));
@@ -274,6 +278,9 @@ export function damage(b: Battle, s: Strike): number {
   if (s.from.fury) n *= 1.2;
   if (s.from.ready && !s.counter) n *= 1 + READY;
   if (wading(b, s.from)) n *= 0.8;
+  if (closed(b, s.to)) n *= WAY.close;
+  if (s.to.folk === "free") n *= WAY.cover;
+  if (s.from.rush && !s.counter && A.reach !== "ranged") n *= WAY.rush;
   if (sheltered(b, s.to)) n *= 0.8;
   if (!s.aimed) {
     if (s.to.guard || s.to.brace || s.to.wall) n *= 0.55; // R-12: one kind of cover at a time
@@ -329,7 +336,7 @@ export function forecast(b: Battle, a: Action): Forecast[] {
 
 function shake(b: Battle, u: Unit, amount: number, ev: Event[]) {
   if (u.gone) return;
-  const loss = Math.round(amount * (leads(b, u.side, "aldith", "voss", "mabel") ? 0.75 : 1));
+  const loss = Math.round(amount * (leads(b, u.side, "aldith", "voss", "mabel") ? 0.75 : 1) * (u.folk === "free" ? WAY.home : 1));
   if (loss <= 0) return;
   u.morale = Math.max(0, u.morale - loss);
   ev.push({ kind: "morale", to: u.id, amount: -loss });
@@ -418,7 +425,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   if (a.kind === "rally") { u.rest.rally = 3; say("Rally"); lift(unit(b, a.target), 20, ev); }
   if (a.kind === "skill") {
     const skill = t.skill!;
-    u.rest.skill = SKILLS[skill].rest;
+    u.rest.skill = restOf(u);
     say(SKILLS[skill].name);
     if (skill === "wall") for (const x of covers(b, u)) x.wall = u.id;
     if (skill === "brace") u.brace = true;
@@ -463,6 +470,7 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   // R-112: whoever fired misses their next turn's shot, unless they fired by ranks.
   if (!(a.kind === "skill" && t.skill === "ranks")) for (const s of list) if (typeOf(s.from).gun) s.from.rest.shot = 2;
   for (const s of list) if (s.from !== u || wasReady) s.from.ready = false;
+  if (list.length) u.rush = false;
   if (!isFree(before, a)) u.dragged = false;
   if (isFree(before, a)) { settleOutcome(b); return { battle: b, events: ev }; }
   if (wasFired) u.fury = false; // R-16: the cry lasts through the next action

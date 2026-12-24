@@ -1,5 +1,5 @@
 import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
-import { UNITS, type TypeId } from "../data/units";
+import { UNITS, unitOf, type TypeId } from "../data/units";
 import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, feast, generals, jobs, march, might, raise, raises, random, ransom, refillOne, seat, setTax,
   startWork, transfer, truceLeft, unrestChange, watch, tell, lordName, engines, isWinter, type Army, type Campaign } from "./campaign";
 
@@ -53,7 +53,7 @@ function troops(d: Campaign, r: RealmId) {
     for (let n = 0; n < MAX_RAISE && a.companies.length < MOST; n++) {
       if (d.silver[r] < 90 || balance(d, r) < WAGES + 4) break;
       const have = (f: (t: TypeId) => boolean) => a.companies.filter((u) => f(u.type)).length, front = have((t) => UNITS[t].reach !== "ranged" && t !== "chaplain");
-      const list = raises(d, a.at).filter((t) => UNITS[t].price <= d.silver[r] && (front < 4 ? UNITS[t].reach !== "ranged" && t !== "chaplain" : UNITS[t].reach === "ranged" || (t === "chaplain" && !have((k) => k === t))));
+      const list = raises(d, a.at).filter((t) => unitOf(t, r).price <= d.silver[r] && (front < 4 ? UNITS[t].reach !== "ranged" && t !== "chaplain" : UNITS[t].reach === "ranged" || (t === "chaplain" && !have((k) => k === t))));
       const pick = list.sort((x, y) => have((t) => t === x) - have((t) => t === y) || UNITS[y].price - UNITS[x].price)[0];
       if (!pick || !attempt(() => raise(d, r, a.id, pick))) break;
     }

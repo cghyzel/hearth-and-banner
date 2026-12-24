@@ -7,8 +7,8 @@ type Dye = { coat: string; trim: string };
 const PLAIN: Record<"player" | "enemy", Dye> = { player: { coat: "#2476c4", trim: C.gold }, enemy: { coat: "#dc3a2c", trim: "#f0dcae" } };
 /** R-258: in the campaign each realm wears its own colours, on the map and in the field. */
 const LIVERY: Record<string, Dye> = { england: { coat: "#d0392c", trim: C.gold }, scotland: { coat: "#2476c4", trim: "#f3ead0" }, anjou: { coat: "#7d43a0", trim: "#f0dcae" }, free: { coat: "#94804a", trim: "#efe3c0" } };
-let worn = PLAIN;
-export const setColours = (player?: string, enemy?: string) => { worn = { player: LIVERY[player ?? ""] ?? PLAIN.player, enemy: LIVERY[enemy ?? ""] ?? PLAIN.enemy }; };
+let worn = PLAIN, folk: Record<"player" | "enemy", string> = { player: "", enemy: "" };
+export const setColours = (player?: string, enemy?: string) => { folk = { player: player ?? "", enemy: enemy ?? "" }; worn = { player: LIVERY[player ?? ""] ?? PLAIN.player, enemy: LIVERY[enemy ?? ""] ?? PLAIN.enemy }; };
 export const dye = (side: "player" | "enemy"): Dye => worn[side];
 
 /** An inked shape. */
@@ -77,7 +77,52 @@ const sword = arm(L("M5-7l6 1", C.steel, 3.2) + held("sword", 12, -7, 38) + hand
 
 const HERO: Partial<Record<TypeId, TypeId>> = { aldith: "menatarms", hild: "archers", duncan: "axemen", maud: "handgunners", wymond: "knights", voss: "knights", mabel: "crossbows", cadell: "spearmen" };
 
-function foot(type: TypeId, d: Dye): string {
+/** R-266: what each people wears, in the 1100s. Nobody has kilts or tartan yet. */
+const HAIR = ["#6d4326", "#b5522a", "#3b2f2a", "#8e4a1f", "#c98a3a", "#54362a"];
+const bareLegs = () => legs(C.skin), skirt = (c: string) => S("M-10.4-1Q0 4 10.4-1L12.6 8.4Q0 13-12.6 8.4z", c);
+const padded = (c: string) => S("M-9-10Q0-16 9-10L11 6Q0 11-11 6z", c) + ink("M-5-11.6L-6 7M0-13V8.4M5-11.6L6 7", 1);
+const mail = () => S("M-9.4-10Q0-16 9.4-10L12 8Q0 13-12 8z", "#8e9aa8") + ink("M-8-6q2 2 4 0t4 0 4 0 4 0M-9-1q2.2 2 4.4 0t4.4 0 4.4 0 4.4 0M-10 4q2.4 2 4.8 0t4.8 0 4.8 0 4.8 0", 0.9);
+const round = (face: string, rim: string, r = 9) => `<circle cx="-5" cy="-2" r="${r}" fill="${face}" stroke="${INK}" stroke-width="1.9"/><circle cx="-5" cy="-2" r="${r * 0.62}" fill="none" stroke="${rim}" stroke-width="1.8"/><circle cx="-5" cy="-2" r="2.6" fill="${C.steel}" stroke="${INK}" stroke-width="1.3"/>`;
+const cap = (c: string) => S("M-7.4-20Q-8-31 1-31.4t8.4 11.4Q1-24.6-7.4-20z", c);
+const cloak = (c: string) => cape(c) + "", pin = `<circle cx="5" cy="-9.4" r="2" fill="${C.gold}" stroke="${INK}" stroke-width="1.1"/>`;
+const spearArm = (d: Dye, a = 17) => arm(held("spear", 9, -10, a) + L("M5-8l3-1.6", d.coat, 3.2) + hand(8.8, -9.6), "thrust");
+const axeArm = (d: Dye, k = 1) => arm(held("axe", 10, -9, 35, k) + L("M6-8l3-.6", d.coat, 3.2) + hand(9.8, -8.8) + hand(3.4, 1));
+function native(type: TypeId, d: Dye, who: string): string | null {
+  const h = HAIR[pose % HAIR.length], red = HAIR[[1, 0, 3, 4, 1, 2][pose % 6]], dark = ["#2e2a33", "#3b2f2a", "#2e2a33", "#54362a", "#2e2a33", "#3b2f2a"][pose % 6];
+  if (who === "england") switch (type) {
+    case "menatarms": return legs("#8e9aa8") + mail() + L("M-9.4 0Q0 3.6 9.6 0", C.leather, 1.6) + head(face(), mailHood, helm) + sword + kite(d);
+    case "spearmen": return legs() + torso(d.coat) + head(face(), helm) + spearArm(d) + `<g transform="translate(-1 1) scale(.94)">${kite(d)}</g>`;
+    case "axemen": return legs() + padded(d.coat) + head(face(), helm, beard(h)) + axeArm(d);
+    default: return null;
+  }
+  if (who === "scotland") switch (type) {
+    case "menatarms": return cloak(d.trim) + bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), helm, beard(red)) + sword + round(d.trim, d.coat, 10);
+    case "spearmen": return bareLegs() + torso("#ead9ae") + skirt("#ead9ae") + S("M-10-10Q1-18 10-10L4-4Q-4-4-10-10z", d.coat, 1.5) + pin + head(face(), mop(red), pose % 2 ? "" : beard(red)) + spearArm(d, 24) + round(d.coat, d.trim, 7.4);
+    case "axemen": return cloak(d.coat) + bareLegs() + torso("#ead9ae") + skirt("#ead9ae") + S("M-10-10Q1-18 10-10L4-5Q-4-5-10-10z", d.coat, 1.5) + pin + head(face(), mop(red), beard(red)) + axeArm(d, 1.14);
+    case "archers": return cloak(d.coat) + bareLegs() + torso("#ead9ae") + skirt("#ead9ae") + head(face(), mop(red)) + bow(33, "#ead9ae");
+    case "crossbows": return bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), cap(C.leather), beard(red)) + crossbow(d.coat);
+    default: return null;
+  }
+  if (who === "anjou") switch (type) {
+    case "menatarms": return legs("#3a3548") + padded(d.trim) + S("M-9-10l5-2.6L11 4.6 9.6 7z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + sword + kite({ coat: d.trim, trim: d.coat });
+    case "spearmen": return cloak("#4b6b45") + bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), mop(dark)) + spearArm(d, 12) + round("#b9854c", d.trim, 7.8);
+    case "axemen": return legs("#3a3548") + padded(d.trim) + S("M-9-10l5-2.6L11 4.6 9.6 7z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + axeArm(d);
+    case "archers": return bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), mop(dark)) + S("M-12-14l5-2 3 13-5 2z", C.leather, 1.4) + bow(50, d.coat);
+    case "crossbows": return legs("#3a3548") + padded(d.coat) + head(face(), mailHood, helm) + crossbow(d.coat);
+    default: return null;
+  }
+  if (who === "free") { const shirt = ["#b89c6a", "#8f9a5e", "#a87f5a", "#9a8f7c", "#b08a4a", "#7f8a6a"][pose % 6]; switch (type) {
+    case "menatarms": return legs() + padded(shirt) + head(face(), cap(C.steel), pose % 2 ? beard(h) : "") + sword + round("#b9854c", d.coat, 10);
+    case "spearmen": return legs() + torso(shirt) + head(face(), pose % 2 ? hood(d.coat) : cap(C.leather), pose % 3 ? "" : beard(h)) + spearArm({ ...d, coat: shirt }) + round("#b9854c", "#7c5630", 8);
+    case "axemen": return legs() + torso(shirt) + head(face(), cap(C.leather), beard(h)) + axeArm({ ...d, coat: shirt }, 0.94);
+    case "archers": return legs() + torso(shirt) + head(face(), pose % 2 ? hood(d.coat) : mop(h)) + bow(36, shirt);
+    default: return null;
+  } }
+  return null;
+}
+function foot(type: TypeId, d: Dye, who = ""): string {
+  const own = era ? null : native(type, d, who);
+  if (own) return own;
   const man = legs(era && type === "menatarms" ? C.steel : C.hose) + torso(d.coat);
   switch (type) {
     case "menatarms": return era ? man + head(plate()) + poleaxe : man + head(face(), helm) + sword + kite(d);
@@ -101,16 +146,16 @@ const cannon = (d: Dye) => `<g transform="translate(-27 -2)">${legs() + torso(d.
   + `<g class="arm recoil">${S("M-20 14L8-8l10 4-6 8-28 15z", C.wood)}${shade("M-16 19L12 4l6-8-3-1-9 7-24 14z", 0.28)}${`<g transform="translate(13 -15) rotate(-12)">${S("M-24 3H20V8.4H-24z", C.wood, 1.8)}${S("M-20-3.8H-7V3.8H-20z", IRON, 1.8)}${S("M-8-6H28V6H-8z", IRON, 2)}${shade("M-20 .6H-8V1.4H28V6H-8V3.8H-20z", 0.35)}${S("M27-7.2h3.4v14.4H27z", IRON, 1.7)}${ink("M-1-6V6M6-6V6M13-6V6M20-6V6M-14-3.8V3.8", 1.5)}${L("M-4-6.6V8.6M17-6.6V8.6", "#c9a86a", 1.6)}</g>`}</g>`
   + `<circle cx="13" cy="5" r="13" fill="${C.wood}" stroke="${INK}" stroke-width="2.4"/><circle cx="13" cy="5" r="8.6" fill="#ead9b0" stroke="${INK}" stroke-width="1.6"/>${ink("M13-4v18M4 5h18M6.6-1.4l12.8 12.8M19.4-1.4L6.6 11.4", 2)}<circle cx="13" cy="5" r="3" fill="${C.steel}" stroke="${INK}" stroke-width="1.5"/>`;
 
-function horse(type: TypeId, d: Dye, coat: string): string {
-  const boss = type === "voss", iron = era ? C.steel : "#8e9aa8";
+function horse(type: TypeId, d: Dye, coat: string, who = ""): string {
+  const boss = type === "voss", light = !era && type === "knights" && (who === "scotland" || who === "free"), iron = era ? C.steel : "#8e9aa8";
   const plume = era ? S("M-1-33q-11-8-18 1 8 0 14 5z", d.coat, 1.5) : "";
-  const rider = type === "wymond" ? head(face(), mop("#8e4a1f"), beard("#8e4a1f")) : era ? head(plate(), boss ? plume : "") : head(face(), mailHood, helm);
+  const rider = type === "wymond" ? head(face(), mop("#8e4a1f"), beard("#8e4a1f")) : era ? head(plate(), boss ? plume : "") : light ? head(face(), who === "free" ? cap(C.leather) : helm, beard(HAIR[(pose + 1) % 6])) : head(face(), mailHood, helm);
   return S("M-13 0l-11 9 3 4L-4 3z", coat) + S("M9 0l14 5-1 5L5 4z", coat) + shade("M-13 0l-11 9 3 4L-4 3zM9 0l14 5-1 5L5 4z", 0.35)
     + S("M-19-10q-10 1-10 13 6-2 11-8z", INK, 1)
     + S("M-20-4Q-20-13-8-13H8Q13-14 17-24L19-30 22-25Q30-22 32-14L28-11.6 22-14Q20-4 14 0L20 13h-6L7 3H-8L-15 14h-6L-17 1Q-20 0-20-4z", coat, 1.9)
     + ink("M16-25q-6 6-8 11", 4) + `<circle cx="24" cy="-19" r="1.2" fill="${INK}"/>` + L("M28-14Q18-9 8-11", C.leather, 1)
     + S("M-13-13H8l3 15q-13 6-26 0z", d.trim, 1.7) + shade("M-13-13h5L-9 4q-4-.6-6-2z", 0.25) + S("M-3-10l5 6-5 6-5-6z", d.coat, 1.3)
-    + `<g transform="translate(-3 -13)">${HERO[type] ? cape(d.coat) : ""}${torso(d.coat)}${S("M0 2l7 8 -3 5 5 1 3-6L8 0z", iron, 1.4)}${rider}${arm(lance(d) + L("M4-8l4 3", type === "wymond" ? d.coat : iron, 3.2) + hand(9, -5), "couch")}${era || type === "wymond" ? "" : `<g transform="translate(3 3) scale(.92)">${kite(d)}</g>`}</g>`;
+    + `<g transform="translate(-3 -13)">${HERO[type] ? cape(d.coat) : ""}${torso(d.coat)}${S("M0 2l7 8 -3 5 5 1 3-6L8 0z", light ? C.hose : iron, 1.4)}${rider}${arm(lance(d) + L("M4-8l4 3", type === "wymond" || light ? d.coat : iron, 3.2) + hand(9, -5), "couch")}${era || type === "wymond" ? "" : `${light ? round(who === "free" ? "#b9854c" : d.trim, d.coat, 7.4) : `<g transform="translate(3 3) scale(.92)">${kite(who === "anjou" ? { coat: d.trim, trim: d.coat } : d)}</g>`}`}</g>`;
 }
 
 const RIDERS: TypeId[] = ["knights", "wymond", "voss"];
@@ -129,7 +174,7 @@ export function company(type: TypeId, side: "player" | "enemy", troops: number, 
   const one = ([x, y, s]: number[], i: number) => {
     const t = led && i ? HERO[type]! : type;
     pose = led && !i ? 0 : i;
-    return `<g${i >= n ? ` class="down"` : ""} transform="translate(${x} ${y}) scale(${side === "enemy" ? -s : s} ${s})"><g class="fig" style="--f:${i}"><ellipse cx="0" cy="16" rx="${riders ? 23 : 13}" ry="3.4" fill="${INK}" opacity=".3"/>${t === "cannon" ? cannon(d) : riders ? horse(t, d, i % 2 ? "#a4643a" : i ? "#6f6a7c" : type === "voss" ? "#4c4757" : "#c8823f") : foot(t, d)}</g></g>`;
+    return `<g${i >= n ? ` class="down"` : ""} transform="translate(${x} ${y}) scale(${side === "enemy" ? -s : s} ${s})"><g class="fig" style="--f:${i}"><ellipse cx="0" cy="16" rx="${riders ? 23 : 13}" ry="3.4" fill="${INK}" opacity=".3"/>${t === "cannon" ? cannon(d) : riders ? horse(t, d, i % 2 ? "#a4643a" : i ? "#6f6a7c" : type === "voss" ? "#4c4757" : "#c8823f", folk[side]) : foot(t, d, folk[side])}</g></g>`;
   };
   const banner = general ? `<g class="flag">${L("M88 60V4", C.wood, 1.8)}${S("M89 4Q100 0 108 5t18-1l-7 7 7 8q-10 4-18 0t-19 1z", d.trim, 1.8)}${S("M95 7.6h9v7h-9z", d.coat, 1.2)}</g>` : "";
   return `<svg viewBox="0 0 136 78" aria-hidden="true" class="company">${banner}${spots.slice(0, Math.max(n, many(was))).map((s, i) => [s, one(s, i)] as const).sort((a, b) => a[0][1] - b[0][1] || a[0][2] - b[0][2]).map((x) => x[1]).join("")}</svg>`;
