@@ -278,3 +278,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-287** The player SHALL be able to choose Hard at the start, which makes their cities harder to calm and their rivals richer. Normal SHALL be the default.
 - **R-288** WHEN a truce with the player ends, the news SHALL say so before the other realm can attack.
 - **R-289** The first time the player holds six cities, the news SHALL say how to keep them.
+- **R-290** A siege SHALL weaken the defenders from the turn after it is laid, not at once.

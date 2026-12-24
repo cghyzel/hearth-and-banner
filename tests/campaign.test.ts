@@ -108,7 +108,7 @@ describe("cities", () => {
   });
   it("R-217: walls protect, a siege wears both sides down, and siege engines count against walls", () => {
     const d = start(), a = led(d, "hild"); expect(defenders(d, "mercia").every((u) => u.armour >= 1)).toBe(true);
-    const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(0);
+    const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); d.turn++; expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(0); d.turn--;
     expect(walls(d, "lothian")).toBe(2); expect(walls(d, "lothian", true)).toBe(1);
     calm(d); turn(d); expect(d.cities.mercia.siege).not.toBeNull(); turn(d); expect(d.cities.mercia.siege).toBeNull();
   });
@@ -259,7 +259,7 @@ describe("round three", () => {
   it("R-279, R-280: help arrives fresh, slipping out costs men, and a beaten storm leaves the city hungry this turn", () => {
     const d = start(), h = led(d, "hild"), a = led(d, "aldith"), w = led(d, "wymond"); w.at = "northumbria"; d.turn = 5; d.cities.york.siege = { army: w.id, turns: 2, on: 4 }; expect(shutIn(d, h)).toBeCloseTo(0.3); a.at = "london"; d.cities.mercia.owner = "england"; a.at = "mercia"; march(d, "england", a.id, "york"); expect(shutIn(d, a)).toBe(0); expect(a.companies[1].men).toBe(100);
     expect(slip(d, a)).toBe(0.1); march(d, "england", h.id, "mercia"); expect(h.companies[1].men).toBe(85);
-    const e = start(), x = led(e, "aldith"); e.cities.cumbria.siege = { army: x.id, turns: 2, on: 0 }; e.cities.cumbria.fort = 4; for (const u of x.companies) u.men = 30; const n = militia(e, "cumbria").length; march(e, "england", x.id, "cumbria"); autoFight(e); expect(n).toBeGreaterThan(2); expect(e.cities.cumbria.owner).toBe("scotland"); expect(e.cities.cumbria.siege).toBeNull(); expect(walls(e, "cumbria")).toBe(0);
+    const e = start(), x = led(e, "aldith"); e.turn = 1; e.cities.cumbria.siege = { army: x.id, turns: 2, on: 0 }; e.cities.cumbria.fort = 4; for (const u of x.companies) u.men = 30; const n = militia(e, "cumbria").length; march(e, "england", x.id, "cumbria"); autoFight(e); expect(n).toBeGreaterThan(2); expect(e.cities.cumbria.owner).toBe("scotland"); expect(e.cities.cumbria.siege).toBeNull(); expect(walls(e, "cumbria")).toBe(0);
   });
   it("R-281: soldiers stand before townsfolk", () => {
     const d = start(), h = led(d, "hild"); h.companies.push(...(["archers", "archers", "archers"] as const).map((type, i) => ({ id: 700 + i, type, men: 60, arms: 0 as const, armour: 0 as const }))); const l = defenders(d, "york"); for (const u of h.companies.slice(0, 8)) expect(l.some((k) => k.id === u.id)).toBe(true); expect(l).toHaveLength(8);
@@ -280,6 +280,10 @@ describe("round three", () => {
   it("R-288, R-289: a truce ends in the news, and six cities bring one piece of advice", () => {
     const d = start(); calm(d); d.silver.england = 5000; buyTruce(d, "england", "scotland"); let said = 0; for (let i = 0; i < 6 && !d.over; i++) { const left = truceLeft(d, "england", "scotland"); turn(d); if (d.news.some((n) => /truce with Scotland is over/.test(n.title))) { said++; expect(left).toBe(1); } } expect(said).toBe(1);
     const e = start(); calm(e); for (const p of ["mercia", "wessex", "cumbria"] as const) e.cities[p].owner = "england"; turn(e); expect(e.news.some((n) => /Six cities/.test(n.title)) || citiesOf(e, "england").length < 6).toBe(true); turn(e); if (e.warned) expect(e.news.some((n) => /Six cities/.test(n.title))).toBe(false);
+  });
+  it("R-290: a siege laid this turn helps nobody storm this turn, and merging the besiegers away ends it", () => {
+    const d = start(), a = led(d, "aldith"), h = led(d, "hild"), men = () => defenders(d, "cumbria").reduce((n, u) => n + u.men, 0), was = men(), w = walls(d, "cumbria"); besiege(d, "england", a.id, "cumbria"); expect(men()).toBe(was); expect(walls(d, "cumbria")).toBe(w); d.turn++; expect(men()).toBeLessThan(was); expect(walls(d, "cumbria")).toBeLessThan(w);
+    h.at = a.at; h.companies = h.companies.slice(0, 1); a.companies = a.companies.slice(0, 1); transfer(d, "england", a.id, a.companies[0].id, h.id); expect(d.cities.cumbria.siege).toBeNull();
   });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);

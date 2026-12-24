@@ -53,7 +53,7 @@ const no = (why: string): never => { throw new Error(why); };
 export function random(c: Campaign): number { const [v, next] = roll(c.rng); c.rng = next; return v; }
 
 /** R-287: what Hard changes. Only the player's own cities are harder to calm, and only rivals earn more. */
-export const HARD = { guard: { england: 1, scotland: 2, anjou: 1 } as Record<RealmId, number>, feast: 10, income: 1.25 };
+export const HARD = { guard: { england: 1, scotland: 3, anjou: 1 } as Record<RealmId, number>, feast: 10, income: 1.25 };
 export const feastCalm = (c: Campaign) => (c.hard ? HARD.feast : FEAST);
 export function newCampaign(seed: number, you: RealmId, hard = false): Campaign {
   const c: Campaign = { version: 4, ...(hard ? { hard } : {}), deals: {}, hold: 0, crowned: false, seed, rng: seed >>> 0, turn: 0, you, armies: [], nextId: 1, fight: null, todo: [], over: null, won: 0, lost: 0, news: [],
@@ -184,7 +184,7 @@ export function transfer(d: Campaign, r: RealmId, from: number, company: number,
   if (isHouse(u.type) && generals(a.companies).length === 1 && a.companies.length > 1) no("Somebody has to lead the others. Move them first.");
   a.companies.splice(i, 1); b.companies.push(u);
   if (a.acted) b.acted = true;
-  if (!a.companies.length) d.armies = d.armies.filter((x) => x !== a);
+  if (!a.companies.length) { d.armies = d.armies.filter((x) => x !== a); lift(d); }
 }
 export function dismiss(d: Campaign, r: RealmId, id: number, company: number) {
   const a = own(d, r, id), u = a.companies.find((k) => k.id === company) ?? no("No such company.");
@@ -270,14 +270,14 @@ function ready(d: Campaign, r: Owner, id: number, to: ProvinceId): Army {
   if (truceLeft(d, r, d.cities[to].owner)) no("There is a truce.");
   return a;
 }
-/** Turns of hunger the defenders are feeling. */
-const hunger = (x: City) => Math.max(x.siege?.turns ?? 0, x.weary ?? 0);
+/** R-290: turns of hunger the defenders are feeling. A camp pitched this turn hasn't starved anybody yet. */
+export const hunger = (c: Campaign, x: City) => Math.max(x.siege ? x.siege.turns - +(x.siege.on === c.turn) : 0, x.weary ?? 0);
 /** R-279: how much weaker an army is for being shut in. Those who came later have gone without for less. */
-export const shutIn = (c: Campaign, a: Army) => { const x = c.cities[a.at], s = x.siege; return 0.15 * (s ? Math.min(hunger(x), Math.max(0, s.on - (a.came ?? -99))) : hunger(x)); };
+export const shutIn = (c: Campaign, a: Army) => { const x = c.cities[a.at], s = x.siege; return 0.15 * (s ? Math.min(hunger(c, x), Math.max(0, s.on - (a.came ?? -99))) : hunger(c, x)); };
 /** R-280: the share of men lost getting out past a camp: a tenth, or more once they have starved a while. */
 export const slip = (c: Campaign, a: Army) => (c.cities[a.at].siege ? Math.max(0.1, shutIn(c, a) / 2) : 0);
 /** R-217: steps of armour the walls still give. A breach, each turn of siege and cannon take one away. */
-export const walls = (c: Campaign, p: ProvinceId, guns = false) => { const x = c.cities[p]; return Math.max(0, +(x.fort >= 1) + +(x.fort >= 3) - +x.breach - hunger(x) - +guns); };
+export const walls = (c: Campaign, p: ProvinceId, guns = false) => { const x = c.cities[p]; return Math.max(0, +(x.fort >= 1) + +(x.fort >= 3) - +x.breach - hunger(c, x) - +guns); };
 /** Townsfolk who turn out for their own walls. They aren't anybody's army. */
 /** R-262: a realm with no general at large. Its cities look after themselves. */
 export const leaderless = (c: Campaign, r: Owner) => r !== "free" && r !== c.you && !c.armies.some((a) => a.owner === r);
@@ -293,7 +293,7 @@ export const brewing = (c: Campaign) => citiesOf(c, c.you).filter((p) => c.citie
 export const exposed = (c: Campaign) => citiesOf(c, c.you).filter((p) => !armiesAt(c, p, c.you).length && c.armies.some((a) => a.owner !== c.you && a.owner !== "free" && PROVINCES[p].near.includes(a.at) && !truceLeft(c, c.you, a.owner)));
 /** Everybody who would defend a province: at most eight, and two generals. */
 export function defenders(c: Campaign, p: ProvinceId, guns = false): Company[] {
-  const x = c.cities[p], wear = 1 - 0.15 * hunger(x), up = walls(c, p, guns);
+  const x = c.cities[p], wear = 1 - 0.15 * hunger(c, x), up = walls(c, p, guns);
   let led = 0;
   // R-281: soldiers before townsfolk, unless there is hardly anything left of them.
   const fit = (u: Company) => +(u.id >= 0 && u.men >= 40);
@@ -367,7 +367,7 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
     });
   };
   after(lines.att, attackerIs === "player" ? "p" : "e", [a], stormed); after(lines.def, attackerIs === "player" ? "e" : "p", defending, !stormed);
-  if (!stormed) x.weary = hunger(x);
+  if (!stormed) x.weary = hunger(d, x);
   d.fight = null; breakCamp(d, a.id); for (const k of defending) breakCamp(d, k.id);
   const you = d.you, yours = by === you || loser === you;
   if (yours && b) (by === you) === stormed ? d.won++ : d.lost++;
