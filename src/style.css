@@ -154,3 +154,5 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 /* R-267, R-273 */
 .brink { border-left: 7px solid var(--madder); padding-left: 10px; }
 .way { border-left: 7px solid var(--o); background: #fff; padding: 6px 10px; border-radius: 4px; } .way b { display: block; }
+/* R-286: the orders stay where they are, however many effects a company has. */
+@media (orientation: landscape) { .battle aside:not(.look) > :is(.fx, .brink) { order: 5; } }

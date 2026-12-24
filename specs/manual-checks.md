@@ -18,3 +18,4 @@
 - [ ] R-201 On the iPad, every province and army is easy to tap, and it is plain who owns what.
 - [ ] R-241 The map, the city page and the army page look right in landscape and portrait.
 - [ ] R-240 Attack a city, close the tab in the middle of the battle, and come back: the battle is still there.
+- [ ] R-286 In a battle the order buttons stay in one place as effects come and go.

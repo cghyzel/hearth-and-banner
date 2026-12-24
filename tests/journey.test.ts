@@ -289,7 +289,7 @@ describe("army and silver", () => {
     expect(homecoming(won(tired)).find((c) => c.type === "wymond")!.men).toBe(60);
   });
   it("R-99: every state is explained, and orders say when they return", () => {
-    expect(Object.keys(STATES)).toHaveLength(15);
+    expect(Object.keys(STATES)).toHaveLength(16);
     expect(Object.keys(EFFECTS).sort()).toEqual(Object.keys(STATES).sort()); // R-135: each has a short form too
     for (const x of [...Object.values(SKILLS), ...Object.values(COMMANDS)]) if (x.rest > 1) expect(again(x.rest)).toMatch(/Ready again/);
   });

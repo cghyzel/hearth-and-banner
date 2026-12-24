@@ -312,7 +312,7 @@ export function whyLost(j: Journey): string {
     else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
   }
   const thin = [...new Set(j.line.filter((p) => (p.id ?? 0) >= 0 && (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${unitOf(p.type, folkOf(p, ours(j))).name} with ${company(j, p.id)!.men} men`))];
-  if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner, so refill them before you buy anything else.`);
+  if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner${j.custom ? "." : ", so refill them before you buy anything else."}`);
   const total = (side: "player" | "enemy") => b.units.filter((u) => u.side === side).reduce((n, u) => n + u.max, 0);
   if (j.custom?.sides && total("enemy") > total("player") * 1.2) reasons.unshift(`They had ${total("enemy")} men to your ${total("player")}. That is hard to put right in the field.`);
   if (j.custom?.sides?.[0] === "scotland" && b.units.some((u) => u.side === "player" && u.rush && typeOf(u).reach !== "ranged" && u.type !== "chaplain") && b.round >= 2) reasons.push("Some of your companies never made their first rush. Scots win early or not at all, so send them in together.");
