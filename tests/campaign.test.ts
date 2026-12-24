@@ -253,6 +253,9 @@ describe("round three", () => {
     expect(names).toContain("Town spears"); expect(foes.filter((u) => u.town).every((u) => u.folk === "scotland" && /^Town/.test(typeOf(u).name))).toBe(true); expect(typeOf(foes.find((u) => u.town && u.type === "archers")!).skill).toBe(UNITS.archers.skill);
     expect(raising(d, "barracks")).toBe("Raises Foot knights and Shire axes."); expect(raising(d, "church")).toMatch(/Unrest falls by 5 a turn\. Raises Parish priest/);
   });
+  it("R-278: nobody gives their own capital away", () => {
+    const d = start(); d.armies = d.armies.filter((a) => a.at !== "london"); expect(() => letGo(d, "england", "london")).toThrow(/capital/); expect(d.cities.london.owner).toBe("england");
+  });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
     d.armies = d.armies.filter((a) => a.at !== "northumbria"); letGo(d, "england", "northumbria"); expect(d.cities.northumbria.owner).toBe("free");

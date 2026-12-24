@@ -112,7 +112,7 @@ export const WAYS: Record<Folk, { name: string; text: string }> = {
   free: { name: "Home ground", text: "Every company takes 7% less, and loses 15% less morale." },
 };
 export const WAY = { close: 0.86, rush: 1.25, home: 0.85, cover: 0.93 };
-type Own = Partial<Pick<UnitType, "name" | "attack" | "armour" | "speed" | "morale" | "price" | "skill" | "job" | "note">>;
+type Own = Partial<Pick<UnitType, "name" | "pierce" | "attack" | "armour" | "speed" | "morale" | "price" | "skill" | "job" | "note">>;
 const PEOPLES: Record<Folk | "town", Partial<Record<TypeId, Own>>> = {
   england: {
     menatarms: { name: "Foot knights", attack: 25, armour: 18, speed: 8, morale: 82, price: 80, note: "Knights who send their horses to the rear and stand with everybody else. The heaviest foot anyone has." },
@@ -135,7 +135,7 @@ const PEOPLES: Record<Folk | "town", Partial<Record<TypeId, Own>>> = {
     menatarms: { name: "Hired swords", attack: 22, armour: 13, speed: 9, morale: 74, price: 75, note: "They fight for wages, and they've done it before. They lock shields more often than anybody." },
     spearmen: { name: "Welsh spears", attack: 19, armour: 9, speed: 12, note: "From the hills across the Severn. Light, quick, and used to being charged." },
     axemen: { name: "Hired axes", attack: 22, armour: 8, morale: 70, note: "Paid by the week. They can swing wide more often than anybody." },
-    archers: { name: "Gwent bows", attack: 19, armour: 3, morale: 64, price: 75, skill: "picked", job: "Pick off one company", note: "Welshmen with bows of rough elm. They don't shoot at a row. They choose somebody." },
+    archers: { name: "Gwent bows", attack: 19, armour: 3, morale: 64, price: 75, pierce: 0.75, skill: "picked", job: "Pick off one company", note: "Welshmen with bows of rough elm. They don't shoot at a row, they choose somebody. Up close, mail is less help than you'd hope." },
     crossbows: { name: "Anjou crossbows", attack: 23, armour: 6, morale: 66, price: 75, note: "They know their trade. Their bolts ignore half of any armour." },
     knights: { name: "Angevin knights", attack: 27, armour: 13, morale: 82, price: 100, note: "Bred to the lance, and dear to keep. The hardest charge anyone has." },
     chaplain: { name: "Household clerk" },

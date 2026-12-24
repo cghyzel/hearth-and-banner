@@ -127,6 +127,7 @@ export function startWork(d: Campaign, r: RealmId, p: ProvinceId, kind: Work["ki
 export function letGo(d: Campaign, r: RealmId, p: ProvinceId) {
   const x = mine(d, r, p);
   if (citiesOf(d, r).length < 2) no("It's the only city you have.");
+  if (p === REALMS[r].capital) no("That's the capital. Nobody rules a realm from nowhere.");
   if (armiesAt(d, p, r).length) no("March your army out first.");
   if (x.siege) no("It is besieged. Nobody would call that a gift.");
   Object.assign(x, { owner: "free", held: 0, work: null, raised: 0, feast: false, tax: 1 });
