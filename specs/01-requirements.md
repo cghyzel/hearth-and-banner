@@ -46,7 +46,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   it feel a little more grounded".)
 - **R-142** The last blow of a battle SHALL be shown before the result. A shared blow SHALL be named as shared, and a company hit
   more than once by one action SHALL show one total.
-- **R-143** Men-at-arms, knights, spearmen and Voss SHALL wear the gear of their time: 1138, 1402 or 1464.
+- **R-143** Men-at-arms, knights, spearmen and Voss SHALL wear the gear of their time: 1138, 1432 or 1464.
 - **R-144** WHEN a general is taken, gets away or is carried off, THE GAME SHALL stop to show their face and a line of theirs. A beaten
   company SHALL show what became of it. A victory SHALL show the army that won it and any prisoner. (A casual player: catching
   Duncan "felt like nothing".)
@@ -149,7 +149,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-88** Enemy improvements SHALL be visible at the muster.
 
 ## Later wars: bills, longbows, guns and cannon
-- **R-110** THE GAME SHALL offer two later battles, dated 1402 and 1464, that can be opened from the first muster, with an
+- **R-110** THE GAME SHALL offer two later battles, dated 1432 and 1464, that can be opened from the first muster, with an
   army and silver of their own, so new troops can be tried without playing the first three.
 - **R-111** Billmen, longbowmen, handgunners and cannon SHALL be for hire only in the later battles.
 - **R-112** WHEN a gun or cannon fires, it SHALL spend its next turn reloading, unable to fire again, and the screen SHALL say so.
@@ -161,8 +161,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
   company SHALL NOT take cover on its next turn.
 - **R-118** Longbows SHALL hit the back row as hard as the front.
 - **R-119** Maud Ashlock's order SHALL load every gun on her side at once, except her own.
-- **R-121** Cannon SHALL be for hire in 1464 but not in 1402.
-- **R-122** Between 1402 and 1464 every surviving company SHALL be brought back to full strength, and every lost one raised
+- **R-121** Cannon SHALL be for hire in 1464 but not in 1432.
+- **R-122** Between 1432 and 1464 every surviving company SHALL be brought back to full strength, and every lost one raised
   again, 60 strong and with plain arms.
 - **R-123** WHEN Voss is beaten or his side yields in 1464, he SHALL be taken, not ride away.
 - **R-124** Arms and armour SHALL cost twice as much in the later wars, so that hiring and improving are both worth weighing.
@@ -240,3 +240,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-249** Yielding a city SHALL ask first. Townsfolk beaten in a storm SHALL turn out at half strength for the next turn.
 - **R-250** The screen SHALL name the player's cities that have no army while an enemy army is next door, and SHALL say before an attack what one more city adds to unrest everywhere.
 - **R-251** The news SHALL name the real rulers of England and Scotland for the year, and say when a king was a child abroad, a prisoner or in exile.
+- **R-252** Rivals SHALL prepare a city for guns before they can be had, and SHALL think harder before leaving a threatened city empty.
+- **R-253** The player SHALL be able to let a city go, after being asked, when no army is in it and it isn't besieged.

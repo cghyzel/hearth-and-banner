@@ -58,7 +58,7 @@ losses on a blot of ink. Blows read through weight, not jokes: no lettered sound
 bows leave spent arrows, horse and guns throw up dirt, and the struck are shoved back. Weapons are drawn to scale
 (28 units to the metre) and move as they were used: spears and bills level and thrust, swords and axes lead with the edge,
 crossbows shoot from the shoulder, and guns kick. Yours are blue and gold, theirs red and bone. Generals stand larger than life in front of their men.
-Gear follows the date: kite shields and nasal helms in 1138, bascinets in 1402, sallets, poleaxes and a wheeled gun in 1464.
+Gear follows the date: kite shields and nasal helms in 1138, bascinets in 1432, sallets, poleaxes and a wheeled gun in 1464.
 Shields carry a plain wavy band, no real family's arms. One badge is worded, the rest are icons; words are in the side panel.
 
 ## Known simplifications
@@ -82,7 +82,7 @@ One turn is five years: long for a march, right for a city. Marches are treated 
 disagree on how firmly in 1138). Exeter starts Angevin for balance; Stephen had retaken it in 1136. Chester and Winchester start with nobody, since their lords
 played both sides. Gwynedd is on its own. All generals are invented. Dates for crafts are when they could first be widespread, not first seen:
 longbows 1278, cannon 1343, handguns 1388 (uncertain), bills 1428 (records name them from 1450).
-"Not in common use before" is as much as the game claims. The set battle of 1402 has bills early, and says so here.
+"Not in common use before" is as much as the game claims. The later set battle was moved from 1402 to 1432 so that its bills are not early.
 **Real events used:** Magna Carta 1215, the hunger of 1258, the great famine 1315, Arbroath 1320, the plague 1348 and 1361, the rising of 1381,
 Owain Glyndŵr from 1400, Jack Cade 1450.
 

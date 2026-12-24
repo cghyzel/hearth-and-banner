@@ -106,7 +106,7 @@ if (process.argv[1]?.includes("vite-node") && !process.argv.at(-1)!.startsWith("
   if (part === "late3" || part === "late4") {
     for (const narrow of [part === "late3"]) for (const n of ["one hire, then arms", "armour first", "bows", "mixed", "guns", "knights"]) for (const who of ["sensible", "careless"]) {
       const f = [3, 4].map((i) => Math.round(avg(Array.from({ length: 60 }, (_, s) => +campaign(HABITS[n], s * 7919 + 3, "hild", "duncan", PLAYERS[who], i, narrow).log[0].win)) * 100));
-      console.log(`${narrow ? 3 : 4} wide ${n.padEnd(20)} ${who.padEnd(8)} | 1402 ${f[0]}% | 1464 ${f[1]}%`);
+      console.log(`${narrow ? 3 : 4} wide ${n.padEnd(20)} ${who.padEnd(8)} | 1432 ${f[0]}% | 1464 ${f[1]}%`);
     }
     process.exit();
   }

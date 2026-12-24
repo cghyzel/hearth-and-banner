@@ -27,7 +27,7 @@ const sturdy = (c: Company) => (UNITS[c.type].armour + STEP.armour * c.armour) *
 /** How much a company adds to the line: who fights, before who stands where. */
 const value = (c: Company) => strength(c) * (10 + 4 * c.arms + 4 * c.armour);
 export const WEAK = 65;
-/** R-122: a company lost in 1402 is raised again by 1464, at this strength and with plain arms. */
+/** R-122: a company lost in 1432 is raised again by 1464, at this strength and with plain arms. */
 export const RAISED = 60;
 
 /** R-54, R-36: a sound line from whoever you have: sturdy companies in front, generals inside, bows behind somebody. */
@@ -220,7 +220,7 @@ function homeward(j: Journey): string[] {
   if (!scenario(j).prize) return lost.length ? [`Lost: ${lost.join(", ")}.`] : [];
   return [...(lost.length ? [`${j.index === LATER ? "Destroyed" : "Lost for good"}, with all they carried: ${lost.join(", ")}.`] : []), ...(back ? [`${back} of the hurt will be back on their feet.`] : []),
     `The dale pays you ${scenario(j).prize} silver, ${wages(homecoming(j)) ? `less ${scenario(j).prize - payday(j)} in wages` : "and there is nobody left to draw wages"}.`,
-    ...(j.index === LATER ? [`Sixty years pass. The companies that came home are full again${lost.length ? `, and those that were lost are raised anew, ${RAISED} strong, with plain arms` : ""}.`] : [])];
+    ...(j.index === LATER ? [`Thirty years pass. The companies that came home are full again${lost.length ? `, and those that were lost are raised anew, ${RAISED} strong, with plain arms` : ""}.`] : [])];
 }
 
 const DRY = " The farms have no more silver to send.";

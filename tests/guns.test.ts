@@ -27,7 +27,7 @@ describe("later wars", () => {
     }
     const w = begin(startAt(3, 3)); w.battle!.outcome = "win";
     expect(next({ ...w, stage: "result" })).toMatchObject({ index: 4, stage: "muster" });
-    expect(BATTLES[3].place + BATTLES[4].place).toMatch(/1402.*1464/);
+    expect(BATTLES[3].place + BATTLES[4].place).toMatch(/1432.*1464/);
   });
   it("R-111, R-121: the new companies are for hire only in the later battles, and cannon only in 1464", () => {
     BATTLES.forEach((b, i) => { for (const t of NEW) expect(b.forHire.includes(t)).toBe(i >= (t === "cannon" ? 4 : LATER)); });
@@ -177,7 +177,7 @@ describe("later balance", () => {
   it("R-71: no one kind of company is the answer to both later battles", () => {
     const wins = (i: number, l: Placement[]) => Array.from({ length: 50 }, (_, s) => +(play(i, PLAYERS.sensible, s * 31 + 7, l).outcome === "win")).reduce((a, b) => a + b);
     const mixed = [3, 4].map((i) => wins(i, line("maud", "handgunners", "longbowmen", "cannon")));
-    // Cannon can't be had in 1402 at all, so it can't be the answer to both.
+    // Cannon can't be had in 1432 at all, so it can't be the answer to both.
     for (const t of ["handgunners", "longbowmen"] as TypeId[]) {
       const same = [3, 4].map((i) => wins(i, line("maud", t, t, t)));
       expect(same[0] - mixed[0] > 5 && same[1] - mixed[1] > 5).toBe(false);

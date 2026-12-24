@@ -14,7 +14,7 @@ const ink = (d: string, w = 1.4) => `<path d="${d}" fill="none" stroke="${INK}" 
 /** A pole or limb: a coloured line with ink round it. */
 const L = (d: string, colour: string, w: number) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 2.6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const hand = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.5" fill="${C.skin}" stroke="${INK}" stroke-width="1.3"/>`;
-/** R-143: what people wore. 0 is 1138, 1 is 1402, 2 is 1464. */
+/** R-143: what people wore. 0 is 1138, 1 is 1432, 2 is 1464. */
 let era: 0 | 1 | 2 = 0;
 export const setEra = (battle: number) => { era = battle < 3 ? 0 : battle === 3 ? 1 : 2; };
 let pose = 0;
@@ -62,7 +62,7 @@ const mop = (c: string) => S("M-7-17Q-10-30 1-30 11-30 8.6-20 5-25-1-24q-3 2-3 7
 /** 1138: round at the top, a long point to the shin. No crosses: both sides would look like crusaders. */
 const kite = (d: Dye, x = 0) => `<g transform="translate(${x} 0)">${S("M-15-6Q-14-15-6-15T3-6Q2 6-6 17-14 6-15-6z", d.trim, 1.9)}<path d="M-14.4-2q4-5 8.4-1t8.4-1v5q-4 4-8.4 0t-7.8 1z" fill="${d.coat}"/><circle cx="-6" cy="-6" r="2.4" fill="${C.steel}" stroke="${INK}" stroke-width="1.3"/>${shade("M-15-6Q-14-15-6-15-11-6-6 17-14 6-15-6z", 0.2)}</g>`;
 const mailHood = S("M-7-11Q-10-32 1-32.5 12-32 9.5-11 5-8 1-8.4-4-8-7-11zM-4.6-19q0 7 5.6 7t5.6-7-5.6-7-5.6 7z", "#8e9aa8", 1.5).replace("<path", '<path fill-rule="evenodd"');
-/** 1402: a pointed bascinet with mail to the shoulders. */
+/** 1432: a pointed bascinet with mail to the shoulders. */
 const bascinet = S("M-9-9Q-9-19-7-22L9-22Q11-14 11-9 1-4-9-9z", "#8e9aa8", 1.6) + face() + S("M-7.4-19Q-8-32-1-38 9-31 9.6-19L7.4-23Q1-27-4-23.6L-5-15z", C.steel) + shade("M-7.4-19Q-8-32-1-38-4-30-4-23.6L-5-15z") + ink("M2-34q4 3 5 8", 1);
 /** 1464: a sallet, a smooth bowl with a tail and one slit. */
 const sallet = face() + S("M-15-14Q-8-18-7.6-24-7-33 1.4-33 10-32.6 10.4-20L9-17-3-17.6Q-9-12-15-14z", C.steel) + shade("M-15-14Q-8-18-7.6-24-7-33 0-33-5-28-4-18-9-12-15-14z") + ink("M1-22h9", 2.2) + ink("M3-30.6q3 1.4 4 4", 1);

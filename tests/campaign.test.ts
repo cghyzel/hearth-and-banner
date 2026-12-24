@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
-  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, yearOf, yieldCity, exposed, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
+  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, yearOf, yieldCity, letGo, exposed, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
 import { CRAFTS, END_YEAR, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, type RealmId } from "../src/data/realm";
@@ -166,6 +166,19 @@ describe("round three", () => {
       a.companies = few(l); d.fight = { at: "lothian", from: a.at, army: a.id, side: "att", seed: 1, rain: false }; const j = fightJourney(d);
       expect(lineProblem(j)).toBeNull(); expect(j.line.length).toBe(l.length); expect(autoBattle(begin(j)).battle!.outcome).toBeTruthy();
     }
+  });
+  it("R-252: rivals learn to make guns, and don't leave every threatened city empty", () => {
+    let front = 0, empty = 0, late = 0, guns = 0;
+    for (let s = 1; s <= 12; s++) { const d = newCampaign(s, REALM_IDS[s % 3]); const go = () => { while (d.fight) finish(d, autoBattle(begin(fightJourney(d)))); };
+      while (!d.over) { while (!d.over && rival(d, d.you)) go(); if (!d.over) { endTurn(d); go(); }
+        for (const r of REALM_IDS) if (r !== d.you) for (const p of citiesOf(d, r)) if (d.armies.some((a) => a.owner === d.you && PROVINCES[p].near.includes(a.at))) { front++; empty += +!armiesAt(d, p, r).length; } }
+      if (yearOf(d) >= 1400) { late++; guns += +REALM_IDS.some((r) => r !== d.you && d.crafts[r].includes("powder")); } }
+    expect(empty / front).toBeLessThan(0.42); expect(guns / late).toBeGreaterThan(0.5);
+  }, 60_000);
+  it("R-253: a city can be let go, once its army has left", () => {
+    const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
+    d.armies = d.armies.filter((a) => a.at !== "northumbria"); letGo(d, "england", "northumbria"); expect(d.cities.northumbria.owner).toBe("free");
+    d.armies = d.armies.filter((a) => a.at !== "york"); letGo(d, "england", "york"); expect(() => letGo(d, "england", "london")).toThrow(/only city/);
   });
   it("R-251: absent kings are said to be absent", () => {
     expect(realRulers(1413)).toBe("In the real 1413. England: Henry V. Scotland: James I, a prisoner in England.");

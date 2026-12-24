@@ -104,6 +104,14 @@ export function startWork(d: Campaign, r: RealmId, p: ProvinceId, kind: Work["ki
   if (job.why) no(job.why);
   d.silver[r] -= job.cost; x.work = { kind, ...(what ? { what } : {}), left: job.turns };
 }
+/** R-253: a city let go looks after itself, and the rest are easier to watch. Its walls and buildings go with it. */
+export function letGo(d: Campaign, r: RealmId, p: ProvinceId) {
+  const x = mine(d, r, p);
+  if (citiesOf(d, r).length < 2) no("It's the only city you have.");
+  if (armiesAt(d, p, r).length) no("March your army out first.");
+  if (x.siege) no("It is besieged. Nobody would call that a gift.");
+  Object.assign(x, { owner: "free", unrest: 0, held: 0, work: null, raised: 0, feast: false, tax: 1 });
+}
 export const setTax = (d: Campaign, r: RealmId, p: ProvinceId, tax: 0 | 1 | 2) => { mine(d, r, p).tax = tax; };
 
 // ---- Armies ----

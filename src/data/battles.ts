@@ -49,7 +49,7 @@ export const BATTLES: Scenario[] = [
     enemy: sized(0.95, strong(kitted(line(["menatarms", "voss", "axemen", "spearmen"], [null, "chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["crossbows", 90])),
     narrow: strong(kitted(line(["menatarms", "voss", "axemen"], ["chaplain", "archers", "crossbows"]), ["voss", 0, 1], ["menatarms", 1, 0]), ["voss", 110], ["crossbows", 90]),
     forHire: ["spearmen", "spearmen", "menatarms", "axemen", "archers", "archers", "crossbows", "chaplain", "knights"] },
-  { name: "Sorley Moor", place: "The border, autumn 1402", field: { ford: false, rain: false }, prize: 240, wits: 0.75,
+  { name: "Sorley Moor", place: "The border, autumn 1432", field: { ford: false, rain: false }, prize: 240, wits: 0.75,
     intro: [
       { who: "maud", text: "Maud Ashlock, bells and other loud noises. They fire once, then they want feeding. Keep somebody large in front of them while they eat." },
       { who: "aldith", text: "Every Thorne names a daughter Aldith. The first one held this moor with shields. She'd have hated the smell." },
