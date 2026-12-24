@@ -1,7 +1,7 @@
 import { map } from "../art/map";
 import { company, portrait, setColours, setEra } from "../art/figures";
 import { prospects, slip, leaving, shutIn, holding, placed, raising, FULL, MOST, WAGES, armiesAt, armyOf, askOath, balance, besiege, buyTruce, nearlyKing, callOff, callUp, citiesOf, defenders, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
-  mood, newCampaign, oathChance, order, playOn, raise, raises, ransom, realmMight, refillOne, seat, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, wagesOf, walls, whenOf, isWinter, engines, marchLoss, siegeLoss, fame, yieldCity, letGo, exposed, brewing, militia, strain, MAX_RAISE, RAISE_MEN, RANSOM, FEAST, RIOT, TRUCE_TURNS, trucePrice,
+  mood, newCampaign, oathChance, order, playOn, raise, raises, ransom, realmMight, refillOne, seat, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, wagesOf, walls, whenOf, isWinter, engines, marchLoss, siegeLoss, fame, yieldCity, letGo, exposed, brewing, militia, strain, MAX_RAISE, RAISE_MEN, RANSOM, feastCalm, RIOT, TRUCE_TURNS, trucePrice,
   type Army, type Campaign, type Job, type News } from "../core/campaign";
 import { refillCost, numbers, type Company, type Journey, type Kit } from "../core/journey";
 import { BUILDINGS, CRAFTS, END_YEAR, realRulers, FORTS, HOLD, HOUSES, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TAXES, TO_WIN, seasons, type BuildingId, type CraftId, type House, type Owner, type ProvinceId, type RealmId } from "../data/realm";
@@ -94,7 +94,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     return `${head}<p class="about"><em>${esc(P.note)}</em></p>
       <dl class="facts"><dt>People</dt><dd>${Math.round(x.pop)}0,000, town and country</dd><dt>Development</dt><dd>${x.dev} of 5</dd><dt>Fortress</dt><dd>${fort(x)}</dd>${own ? `<dt>Pays</dt><dd>${income(c!, p)} silver a turn</dd>` : ""}${x.buildings.length || own ? `<dt>Buildings</dt><dd>${own ? `${x.buildings.length} of ${x.dev + 1}${x.buildings.length ? ": " : ""}` : ""}${x.buildings.map((b) => BUILDINGS[b].name).join(", ")}</dd>` : ""}</dl>${siege}
       ${x.owner === "free" ? "" : part("Unrest", `<p><b>${mood(x.unrest)}</b> ${Math.round(x.unrest)} of 100${own ? `, ${change > 0 ? "rising" : change < 0 ? "falling" : "steady"} (${signed(change)} a turn)` : ""}</p>${meter(x.unrest, mood(x.unrest).toLowerCase())}<p class="scale-note">50 defiant · ${RIOT} riot, no income · 100 revolt</p>${own ? `<ul class="effects">${unrestCauses(c!, p).sort((m, n) => n[1] - m[1]).map(([why, n]) => `<li class="${n > 0 ? "bad" : "good"}"><b>${signed(n)}</b> ${why}</li>`).join("")}</ul>` : ""}`)}
-      ${own ? part("Taxes", `<div class="three">${TAXES.map((t, i) => `<button data-tax="${i}" aria-pressed="${x.tax === i}">${t.name}</button>`).join("")}</div>${x.unrest >= 25 ? `<button data-do="feast" ${x.feast || c!.silver[you()] < feastCost(c!, p) ? "disabled" : ""}>Hold a feast ${cost(feastCost(c!, p))}<small>${x.feast ? "they've just had one" : `unrest −${FEAST}, once a turn`}</small></button>` : ""}${own && citiesOf(c!, you()).length > 1 && !here.length && !x.siege && p !== REALMS[you()].capital ? ask("let-go", "Let this city go", strain(citiesOf(c!, you()).length) > strain(citiesOf(c!, you()).length - 1) ? `it rules itself · unrest −${strain(citiesOf(c!, you()).length) - strain(citiesOf(c!, you()).length - 1)} a turn everywhere else` : "it rules itself, and pays you nothing", `Yes, let ${P.city} go`) : ""}`) : ""}
+      ${own ? part("Taxes", `<div class="three">${TAXES.map((t, i) => `<button data-tax="${i}" aria-pressed="${x.tax === i}">${t.name}</button>`).join("")}</div>${x.unrest >= 25 ? `<button data-do="feast" ${x.feast || c!.silver[you()] < feastCost(c!, p) ? "disabled" : ""}>Hold a feast ${cost(feastCost(c!, p))}<small>${x.feast ? "they've just had one" : `unrest −${feastCalm(c!)}, once a turn`}</small></button>` : ""}${own && citiesOf(c!, you()).length > 1 && !here.length && !x.siege && p !== REALMS[you()].capital ? ask("let-go", "Let this city go", strain(citiesOf(c!, you()).length) > strain(citiesOf(c!, you()).length - 1) ? `it rules itself · unrest −${strain(citiesOf(c!, you()).length) - strain(citiesOf(c!, you()).length - 1)} a turn everywhere else` : "it rules itself, and pays you nothing", `Yes, let ${P.city} go`) : ""}`) : ""}
       ${own ? `<button class="big" data-go="work">${x.work ? `${title(x.work)}: ${seasons(x.work.left)} left` : "Give the city work"}</button>` : ""}
       ${own && here.length ? `<div class="chips">${here.map((a) => `<button data-army="${a.id}">${esc(leaders(a))}'s army<small>${a.companies.length} of ${MOST} companies</small></button>`).join("")}</div>` : ""}
       ${part("Who would defend it", roster(def, false, undefined, x.owner) + KEY + `<p>${walls(c!, p) ? "The walls give each of them better armour." : "No walls that matter."} ${own ? (here.length ? "" : "Only townsfolk, with no army here.") : x.owner !== "free" && truceLeft(c!, you(), x.owner) ? "There is a truce." : "To attack, choose an army next door."}</p>`)}`;
@@ -125,6 +125,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   }
   const reach = (a: Army) => (a.acted ? [] : PROVINCES[a.at].near.filter((p) => !truceLeft(c!, you(), c!.cities[p].owner)));
   /** The captains' reckoning for the last campaign and attack asked about: it takes a moment to work out. */
+  let hard = false;
   let asked: { c: Campaign; key: string; n: ReturnType<typeof prospects> } | null = null;
   const chance = (id: number, p: ProvinceId) => { const key = `${id} ${p}`; if (asked?.c !== c || asked!.key !== key) asked = { c: c!, key, n: prospects(c!, id, p) }; return asked!.n; };
   /** R-263: everybody's next step of arms or armour. */
@@ -152,7 +153,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   }
   function screen(): string {
     const d = c!, a = view.at === "army" || view.at === "target" ? armyOf(d, view.id) : undefined, mine = d.armies.filter((x) => x.owner === you());
-    return `<main class="realm"><header><div><h1>${cap(whenOf(d))}</h1><span>${REALMS[you()].name} · ${progress()}</span></div>
+    return `<main class="realm"><header><div><h1>${cap(whenOf(d))}</h1><span>${REALMS[you()].name}${d.hard ? " (Hard)" : ""} · ${progress()}</span></div>
         <nav><span class="purse">${d.silver[you()]} silver <small>${signed(balance(d, you()))}</small></span>${past.length ? `<button data-do="undo">Undo</button>` : ""}<button data-go="realm">Realm</button><button class="end" data-do="end">End turn</button></nav></header>
       <section class="island">${map({ cities: Object.fromEntries(PROVINCE_IDS.map((p) => { const x = d.cities[p]; return [p, { owner: x.owner, fort: x.fort, mood: mood(x.unrest), trend: x.owner === you() ? Math.sign(unrestChange(d, p)) : 0, siege: !!x.siege, folk: x.owner === you() ? 0 : militia(d, p).length }]; })) as never, winter: isWinter(d), chosen: view.at === "target" ? view.to : view.at === "city" ? spot : null, army: a?.id ?? null, reach: a && view.at === "army" ? reach(a) : [],
         tokens: d.armies.map((x) => ({ id: x.id, owner: x.owner, at: x.at, size: x.companies.length, spent: x.owner === you() && x.acted, mine: x.owner === you() })) })}</section>
@@ -165,7 +166,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     // Only what would still help, and hasn't been done.
     const cure = (p: ProvinceId) => {
       const x = c!.cities[p], name = PROVINCES[p].city, over = x.unrest + unrestChange(c!, p) - RIOT;
-      const all: [string, number][] = ([["a feast", !x.feast && c!.silver[you()] >= feastCost(c!, p) ? FEAST : 0], ["low taxes", TAXES[x.tax].unrest - TAXES[0].unrest], ...mine.filter((m) => !m.acted && m.at !== p && !x.siege && !c!.cities[m.at].siege && PROVINCES[m.at].near.includes(p) && generals(m.companies).length).map((m) => [`${leaders(m)}'s army from ${PROVINCES[m.at].city}`, unrestChange(c!, p) - unrestChange(order(c!, (d) => march(d, you(), m.id, p)), p)] as [string, number]), ["letting another city go", n > 1 ? strain(n) - strain(n - 1) : 0]] as [string, number][]).filter(([, by]) => by > 0);
+      const all: [string, number][] = ([["a feast", !x.feast && c!.silver[you()] >= feastCost(c!, p) ? feastCalm(c!) : 0], ["low taxes", TAXES[x.tax].unrest - TAXES[0].unrest], ...mine.filter((m) => !m.acted && m.at !== p && !x.siege && !c!.cities[m.at].siege && PROVINCES[m.at].near.includes(p) && generals(m.companies).length).map((m) => [`${leaders(m)}'s army from ${PROVINCES[m.at].city}`, unrestChange(c!, p) - unrestChange(order(c!, (d) => march(d, you(), m.id, p)), p)] as [string, number]), ["letting another city go", n > 1 ? strain(n) - strain(n - 1) : 0]] as [string, number][]).filter(([, by]) => by > 0);
       const enough = all.filter(([, by]) => by > over).map(([w]) => w);
       return enough.length ? `${cap(enough.length > 1 ? `${enough.slice(0, -1).join(", ")} or ${enough.at(-1)}` : enough[0])} would stop it in ${name}.` : all.reduce((k, [, by]) => k + by, 0) > over ? `In ${name}, it would take ${and(all.map(([w]) => w))} together.` : `Nothing will stop it in ${name} now.`;
     };
@@ -175,7 +176,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   const front = () => `<main class="page title"><h1>Hearth & Banner</h1><div class="heads">${(["aldith", "wymond", "hild", "duncan", "mabel", "cadell"] as TypeId[]).map(portrait).join("")}</div><p>Britain, 1138 to ${END_YEAR}. Three crowns, one island, and nobody willing to share it.</p>
     ${c && !c.over ? `<button class="big" data-do="resume">Continue: ${REALMS[you()].name}, ${whenOf(c)}</button>` : ""}<button class="${c && !c.over ? "" : "big"}" data-do="pick">New campaign<small>Cities, armies and thirty-two years of trouble</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button></main>`;
   const WHO: Record<RealmId, string> = { england: "Foot knights hold the line, and companies side by side are hard to hurt.", scotland: "The first blow hits hardest. Galwegians charge without armour.", anjou: "Special moves are ready sooner. Gwent bows pick off one company at a time." };
-  const pick = () => `<main class="page title"><h1>Who are you?</h1>${c && !c.over ? `<p>Starting again ends your campaign as ${REALMS[you()].name} in the ${whenOf(c).replace(" ", " of ")}.</p>` : ""}${REALM_IDS.map((r) => { const l = HOUSE_IDS.filter((h) => HOUSE_START[h] === r); return `<button class="side" data-side="${r}" style="--o:${REALMS[r].colour}"><span class="heads">${l.map((h) => portrait(h as TypeId)).join("")}</span><span><b>${REALMS[r].name}</b><small>${REALMS[r].pitch}</small><small><b class="fights">${WAYS[r].name}.</b> ${WHO[r]}</small><small>${and(l.map((h) => UNITS[h].name))} · ${PROVINCE_IDS.filter((p) => PROVINCES[p].owner === r).map((p) => PROVINCES[p].city).join(", ")}</small></span></button>`; }).join("")}<button data-do="title">Back</button></main>`;
+  const pick = () => `<main class="page title pick"><div class="choose"><h1>Who are you?</h1><div class="three two" role="group" aria-label="Difficulty"><button data-do="normal" aria-pressed="${!hard}">Normal</button><button data-do="hard" aria-pressed="${hard}">Hard</button></div></div>${hard ? `<p>Your armies and feasts calm a city less, and the other realms earn a quarter more.</p>` : ""}${c && !c.over ? `<p>Starting again ends your campaign as ${REALMS[you()].name} in the ${whenOf(c).replace(" ", " of ")}.</p>` : ""}${REALM_IDS.map((r) => { const l = HOUSE_IDS.filter((h) => HOUSE_START[h] === r); return `<button class="side" data-side="${r}" style="--o:${REALMS[r].colour}"><span class="heads">${l.map((h) => portrait(h as TypeId)).join("")}</span><span><b>${REALMS[r].name}</b><small>${REALMS[r].pitch}</small><small><b class="fights">${WAYS[r].name}.</b> ${WHO[r]}</small><small>${and(l.map((h) => UNITS[h].name))} · ${PROVINCE_IDS.filter((p) => PROVINCES[p].owner === r).map((p) => PROVINCES[p].city).join(", ")}</small></span></button>`; }).join("")}<button data-do="title">Back</button></main>`;
 
   function draw() {
     if (stop) { stop(); stop = null; }
@@ -209,7 +210,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   }
   function tap(d: DOMStringMap) {
     note = ""; const wanted = sure; sure = null; const r = c?.you as RealmId, sel = view.at === "army" || view.at === "target" ? view.id : null;
-    if (d.side) { c = newCampaign(newSeed(), d.side as RealmId); battle = null; past = []; page = "map"; view = { at: "news" }; spot = null; keep(); }
+    if (d.side) { c = newCampaign(newSeed(), d.side as RealmId, hard); battle = null; past = []; page = "map"; view = { at: "news" }; spot = null; keep(); }
     else if (d.sure) sure = d.sure;
     else if (d.army) { const id = Number(d.army); view = view.at === "army" && view.id === id && !view.company && view.tab === "army" ? { at: "realm" } : { at: "army", id, tab: "army" }; spot = null; }
     else if (d.at) {
@@ -233,6 +234,8 @@ export function play(root: HTMLElement, store: Store | null): void {
     else switch (d.do) {
       case "title": page = "title"; break;
       case "pick": page = "pick"; break;
+      case "normal": hard = false; break;
+      case "hard": hard = true; break;
       case "single": return single();
       case "resume": page = "map"; view = { at: "news" }; if (c!.fight) return fight(); break;
       case "undo": { const was = sel === null ? null : armyOf(c!, sel)?.at; c = past.at(-1)!; past = past.slice(0, -1); keep(); if (sel !== null && !armyOf(c, sel)) view = { at: "realm" }; if (view.at === "army") view = { at: "army", id: view.id, tab: view.tab }; /* A march taken back leaves nobody chosen, or the next tap would march them again. */ if (sel !== null && armyOf(c, sel)?.at !== was) view = { at: "realm" }; break; }

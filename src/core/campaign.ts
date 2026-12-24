@@ -17,7 +17,7 @@ export type Fight = { at: ProvinceId; from: ProvinceId; army: number; side: "att
 export type News = { title: string; text: string; who?: House; real?: boolean; at?: ProvinceId; big?: boolean };
 export type Ending = "win" | "loss" | "judged-win" | "judged-loss";
 export type Campaign = {
-  version: 4; /** Truces bought from each realm so far. */ deals: Record<string, number>; /** Turns running that the player has held enough. */ hold: number; /** Won, and chose to play on. */ crowned: boolean; seed: number; rng: number; turn: number; you: RealmId; cities: Record<ProvinceId, City>; armies: Army[]; lords: Record<House, Lord>;
+  version: 4; /** R-287: chosen at the start, for those who want it. */ hard?: boolean; /** Truces bought from each realm so far. */ deals: Record<string, number>; /** Turns running that the player has held enough. */ hold: number; /** Won, and chose to play on. */ crowned: boolean; seed: number; rng: number; turn: number; you: RealmId; cities: Record<ProvinceId, City>; armies: Army[]; lords: Record<House, Lord>;
   silver: Record<RealmId, number>; crafts: Record<RealmId, CraftId[]>; truce: Record<string, number>; news: News[]; fight: Fight | null; todo: string[];
   over: Ending | null; nextId: number; won: number; lost: number;
 };
@@ -52,8 +52,11 @@ export const marchLoss = (c: Campaign, a: Army) => (isWinter(c) && hardy(c, a) =
 const no = (why: string): never => { throw new Error(why); };
 export function random(c: Campaign): number { const [v, next] = roll(c.rng); c.rng = next; return v; }
 
-export function newCampaign(seed: number, you: RealmId): Campaign {
-  const c: Campaign = { version: 4, deals: {}, hold: 0, crowned: false, seed, rng: seed >>> 0, turn: 0, you, armies: [], nextId: 1, fight: null, todo: [], over: null, won: 0, lost: 0, news: [],
+/** R-287: what Hard changes. Only the player's own cities are harder to calm, and only rivals earn more. */
+export const HARD = { guard: { england: 1, scotland: 2, anjou: 1 } as Record<RealmId, number>, feast: 10, income: 1.25 };
+export const feastCalm = (c: Campaign) => (c.hard ? HARD.feast : FEAST);
+export function newCampaign(seed: number, you: RealmId, hard = false): Campaign {
+  const c: Campaign = { version: 4, ...(hard ? { hard } : {}), deals: {}, hold: 0, crowned: false, seed, rng: seed >>> 0, turn: 0, you, armies: [], nextId: 1, fight: null, todo: [], over: null, won: 0, lost: 0, news: [],
     cities: Object.fromEntries(PROVINCE_IDS.map((p) => { const x = PROVINCES[p]; return [p, { owner: x.owner, pop: x.pop, dev: x.dev, unrest: x.unrest, fort: x.fort, breach: false, feast: false, buildings: x.dev >= 3 ? ["market"] : [], work: null, tax: 1, held: 9, raised: 0, siege: null }]; })) as unknown as Campaign["cities"],
     lords: Object.fromEntries(HOUSE_IDS.map((h) => [h, { gen: 1, age: HOUSES[h].age, owner: HOUSES[h].realm, state: "army", asked: 0, askedOn: -1 }])) as unknown as Campaign["lords"],
     silver: { england: 120, scotland: 240, anjou: 90 }, crafts: { england: [], scotland: [], anjou: [] }, truce: {} };
@@ -82,7 +85,7 @@ const CAP = (t: string) => t[0].toUpperCase() + t.slice(1);
 /** What hasn't been tried yet in any of these cities. */
 const calmers = (c: Campaign, l: ProvinceId[]) => { const w = ["a feast", ...(l.some((p) => watch(c, p) < 9) ? ["an army"] : []), ...(l.some((p) => c.cities[p].tax > 0) ? ["low taxes"] : [])]; return w.length > 1 ? `${w.slice(0, -1).join(", ")} or ${w.at(-1)}` : w[0]; };
 /** What an army takes off unrest: 3 for each company, up to 9. */
-export const watch = (c: Campaign, p: ProvinceId) => Math.min(9, 3 * armiesAt(c, p, c.cities[p].owner).reduce((n, a) => n + a.companies.length, 0));
+export const watch = (c: Campaign, p: ProvinceId) => Math.min(9, (c.hard && c.cities[p].owner === c.you ? HARD.guard[c.you] : 3) * armiesAt(c, p, c.cities[p].owner).reduce((n, a) => n + a.companies.length, 0));
 /** R-213: everything that moves unrest this turn, by name. */
 export function unrestCauses(c: Campaign, p: ProvinceId): [cause: string, amount: number][] {
   const x = c.cities[p];
@@ -211,7 +214,7 @@ export function feast(d: Campaign, r: RealmId, p: ProvinceId) {
   const x = mine(d, r, p);
   if (x.feast) no("One feast a turn is enough for anybody.");
   if (x.unrest <= 0) no("They have nothing to complain about.");
-  pay(d, r, feastCost(d, p)); x.feast = true; x.fed = (x.fed ?? 0) + 1; x.unrest = Math.max(0, x.unrest - FEAST);
+  pay(d, r, feastCost(d, p)); x.feast = true; x.fed = (x.fed ?? 0) + 1; x.unrest = Math.max(0, x.unrest - (r === d.you ? feastCalm(d) : FEAST));
 }
 /** R-269: whoever holds enough to win has run out of friends. */
 /** Cities of yours at the end of their patience, with no army inside: lost when this turn ends. */
@@ -467,7 +470,7 @@ function close(d: Campaign) {
     const x = d.cities[p], r = x.owner, change = unrestChange(d, p), before = x.unrest;
     x.weary = 0;
     if (x.siege && x.siege.on < d.turn) { if (r === you) tell(d, `The siege of ${PROVINCES[p].city} is lifted`, "They have packed up their tents and gone.", { at: p }); x.siege = null; }
-    if (r !== "free") d.silver[r] += income(d, p);
+    if (r !== "free") d.silver[r] += Math.round(income(d, p) * (d.hard && r !== you ? HARD.income : 1));
     x.unrest = Math.max(0, Math.min(100, x.unrest + change)); x.held++; x.raised = 0; x.worn = (x.worn ?? 0) > 0.1 ? x.worn! * 0.4 : 0; if (!x.feast) x.fed = Math.max(0, (x.fed ?? 0) - 0.25); x.feast = false;
     const grow = x.pop * 0.09 * (1 - x.pop / room(x)) * (x.unrest >= 50 ? 0.4 : 1) + (x.pop < 6 ? 0.5 : 0);
     x.pop = Math.max(4, Math.round((x.pop + grow) * 10) / 10);

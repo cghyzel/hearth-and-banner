@@ -275,3 +275,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-284** Before the turn ends, the screen SHALL name cities about to throw the player out, and riot advice SHALL name only armies that can still get there.
 - **R-285** On the map, a restless city of the player's SHALL show whether its unrest is rising or falling.
 - **R-286** Order buttons SHALL keep their place on the panel, however many effects a company has.
+- **R-287** The player SHALL be able to choose Hard at the start, which makes their cities harder to calm and their rivals richer. Normal SHALL be the default.

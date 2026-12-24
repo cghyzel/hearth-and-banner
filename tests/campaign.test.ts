@@ -274,6 +274,9 @@ describe("round three", () => {
   it("R-284: a city about to throw you out is named, and only armies that can come are offered", () => {
     const d = start(); d.armies = d.armies.filter((a) => a.at !== "london"); Object.assign(d.cities.london, { unrest: 97, tax: 2 }); expect(leaving(d)).toContain("london"); led(d, "hild").at = "london"; expect(leaving(d)).not.toContain("london");
   });
+  it("R-287: Hard is chosen, and only makes the player's life harder", () => {
+    const d = newCampaign(7, "england", true), n = newCampaign(7, "england"); expect(n.hard).toBeUndefined(); expect(watch(d, "york")).toBeLessThan(watch(n, "york")); expect(watch(d, "severn")).toBe(watch(n, "severn")); for (const c of [d, n]) { c.cities.york.unrest = 60; c.silver.england = 900; feast(c, "england", "york"); } expect(d.cities.york.unrest).toBeGreaterThan(n.cities.york.unrest);
+  });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
     d.armies = d.armies.filter((a) => a.at !== "northumbria"); letGo(d, "england", "northumbria"); expect(d.cities.northumbria.owner).toBe("free");
@@ -368,6 +371,9 @@ describe("campaign screens", () => {
   it("R-284, R-285: the end of the turn names an army that could stop a riot, and the map shows which way unrest is going", () => {
     begun(); const s = now(), d = s.campaign, h = led(d, "hild"); h.at = "mercia"; d.cities.mercia.owner = "england"; Object.assign(d.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); d.armies = d.armies.filter((a: { at: string }) => a.at !== "london"); saveCampaign(store(), s); open(); hit("[data-do=resume]"); expect(root.querySelector(".map")!.textContent).toMatch(/Defiant ▲/); hit("[data-do=end]"); expect(root.querySelector("aside")!.textContent).toMatch(/Hild's army from Chester/);
     h.acted = true; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); expect(root.querySelector("aside")!.textContent).not.toMatch(/Hild's army from Chester/);
+  });
+  it("R-287: the choice is on the screen where you pick a side", () => {
+    hit("[data-do=pick]"); expect(root.querySelector("[data-do=normal]")!.getAttribute("aria-pressed")).toBe("true"); hit("[data-do=hard]"); expect(root.textContent).toMatch(/earn a quarter more/); hit("[data-side=scotland]"); expect(now().campaign.hard).toBe(true); expect(root.querySelector("header")!.textContent).toMatch(/Hard/);
   });
   it("R-274: the realm page explains the numbers on the map", () => { begun(); hit("[data-go=realm]"); expect(root.querySelector("aside")!.textContent).toMatch(/white house counts the townsfolk/); });
   it("R-263: one tap arms a whole army", () => {

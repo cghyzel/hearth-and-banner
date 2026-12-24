@@ -8,7 +8,7 @@ const [first, many] = process.argv.slice(-2).map(Number), ends: Record<string, n
 let fights = 0, won = 0;
 const fight = (d: Campaign) => { while (d.fight) { const j = autoBattle(begin(fightJourney(d))); fights++; if (j.battle!.outcome === "win") won++; finish(d, j); } };
 for (let s = first; s < first + many; s++) {
-  const you = REALM_IDS[s % 3], d = newCampaign(s, you);
+  const you = REALM_IDS[s % 3], d = newCampaign(s, you, process.env.HARD === "1");
   while (!d.over) { while (!d.over && rival(d, you)) fight(d); if (!d.over) { endTurn(d); fight(d); } }
   ends[`${you} ${d.over}`] = (ends[`${you} ${d.over}`] ?? 0) + 1; if (d.over === "win") years.push(yearOf(d));
 }
