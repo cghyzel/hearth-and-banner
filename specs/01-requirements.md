@@ -249,3 +249,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-258** In campaign battles and army lists, each realm SHALL wear its colours from the map.
 - **R-259** A general who storms two cities SHALL be named for the last one, and one who holds a city against a storm SHALL be named for it. Each name SHALL help a little, and pass to the heir.
 - **R-260** Turning back before an attack SHALL cost nothing.
+- **R-261** The words on the attack page SHALL come from the captains fighting it out, not from adding up strength.
+- **R-262** A rival with nobody left to lead an army SHALL be able to get its own generals back.
+- **R-263** Where there is a smithy, one tap SHALL give a whole army its next step of arms or armour.
+- **R-264** Each feast SHALL make the next one in the same city dearer for a time, and an army SHALL calm a city by how many companies stay.
+- **R-265** A city that is let go SHALL keep its unrest.

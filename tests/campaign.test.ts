@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
-  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
+  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
 import { END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, turnAt, type RealmId } from "../src/data/realm";
 import { UNITS } from "../src/data/units";
 import { KEY, loadCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
+import { saveCampaign } from "../src/storage";
 import { mount } from "../src/ui/app";
 
 const start = (you: RealmId = "england", seed = 5) => newCampaign(seed, you);
@@ -190,6 +191,23 @@ describe("round three", () => {
     d.turn = 1; expect(marchLoss(d, a)).toBeCloseTo(0.04); expect(marchLoss(d, led(d, "aldith"))).toBeCloseTo(0.08);
     d.lords.hild.kept = "york"; expect(unrestCauses(d, "gwynedd").find(([w]) => /held a city/.test(w))![1]).toBe(-3);
   });
+  it("R-261: the words on the attack page come from fighting it out, and leave the dice alone", () => {
+    const d = start(), a = led(d, "aldith"), was = JSON.stringify(d); for (const u of defenders(d, "cumbria")) expect(u.men).toBeGreaterThan(0);
+    const weak = chances(d, a.id, "cumbria"); expect(JSON.stringify(d)).toBe(was);
+    a.companies.push(...["menatarms", "archers", "archers", "spearmen"].map((type, i) => ({ id: 700 + i, type: type as "archers", men: 100, arms: 1 as const, armour: 1 as const }))); const strong = chances(d, a.id, "cumbria"); expect(strong).toBeGreaterThan(weak); expect(strong).toBeGreaterThan(0.6);
+  });
+  it("R-262: a realm with nobody left to lead gets its generals back", () => {
+    let home = 0;
+    for (let s = 1; s <= 20; s++) { const d = newCampaign(s, "england"); d.armies = d.armies.filter((a) => a.owner !== "scotland"); d.turn = 9; for (const h of HOUSE_IDS) if (d.lords[h].owner === "scotland") Object.assign(d.lords[h], { state: "captive", holder: h === "duncan" ? "anjou" : "england", asked: 9, since: 0 });
+      d.silver.scotland = 500; rival(d, "scotland"); expect(d.lords.duncan.state).not.toBe("captive"); if (d.lords.wymond.state !== "captive") home++; }
+    expect(home).toBeLessThan(20);
+  });
+  it("R-264, R-265: feasts get dearer and wear off, companies keep order, and a city let go stays angry", () => {
+    const d = start(); calm(d); d.silver.england = 5000; d.cities.london.unrest = 90; const first = feastCost(d, "london"); feast(d, "england", "london"); expect(feastCost(d, "london")).toBeGreaterThan(first * 1.4);
+    for (let i = 0; i < 5; i++) turn(d); expect(feastCost(d, "london")).toBeLessThan(first * 1.35);
+    const a = led(d, "hild"); a.at = "york"; a.companies = a.companies.slice(0, 1); d.armies = d.armies.filter((x) => x === a || x.at !== "york"); expect(watch(d, "york")).toBe(3);
+    a.at = "london"; d.cities.york.unrest = 90; d.cities.york.siege = null; letGo(d, "england", "york"); expect(d.cities.york.unrest).toBe(90);
+  });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
     d.armies = d.armies.filter((a) => a.at !== "northumbria"); letGo(d, "england", "northumbria"); expect(d.cities.northumbria.owner).toBe("free");
@@ -272,6 +290,9 @@ describe("campaign screens", () => {
     begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/); expect(root.querySelector("aside")!.textContent).toMatch(/Who would defend it/);
     hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*1 season.*\+\d+ silver a turn/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
     hit("[data-do=undo]"); expect(now().campaign.cities.york.work).toBeNull();
+  });
+  it("R-263: one tap arms a whole army", () => {
+    begun(); const s = now(), a = led(s.campaign, "hild"); s.campaign.cities.york.buildings.push("smithy"); s.campaign.silver.england = 5000; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit(`g[data-army="${a.id}"]`); hit("[data-all=armour]"); expect(led(now().campaign, "hild").companies.every((u) => u.armour === 1)).toBe(true);
   });
   it("R-258, R-260: each realm wears its colours, and turning back costs nothing", () => {
     begun(); const id = led(now().campaign, "hild").id; hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector<HTMLElement>(".roster")!.dataset.us).toBe("free"); hit("[data-do=attack]");

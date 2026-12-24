@@ -1,7 +1,7 @@
 import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, type TypeId } from "../data/units";
 import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, feast, generals, jobs, march, might, raise, raises, random, ransom, refillOne, seat, setTax,
-  startWork, transfer, truceLeft, unrestChange, engines, isWinter, type Army, type Campaign } from "./campaign";
+  startWork, transfer, truceLeft, unrestChange, watch, tell, lordName, engines, isWinter, type Army, type Campaign } from "./campaign";
 
 /** How keen the computer is: it attacks when it looks this much stronger. */
 const BOLD = 1;
@@ -28,8 +28,14 @@ export function rival(d: Campaign, r: RealmId): boolean {
 }
 
 function manage(d: Campaign, r: RealmId) {
+  const none = !d.armies.some((a) => a.owner === r) && !HOUSE_IDS.some((h) => d.lords[h].owner === r && d.lords[h].state === "court");
   for (const h of HOUSE_IDS) {
     const l = d.lords[h];
+    // R-262: a realm with nobody left to lead buys its own back, or bribes their gaoler.
+    if (none && l.state === "captive" && l.owner === r && l.holder && l.holder !== r) {
+      if (l.holder !== d.you) attempt(() => ransom(d, h));
+      else if (d.turn - (l.since ?? 0) >= 4 && random(d) < 0.3) { Object.assign(l, { state: "court", holder: undefined, asked: 0 }); tell(d, `${lordName(d, h)} is gone`, "The cell is empty and so is the gaoler's house. Prisoners kept long enough find a way home.", { who: h, big: true }); }
+    }
     if (l.state === "captive" && l.holder === r) { if (l.asked >= 2 && l.owner !== r && attempt(() => ransom(d, h))) continue; attempt(() => askOath(d, r, h)); }
     if (l.state === "court" && l.owner === r && d.silver[r] > 130) { const at = seat(d, r); if (at) attempt(() => callUp(d, r, h, at)); }
   }
@@ -68,7 +74,7 @@ function command(d: Campaign, r: RealmId, a: Army) {
   const near = PROVINCES[a.at].near, mine = might(a.companies), guns = engines(d, r), here = d.cities[a.at];
   // Somebody has to stay while a new city is still angry.
   const alone = armiesAt(d, a.at, r).length === 1;
-  if (alone && here.owner === r && here.unrest + unrestChange(d, a.at) + 9 >= 85) return;
+  if (alone && here.owner === r && here.unrest + unrestChange(d, a.at) + watch(d, a.at) >= 85) return;
   // Against a realm that is running away with it, the others leave each other alone.
   const giant = REALM_IDS.find((q) => q !== r && citiesOf(d, q).length >= 5), pact = (p: ProvinceId) => !!giant && !["free", giant].includes(d.cities[p].owner);
   const targets = near.filter((p) => d.cities[p].owner !== r && !pact(p) && !truceLeft(d, r, d.cities[p].owner)).map((p) => {
