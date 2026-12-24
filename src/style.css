@@ -161,3 +161,4 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 .title { justify-content: safe center; }
 .choose { display: flex; align-items: center; justify-content: space-between; gap: 18px; } .choose .three { width: 300px; } .choose h1 { font-size: 38px; }
 @media (orientation: landscape) { .pick { padding: 14px 24px; gap: 11px; max-width: 860px; } .pick .side { padding: 7px 14px; } .pick > button:not(.side) { min-height: 50px; } }
+.grave { border-color: var(--madder); color: var(--madder); font-weight: 700; }

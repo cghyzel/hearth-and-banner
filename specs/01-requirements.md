@@ -276,3 +276,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-285** On the map, a restless city of the player's SHALL show whether its unrest is rising or falling.
 - **R-286** Order buttons SHALL keep their place on the panel, however many effects a company has.
 - **R-287** The player SHALL be able to choose Hard at the start, which makes their cities harder to calm and their rivals richer. Normal SHALL be the default.
+- **R-288** WHEN a truce with the player ends, the news SHALL say so before the other realm can attack.
+- **R-289** The first time the player holds six cities, the news SHALL say how to keep them.

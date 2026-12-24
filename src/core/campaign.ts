@@ -17,7 +17,7 @@ export type Fight = { at: ProvinceId; from: ProvinceId; army: number; side: "att
 export type News = { title: string; text: string; who?: House; real?: boolean; at?: ProvinceId; big?: boolean };
 export type Ending = "win" | "loss" | "judged-win" | "judged-loss";
 export type Campaign = {
-  version: 4; /** R-287: chosen at the start, for those who want it. */ hard?: boolean; /** Truces bought from each realm so far. */ deals: Record<string, number>; /** Turns running that the player has held enough. */ hold: number; /** Won, and chose to play on. */ crowned: boolean; seed: number; rng: number; turn: number; you: RealmId; cities: Record<ProvinceId, City>; armies: Army[]; lords: Record<House, Lord>;
+  version: 4; /** R-287: chosen at the start, for those who want it. */ hard?: boolean; /** Told, once, about holding many cities. */ warned?: boolean; /** Truces bought from each realm so far. */ deals: Record<string, number>; /** Turns running that the player has held enough. */ hold: number; /** Won, and chose to play on. */ crowned: boolean; seed: number; rng: number; turn: number; you: RealmId; cities: Record<ProvinceId, City>; armies: Army[]; lords: Record<House, Lord>;
   silver: Record<RealmId, number>; crafts: Record<RealmId, CraftId[]>; truce: Record<string, number>; news: News[]; fight: Fight | null; todo: string[];
   over: Ending | null; nextId: number; won: number; lost: number;
 };
@@ -391,7 +391,7 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
   a.at = f.at; if (b) for (const h of generals(a.companies)) named(h, "took");
   if (loser !== "free" && x.held >= 8) x.knew = [...new Set([...(x.knew ?? []), loser])];
   Object.assign(x, { owner: by, held: 0, worn: 0, unrest: Math.min(70, Math.max(35, x.unrest + 15)), pop: Math.max(5, Math.round(x.pop * 0.92)), breach: x.fort > 0, work: null, tax: 1, raised: 0, siege: null });
-  tell(d, `${city} falls to ${by === you ? "you" : ownerName(by)}`, `${taken.length ? `${taken.map((h) => lordName(d, h)).join(" and ")} ${taken.length > 1 ? "are" : "is"} taken prisoner${by === you ? ". Your realm page has them, to ransom or to ask for an oath" : ""}. ` : ""}${loser === you ? "You have lost the city." : by === you ? "The city is yours, and not happy about it." : siegeWas ? "Your siege had weakened it, and they got there first." : ""}`.trim(), { at: f.at, big: yours, who: taken[0] });
+  tell(d, `${city} falls to ${by === you ? "you" : ownerName(by)}`, `${taken.length ? `${taken.map((h) => lordName(d, h)).join(" and ")} ${taken.length > 1 ? "are" : "is"} taken prisoner${by === you ? ". Your realm page says what can be done about it" : ""}. ` : ""}${loser === you ? "You have lost the city." : by === you ? "The city is yours, and not happy about it." : siegeWas ? "Your siege had weakened it, and they got there first." : ""}`.trim(), { at: f.at, big: yours, who: taken[0] });
   if (loser !== "free" && !citiesOf(d, loser).length) fallen(d, loser, by as RealmId);
   lift(d); verdict(d);
 }
@@ -401,7 +401,8 @@ function fallen(d: Campaign, r: RealmId, by: RealmId) {
   d.armies = d.armies.filter((a) => a.owner !== r);
   for (const h of HOUSE_IDS) if (d.lords[h].owner === r) capture(d, h, by);
   for (const h of HOUSE_IDS) if (d.lords[h].holder === r) Object.assign(d.lords[h], { state: d.lords[h].owner === "free" ? "captive" : "court", holder: d.lords[h].owner === "free" ? by : undefined });
-  tell(d, `${REALMS[r].name} is finished`, `${REALMS[r].name} has no city left.`, { big: true });
+  const many = r === "anjou", yours = HOUSE_IDS.filter((h) => d.lords[h].owner === r && d.lords[h].state === "captive" && d.lords[h].holder === d.you);
+  tell(d, `${REALMS[r].name} ${many ? "are" : "is"} finished`, `${REALMS[r].name} ${many ? "have" : "has"} no city left.${yours.length ? ` You hold ${yours.map((h) => lordName(d, h)).join(" and ")}.` : ""}`, { big: true });
 }
 export function tell(d: Campaign, title: string, text: string, more: Partial<News> = {}) { d.news.push({ title, text, ...Object.fromEntries(Object.entries(more).filter(([, v]) => v !== undefined)) }); }
 
@@ -464,7 +465,7 @@ function verdict(d: Campaign, end = false) {
 }
 function close(d: Campaign) {
   const you = d.you;
-  for (const p of citiesOf(d, you)) { const s = d.cities[p].siege, by = s && s.on === d.turn && armyOf(d, s.army); if (by) tell(d, `${PROVINCES[p].city} is besieged`, `${ownerName(by.owner)} ${by.owner === "anjou" ? "are" : "is"} camped outside. Every turn costs the defenders men, and their walls count for less. March on ${PROVINCES[by.at].city}, where the army came from, or send help.`, { at: p, big: true }); }
+  for (const p of citiesOf(d, you)) { const s = d.cities[p].siege, by = s && s.on === d.turn && armyOf(d, s.army); if (by) tell(d, `${PROVINCES[p].city} is besieged`, `${ownerName(by.owner)} ${by.owner === "anjou" ? "are" : "is"} camped outside. The longer it lasts, the fewer of the defenders will be fit to fight if it comes to a storm, and the less their walls count. March on ${PROVINCES[by.at].city}, where the army came from, or send help.`, { at: p, big: true }); }
   const riots: ProvinceId[] = [];
   for (const p of PROVINCE_IDS) {
     const x = d.cities[p], r = x.owner, change = unrestChange(d, p), before = x.unrest;
@@ -482,7 +483,7 @@ function close(d: Campaign) {
     if (x.work && r !== "free" && --x.work.left <= 0) { finishWork(d, r, p, x.work); x.work = null; }
   }
   if (riots.length) { const one = riots.length === 1, names = riots.map((p) => PROVINCES[p].city), last = names.pop();
-    tell(d, `Riots in ${names.length ? `${names.join(", ")} and ` : ""}${last}`, `${one ? "The city pays" : "They pay"} nothing until ${one ? "it calms" : "they calm"}. At 100 a city throws you out, unless an army is there. ${strain(citiesOf(d, you).length) > strain(citiesOf(d, you).length - 1) + 1 ? "You hold too many to watch: a feast, an army or low taxes will calm one city, and letting one go calms them all." : `${CAP(calmers(d, riots))} will help. An abbey calms a city for good, and prisoners who swear to you can lead an army to watch it.`}`, { at: riots[0], big: true }); }
+    tell(d, `Riots in ${names.length ? `${names.join(", ")} and ` : ""}${last}`, `${one ? "The city pays" : "They pay"} nothing until ${one ? "it calms" : "they calm"}. At 100 a city throws you out, unless an army is there. ${strain(citiesOf(d, you).length) > strain(citiesOf(d, you).length - 1) + 1 ? `You hold too many to watch. ${CAP(calmers(d, riots))} will calm one city, an abbey calms it for good, and letting one go calms them all.` : `${CAP(calmers(d, riots))} will help. An abbey calms a city for good, and prisoners who swear to you can lead an army to watch it.`}`, { at: riots[0], big: true }); }
   for (const r of REALM_IDS) {
     d.silver[r] -= wagesOf(d, r);
     if (d.silver[r] < 0) { d.silver[r] = 0; for (const a of d.armies) if (a.owner === r) for (const u of a.companies) if (!isHouse(u.type)) u.men = Math.max(10, u.men - 12); if (r === you) tell(d, "The army goes unpaid", "There wasn't silver for the wages, and men are walking home.", { big: true }); }
@@ -498,6 +499,10 @@ function close(d: Campaign) {
   }
   // The year's events can stir a city after its unrest was reported, so the report is brought up to date.
   for (const p of citiesOf(d, you)) { const x = d.cities[p], city = PROVINCES[p].city, n = d.news.find((k) => k.title === `${city} is defiant`); if (n && x.unrest < 50) d.news = d.news.filter((k) => k !== n); else if (n) Object.assign(n, x.unrest >= RIOT ? { title: `${city} is in riot`, text: `Unrest is ${Math.round(x.unrest)}. It pays nothing until it is calm again.`, big: true } : { text: n.text.replace(/^Unrest is \d+/, `Unrest is ${Math.round(x.unrest)}`) }); }
+  // R-288: a truce doesn't run out behind anybody's back.
+  for (const r of REALM_IDS) if (r !== you && d.truce[pair(you, r)] === d.turn && citiesOf(d, r).length) { const open = exposed(d).map((p) => PROVINCES[p].city); tell(d, `Your truce with ${REALMS[r].name.replace("The", "the")} is over`, `They can attack again from this turn.${open.length ? ` ${open.join(" and ")} ${open.length > 1 ? "have" : "has"} no army.` : ""}`, { big: true }); }
+  // R-289: the middle of the war is where realms come apart, so it is said once, in time.
+  if (citiesOf(d, you).length >= 6 && !d.warned) { d.warned = true; tell(d, "Six cities, and all of them watching you", "From here every new city stirs up the rest. Stop a while: build abbeys, keep an army where it's angry, and put silver by for feasts.", { big: true }); }
   const held = citiesOf(d, you), angry = held.filter((p) => d.cities[p].unrest >= RIOT).map((p) => PROVINCES[p].city), was = d.hold;
   d.hold = held.length < TO_WIN || angry.length ? 0 : was + 1;
   if (!d.crowned && !d.hold && was) tell(d, "The count is broken", held.length < TO_WIN ? `You hold ${held.length} provinces, and need ${TO_WIN}.` : `${angry.join(" and ")} ${angry.length > 1 ? "are" : "is"} in riot. Calm them, and the count begins again.`, { big: true });

@@ -277,6 +277,10 @@ describe("round three", () => {
   it("R-287: Hard is chosen, and only makes the player's life harder", () => {
     const d = newCampaign(7, "england", true), n = newCampaign(7, "england"); expect(n.hard).toBeUndefined(); expect(watch(d, "york")).toBeLessThan(watch(n, "york")); expect(watch(d, "severn")).toBe(watch(n, "severn")); for (const c of [d, n]) { c.cities.york.unrest = 60; c.silver.england = 900; feast(c, "england", "york"); } expect(d.cities.york.unrest).toBeGreaterThan(n.cities.york.unrest);
   });
+  it("R-288, R-289: a truce ends in the news, and six cities bring one piece of advice", () => {
+    const d = start(); calm(d); d.silver.england = 5000; buyTruce(d, "england", "scotland"); let said = 0; for (let i = 0; i < 6 && !d.over; i++) { const left = truceLeft(d, "england", "scotland"); turn(d); if (d.news.some((n) => /truce with Scotland is over/.test(n.title))) { said++; expect(left).toBe(1); } } expect(said).toBe(1);
+    const e = start(); calm(e); for (const p of ["mercia", "wessex", "cumbria"] as const) e.cities[p].owner = "england"; turn(e); expect(e.news.some((n) => /Six cities/.test(n.title)) || citiesOf(e, "england").length < 6).toBe(true); turn(e); if (e.warned) expect(e.news.some((n) => /Six cities/.test(n.title))).toBe(false);
+  });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
     d.armies = d.armies.filter((a) => a.at !== "northumbria"); letGo(d, "england", "northumbria"); expect(d.cities.northumbria.owner).toBe("free");
