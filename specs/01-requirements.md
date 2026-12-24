@@ -237,3 +237,6 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-246** A siege SHALL end as soon as its army moves away, is beaten, or is bound by a truce. An army shut in SHALL NOT besiege anybody.
 - **R-247** The player SHALL be able to yield a city that is being stormed, and keep the army inside it. Rivals SHALL sometimes storm at close odds.
 - **R-248** The screen SHALL say how long the winning provinces have been held, and the news SHALL say when the count is broken.
+- **R-249** Yielding a city SHALL ask first. Townsfolk beaten in a storm SHALL turn out at half strength for the next turn.
+- **R-250** The screen SHALL name the player's cities that have no army while an enemy army is next door, and SHALL say before an attack what one more city adds to unrest everywhere.
+- **R-251** The news SHALL name the real rulers of England and Scotland for the year, and say when a king was a child abroad, a prisoner or in exile.

@@ -39,7 +39,9 @@ export function arrange(army: Company[], wary?: Wary, width: 3 | 4 = 4): Placeme
     // A general with few men left gives way to a stronger one.
     .sort((x, y) => +(army.find((c) => c.type === x)!.men < WEAK) - +(army.find((c) => c.type === y)!.men < WEAK)).slice(0, 2);
   const able = army.filter((c) => !isGeneral(c) || leaders.includes(c.type));
-  const fights = able.filter((c) => UNITS[c.type].reach !== "ranged" && c.type !== "chaplain")
+  const close = able.filter((c) => UNITS[c.type].reach !== "ranged" && c.type !== "chaplain");
+  // With nobody meant for it, the sturdiest still have to stand in front.
+  const fights = (close.length ? close : [...able].sort((x, y) => sturdy(y) - sturdy(x)).slice(0, Math.min(width, Math.ceil(able.length / 2))))
     // Spears can work from the back, so they give way first when the front is full.
     .sort((x, y) => +(x.id === wary?.id) - +(y.id === wary?.id) || +(y.type === wary?.stand) - +(x.type === wary?.stand)
       || +(x.men < WEAK) - +(y.men < WEAK) || +isGeneral(y) - +isGeneral(x) || +(x.type === "spearmen") - +(y.type === "spearmen") || value(y) - value(x) || sturdy(y) - sturdy(x));

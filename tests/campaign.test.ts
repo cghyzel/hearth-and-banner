@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
-  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, yearOf, yieldCity, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
+  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, yearOf, yieldCity, exposed, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
-import { CRAFTS, END_YEAR, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, type RealmId } from "../src/data/realm";
+import { CRAFTS, END_YEAR, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, type RealmId } from "../src/data/realm";
 import { UNITS } from "../src/data/units";
 import { KEY, loadCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
+import { mount } from "../src/ui/app";
 
 const start = (you: RealmId = "england", seed = 5) => newCampaign(seed, you);
 const led = (c: Campaign, who: string) => c.armies.find((a) => a.companies.some((u) => u.type === who))!;
@@ -137,6 +138,38 @@ describe("sieges and storms", () => {
   it("R-248: the count and its breaking are told", () => {
     const d = start(); calm(d); PROVINCE_IDS.slice(0, TO_WIN).forEach((q) => { d.cities[q].owner = "england"; }); for (const q of PROVINCE_IDS) d.cities[q].unrest = 0; turn(d); expect(d.hold).toBe(1); expect(d.news.some((n) => /10 more years/.test(n.text))).toBe(true);
     Object.assign(d.cities.york, { unrest: 90 }); turn(d); expect(d.hold).toBe(0); expect(d.news.some((n) => n.title === "The count is broken")).toBe(true);
+  });
+});
+
+describe("round three", () => {
+  it("R-249: beaten townsfolk are at half strength for one turn", () => {
+    const d = start(), full = militia(d, "northumbria")[0].men; d.fight = { at: "northumbria", from: "lothian", army: led(d, "wymond").id, side: "def", seed: 1, rain: false }; d.todo = [];
+    yieldCity(d); d.cities.northumbria.held = 1; const now = militia(d, "northumbria")[0].men; expect(now).toBeLessThan(full * 0.6);
+    d.cities.northumbria.held = 2; expect(militia(d, "northumbria")[0].men).toBeGreaterThan(now * 1.7);
+  });
+  it("R-249: yielding asks first, and the retreat says what it costs", () => {
+    const d = start(); d.fight = { at: "northumbria", from: "lothian", army: led(d, "wymond").id, side: "def", seed: 1, rain: false };
+    const el = document.createElement("div"); document.body.append(el); let left = 0; const tap = (q: string) => el.querySelector<HTMLElement>(q)!.click();
+    const stop = mount(el, localStorage, { battle: fightJourney(d), leave: () => { left++; }, leaving: "Yield the city", sure: "Durham will be theirs." });
+    tap("[data-do=leave]"); expect(left).toBe(0); expect(el.textContent).toContain("Durham will be theirs."); tap("[data-do=leave-stay]"); expect(el.querySelector("[data-do=leave-yes]")).toBeNull();
+    tap("[data-do=leave]"); tap("[data-do=leave-yes]"); expect(left).toBe(1); stop(); el.remove();
+  });
+  it("R-250: cities with only townsfolk beside an enemy army are named", () => {
+    const d = start(), a = led(d, "aldith"); d.armies = d.armies.filter((x) => x.owner !== "england" || x === a);
+    a.at = "northumbria"; led(d, "wymond").at = "lothian"; expect(exposed(d)).not.toContain("northumbria");
+    a.at = "london"; expect(exposed(d)).toContain("northumbria"); d.cities.lothian.owner = "scotland"; buyTruce(d, "england", "scotland"); expect(exposed(d)).not.toContain("northumbria");
+    expect(strain(8)).toBeGreaterThan(strain(5));
+  });
+  it("R-203: an army with no front-line troops can still line up", () => {
+    const d = start(), a = led(d, "aldith"), few = (types: string[]) => types.map((type, i) => ({ id: 900 + i, type: type as never, men: 100, arms: 0 as const, armour: 0 as const }));
+    for (const l of [["maud"], ["mabel", "maud", "chaplain"], ["maud", ...Array(7).fill("archers")]]) {
+      a.companies = few(l); d.fight = { at: "lothian", from: a.at, army: a.id, side: "att", seed: 1, rain: false }; const j = fightJourney(d);
+      expect(lineProblem(j)).toBeNull(); expect(j.line.length).toBe(l.length); expect(autoBattle(begin(j)).battle!.outcome).toBeTruthy();
+    }
+  });
+  it("R-251: absent kings are said to be absent", () => {
+    expect(realRulers(1413)).toBe("In the real 1413. England: Henry V. Scotland: James I, a prisoner in England.");
+    expect(realRulers(1193)).toMatch(/prisoner in Germany/); expect(realRulers(1198)).toMatch(/Richard I\. /); expect(realRulers(1343)).toMatch(/David II\.$/); expect(realRulers(1298)).toMatch(/Guardians/);
   });
 });
 

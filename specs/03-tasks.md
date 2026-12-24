@@ -30,3 +30,4 @@
 | Campaign time | One long timeline, 1138 to 1463, five years a turn; generals become houses with heirs | Owner chose the timeline. Houses keep the characters across it. |
 | Campaign side | Pick a kingdom | Owner's choice. |
 | First campaign | 11 provinces, everything working together, then expand | Owner chose small but complete. |
+| Critic rounds | Three rounds with a pilot and a historian: sieges in the news, winning by holding on, defences worth fighting, absent kings said to be absent | Requested by the owner. Both critics called it ready for a real person. |

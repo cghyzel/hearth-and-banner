@@ -86,5 +86,6 @@ longbows 1278, cannon 1343, handguns 1388 (uncertain), bills 1428 (records name 
 **Real events used:** Magna Carta 1215, the hunger of 1258, the great famine 1315, Arbroath 1320, the plague 1348 and 1361, the rising of 1381,
 Owain Glyndŵr from 1400, Jack Cade 1450.
 
-**Balance, December 2026.** Computer against computer, 60 campaigns: England 28, the Angevins 21, Scotland 11; half end by 1423; about 26 battles and
-2 revolts in each. Scotland is meant to be the hard one. `scripts/simulate-player.ts` plays one side carefully, with the captains fighting every battle.
+**Balance, December 2026, after three rounds with two critics.** Computer against computer, 90 campaigns: England 41, the Angevins 33, Scotland 16;
+half end by 1293; about 28 battles and one revolt in each. A careful player with captains fighting, 180 campaigns: ahead at the end in 82, 11 of them outright.
+Defenders hold about one storm in seven when captains fight. Known gap: realms learn only one or two crafts a campaign, so rivals seldom field guns. `scripts/simulate-player.ts` plays one side carefully, with the captains fighting every battle.

@@ -11,7 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 /** What a campaign, or the title page, needs from the battle screen. */
-export type Host = { /** A battle to fight instead of the saved one. */ battle?: Journey; keep?: (j: Journey) => void; done?: (j: Journey) => void; /** Leaves without a battle. */ leave?: () => void; /** What the way out is called. */ leaving?: string };
+export type Host = { /** A battle to fight instead of the saved one. */ battle?: Journey; keep?: (j: Journey) => void; done?: (j: Journey) => void; /** Leaves without a battle. */ leave?: () => void; /** What the way out is called. */ leaving?: string; /** Asked before leaving, when it can't be taken back. */ sure?: string };
 /** Returns what stops it, for a host that takes the screen back. */
 export function mount(root: HTMLElement, store: Store | null, host: Host = {}): () => void {
   let j: Journey = host.battle ?? load(store) ?? newJourney(newSeed());
@@ -21,7 +21,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   let picked: { id: number } | { hire: TypeId } | null = null;
   let reply: { choice: Choice; then: Journey } | null = null;
   const prefs = loadPrefs(store);
-  let marks: Event[] = [], prior: Battle | null = null, moment: { who: TypeId; title: string; text: string } | null = null, auto = false, fast = prefs.fast, confirmLeave: "auto" | "retreat" | null = null, timer = 0, acted = 0, last = false, askRestart = false, narrow = !!j.narrow;
+  let marks: Event[] = [], prior: Battle | null = null, moment: { who: TypeId; title: string; text: string } | null = null, auto = false, fast = prefs.fast, confirmLeave: "auto" | "retreat" | null = null, askLeave = false, timer = 0, acted = 0, last = false, askRestart = false, narrow = !!j.narrow;
   let ratings: { fun?: number; hard?: number; clear?: number } = {}, note = "", sent = "";
 
   const set = (n: Journey) => { j = n; if (away) host.keep?.(j); else save(store, j); };
@@ -134,7 +134,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     if (confirmLeave === "auto") return `<h2>Let your captains fight?</h2>
       <p>They fight by the same rules, and you can take over again whenever you like.${j.index === 1 && B.units.some((u) => u.type === "duncan" && !u.gone) ? " They won't go out of their way to take Duncan." : ""}</p>
       <button class="big" data-do="auto-yes">Watch them fight</button><button data-do="auto-skip">Skip to the result</button><button data-do="leave-no">Keep fighting</button>`;
-    if (confirmLeave) return `<h2>Sound the retreat?</h2><p>This counts as a defeat. You can muster and try again.</p>
+    if (confirmLeave) return `<h2>Sound the retreat?</h2><p>${!away ? "This counts as a defeat. You can muster and try again." : j.custom!.attacking ? "The attack is over, and the army goes back to where it started." : "The city falls. The army inside gets away with the men it has left."}</p>
       <button class="big" data-do="retreat-yes">Retreat</button><button data-do="leave-no">Keep fighting</button>`;
     if (looking) {
       const u = unit(B, looking), t = typeOf(u);
@@ -265,7 +265,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     return `<main class="muster${s.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}"><header><div><h1>${s.name}</h1><span>${s.place}</span></div><nav>${away ? "" : `<span class="purse">${j.silver} silver</span>`}${spent(j) ? `<button data-do="take-back">Undo last</button>` : ""}<button data-do="suggest">Arrange for me</button>${!away ? `<button data-do="restart">${j.index || j.tries ? "Start over" : "Other battles"}</button>` : host.leave ? `<button data-do="leave">${host.leaving ?? "Turn back"}</button>` : ""}</nav></header>
       <section class="lines">${view(s.field.ford)}<div class="row enemy r1">${foe(1)}</div><div class="row enemy r0">${foe(0)}</div><div class="between"></div>
         <div class="row player r0">${cols.map((c) => slot(0, c)).join("")}</div><div class="row player r1">${cols.map((c) => slot(1, c)).join("")}</div></section>
-      <aside>${askRestart ? `<h2>Start somewhere else?</h2><p>This army and everything it has won will be gone.</p><button data-do="restart-no">Keep this army</button>${host.leave ? `<button data-do="leave">Back to the title page<small>this army will wait for you</small></button>` : ""}
+      <aside>${askLeave ? `<h2>${host.leaving}?</h2><p>${host.sure}</p><button class="big" data-do="leave-yes">${host.leaving}</button><button data-do="leave-stay">Stay and fight</button>` : askRestart ? `<h2>Start somewhere else?</h2><p>This army and everything it has won will be gone.</p><button data-do="restart-no">Keep this army</button>${host.leave ? `<button data-do="leave">Back to the title page<small>this army will wait for you</small></button>` : ""}
           <button data-start="0">Start from the first battle<small>1138: shields, bows and horse</small></button><button data-start="3">Sorley Moor<small>1402: bills, longbows and the first guns</small></button><button data-start="4">The Guns at Thornbeck<small>1464: cannon on both sides</small></button>
           <p>How wide should the lines be?</p><div class="orders"><button data-wide="4" aria-pressed="${!narrow}">4 wide<small>up to 8 companies</small></button><button data-wide="3" aria-pressed="${narrow}">3 wide<small>up to 6 companies</small></button></div>` : picked ? sheet() : `${s.intro.map(speech).join("")}<p>${s.field.ford ? "Bows and charges are 30% weaker all battle. Wading makes your front row 20% weaker for two rounds." : away ? "Tap a company, then a slot, to move it." : "Tap a company to improve or move it. Tap one below to hire it. You won't often fill every slot."}</p>
           ${idle(j.line).length ? `<p>${idle(j.line).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
@@ -368,7 +368,9 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       case "take-back": set(takeBack(j)); picked = null; break;
       case "suggest": set(setLine(j, arrange(j.army, j.wary, width(j)))); picked = null; break;
       case "fight": set(begin(j)); ready(); draw(); return schedule();
-      case "leave": clearTimeout(timer); return host.leave?.();
+      case "leave": if (host.sure) { askLeave = true; picked = null; break; } clearTimeout(timer); return host.leave?.();
+      case "leave-stay": askLeave = false; break;
+      case "leave-yes": clearTimeout(timer); return host.leave?.();
       case "next": if (away) return host.done?.(j); set(next(rated())); ratings = {}; note = ""; sent = ""; picked = null; break;
       case "march": set(reply!.then); reply = null; break;
       case "restart": askRestart = true; picked = null; break;
