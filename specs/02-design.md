@@ -94,3 +94,4 @@ The Angevins: paid soldiers and Welsh troops, who fought for Robert of Glouceste
 
 **Liberties taken with the building and the people.** Cities can grow by half in ten years; the real rise for England and Wales was nearer a quarter in the whole century. A castle takes a season; Newcastle's keep took about five years.
 Bangor's keep is assumed. Generals' nicknames are invented. Losses of 8% and 14% are game figures. "Men-at-arms" is a later term, used here only in the set battles.
+Hired men served every side in this war, and Stephen's Flemings were the best known; making them the Angevins' rule is a game choice. Gerald of Wales described the bows of Gwent about 1190, so theirs are read backwards to 1138. Burgh crossbows, Lothian riders and Hill archers are invented labels, and no crossbows are recorded in Scotland this early. Red hair and bare legs are shorthand.

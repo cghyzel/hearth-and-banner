@@ -43,10 +43,10 @@ export const FORDS: [ProvinceId, ProvinceId][] = [["lothian", "northumbria"], ["
 
 export const BUILDINGS: Record<BuildingId, { name: string; cost: number; turns: number; text: string; opens: TypeId[] }> = {
   market: { name: "Market", cost: 110, turns: 1, text: "This city pays 40% more.", opens: [] },
-  church: { name: "Abbey", cost: 90, turns: 1, text: "Unrest falls by 5 a turn. Raises chaplains.", opens: ["chaplain"] },
-  barracks: { name: "Garrison", cost: 90, turns: 1, text: "Raises men-at-arms and axemen.", opens: ["menatarms", "axemen"] },
-  yard: { name: "Archery yard", cost: 90, turns: 1, text: "Raises crossbowmen.", opens: ["crossbows"] },
-  stables: { name: "Stables", cost: 120, turns: 1, text: "Raises knights.", opens: ["knights"] },
+  church: { name: "Abbey", cost: 90, turns: 1, text: "Unrest falls by 5 a turn.", opens: ["chaplain"] },
+  barracks: { name: "Garrison", cost: 90, turns: 1, text: "", opens: ["menatarms", "axemen"] },
+  yard: { name: "Archery yard", cost: 90, turns: 1, text: "", opens: ["crossbows"] },
+  stables: { name: "Stables", cost: 120, turns: 1, text: "", opens: ["knights"] },
   smithy: { name: "Smithy", cost: 110, turns: 1, text: "Forges better arms and armour.", opens: [] },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];

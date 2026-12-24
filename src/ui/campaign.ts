@@ -1,11 +1,11 @@
 import { map } from "../art/map";
 import { company, portrait, setColours, setEra } from "../art/figures";
-import { holding, placed, FULL, MOST, WAGES, armiesAt, armyOf, askOath, balance, besiege, buyTruce, nearlyKing, watch, callOff, callUp, chances, citiesOf, defenders, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
+import { holding, placed, raising, FULL, MOST, WAGES, armiesAt, armyOf, askOath, balance, besiege, buyTruce, nearlyKing, watch, callOff, callUp, chances, citiesOf, defenders, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
   mood, newCampaign, oathChance, order, playOn, raise, raises, ransom, realmMight, refillOne, seat, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, wagesOf, walls, whenOf, isWinter, engines, marchLoss, siegeLoss, fame, yieldCity, letGo, exposed, brewing, militia, strain, MAX_RAISE, RAISE_MEN, RANSOM, FEAST, RIOT, TRUCE_TURNS, trucePrice,
   type Army, type Campaign, type Job, type News } from "../core/campaign";
 import { refillCost, numbers, type Company, type Journey, type Kit } from "../core/journey";
 import { BUILDINGS, CRAFTS, END_YEAR, realRulers, FORTS, HOLD, HOUSES, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TAXES, TO_WIN, seasons, type BuildingId, type CraftId, type House, type Owner, type ProvinceId, type RealmId } from "../data/realm";
-import { KIT, UNITS, WAYS, unitOf, type TypeId } from "../data/units";
+import { KIT, UNITS, WAYS, unitOf, folkOf, type TypeId } from "../data/units";
 import { loadCampaign, saveCampaign, type Store } from "../storage";
 import { mount } from "./app";
 
@@ -30,16 +30,14 @@ export function play(root: HTMLElement, store: Store | null): void {
   const part = (name: string, body: string, cls = "") => (body ? `<section class="part ${cls}"><h3>${name}</h3>${body}</section>` : "");
   const flag = (o: Owner) => `<i class="flag-of" style="--o:${o === "free" ? "#8c7a4d" : REALMS[o].colour}"></i>`;
   const owner = (o: Owner) => `${flag(o)}${o === "free" ? "Independent" : REALMS[o].name}`;
-  const name = (u: Company, of: Owner = you()) => (UNITS[u.type].general && u.type in c!.lords ? lordName(c!, u.type as House) : unitOf(u.type, of).name);
+  const name = (u: Company, of: Owner = you()) => (UNITS[u.type].general && u.type in c!.lords ? lordName(c!, u.type as House) : unitOf(u.type, folkOf(u, of)).name);
   /** R-267: what sets a people's troops apart. */
   const wayOf = (o: Owner) => `<p class="way" style="--o:${o === "free" ? "#8c7a4d" : REALMS[o].colour}"><b>${WAYS[o].name}</b> ${WAYS[o].text}</p>`;
   const stats = (u: Company) => { const n = numbers(u, you()); return `<p class="key">Attack ${n.attack} · armour ${n.armour} · speed ${n.speed}</p>`; };
-  /** What a building raises, by the names your own people use. */
-  const opens = (b: BuildingId) => { const l = BUILDINGS[b].opens.map((t) => unitOf(t, you()).name); return l.length ? ` Raises ${and(l)}.` : ""; };
   const leaders = (a: Army) => and(generals(a.companies).map((h) => UNITS[h].name.replace("Sir ", "").split(" ")[0]));
   const kitWords = (u: Company) => [u.arms && `${KIT[u.arms]} arms`, u.armour && `${KIT[u.armour]} armour`].filter(Boolean).join(", ");
   const meter = (n: number, cls = "") => `<i class="meter ${cls}" style="--v:${Math.min(100, Math.max(0, n))}%"></i>`;
-  const roster = (l: Company[], tap = false, on?: number, of: Owner = you()) => (setColours(of), `<ul class="roster" data-us="${of}">${l.map((u) => { const inner = `${company(u.type, "player", u.men, 100, !!UNITS[u.type].general)}<b>${esc(UNITS[u.type].general ? name(u, of).replace("Sir ", "").replace(/^(\S+)(.*?)(?: (?:the )?([IVX]+|younger))?$/, (_, a, __, n) => (n === "younger" ? `Young ${a}` : a + (n ? ` ${n}` : ""))) : unitOf(u.type, of).name.replace(/^(Cross|Long)bowmen/, "$1bows"))}</b><span>${u.men}${kitWords(u) ? ` <em>${"◆".repeat(u.arms)}${"◈".repeat(u.armour)}</em>` : ""}</span>`; return tap ? `<li><button data-company="${u.id}" class="${on === u.id ? "aim" : ""}" aria-label="${esc(`${name(u, of)}, ${u.men} men${kitWords(u) ? `, ${kitWords(u)}` : ""}`)}">${inner}</button></li>` : `<li>${inner}</li>`; }).join("")}</ul>`);
+  const roster = (l: Company[], tap = false, on?: number, of: Owner = you()) => (setColours(of), `<ul class="roster" data-us="${of}">${l.map((u) => { const inner = `${company(u.type, "player", u.men, 100, !!UNITS[u.type].general, u.men, folkOf(u, of))}<b>${esc(UNITS[u.type].general ? name(u, of).replace("Sir ", "").replace(/^(\S+)(.*?)(?: (?:the )?([IVX]+|younger))?$/, (_, a, __, n) => (n === "younger" ? `Young ${a}` : a + (n ? ` ${n}` : ""))) : unitOf(u.type, folkOf(u, of)).name.replace(/^(Cross|Long)bowmen/, "$1bows"))}</b><span>${u.men}${kitWords(u) ? ` <em>${"◆".repeat(u.arms)}${"◈".repeat(u.armour)}</em>` : ""}</span>`; return tap ? `<li><button data-company="${u.id}" class="${on === u.id ? "aim" : ""}" aria-label="${esc(`${name(u, of)}, ${u.men} men${kitWords(u) ? `, ${kitWords(u)}` : ""}`)}">${inner}</button></li>` : `<li>${inner}</li>`; }).join("")}</ul>`);
   const men = (l: Company[]) => l.reduce((n, u) => n + u.men, 0);
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   /** How far off winning is. */
@@ -85,7 +83,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     const head = `<h2>${P.city} <small>${P.name}</small></h2><p class="whose">${owner(x.owner)}</p>`;
     if (own && tab === "work") {
       const gain = (f: (k: Campaign["cities"][ProvinceId]) => void) => `+${income(order(c!, (d) => f(d.cities[p])), p) - income(c!, p)} silver a turn at once.`;
-      const job = (j: Job) => { const text = j.kind === "develop" ? `Development ${x.dev + 1}: room for more people and ${x.dev + 2} buildings. ${gain((k) => { k.dev++; })}` : j.kind === "fortify" ? x.breach ? "Closes the breach, so the walls protect fully again." : `${FORTS[x.fort + 1]}. ${["Defenders get a step of armour.", "One more company of townsfolk turns out.", "Defenders get a second step of armour.", "One more company of townsfolk turns out."][x.fort]}` : j.kind === "build" ? BUILDINGS[j.what as BuildingId].text.replace(/ ?Raises [^.]*\./, "") + opens(j.what as BuildingId) + (j.what === "market" ? ` ${gain((k) => { k.buildings.push("market"); })}` : "") : CRAFTS[j.what as CraftId].text;
+      const job = (j: Job) => { const text = j.kind === "develop" ? `Development ${x.dev + 1}: room for more people and ${x.dev + 2} buildings. ${gain((k) => { k.dev++; })}` : j.kind === "fortify" ? x.breach ? "Closes the breach, so the walls protect fully again." : `${FORTS[x.fort + 1]}. ${["Defenders get a step of armour.", "One more company of townsfolk turns out.", "Defenders get a second step of armour.", "One more company of townsfolk turns out."][x.fort]}` : j.kind === "build" ? raising(c!, j.what as BuildingId) + (j.what === "market" ? ` ${gain((k) => { k.buildings.push("market"); })}` : "") : CRAFTS[j.what as CraftId].text;
         return `<button class="job" data-job="${j.kind}" data-what="${j.what ?? ""}" ${j.why || x.work ? "disabled" : ""}><b>${j.kind === "fortify" && x.breach ? "Repair the walls" : title(j)}</b><span>${cost(j.cost)} · ${seasons(j.turns)}</span><small>${j.why ? `${j.why}. ` : ""}${text}</small></button>`; };
       const l = jobs(c!, p), some = (k: Job["kind"]) => l.filter((j) => (k === "develop" ? ["develop", "fortify"].includes(j.kind) : j.kind === k)).sort((m, n) => +!!m.why - +!!n.why).map(job).join("");
       return `${head}${x.work ? `<p class="prompt">Busy: ${title(x.work)}, ${seasons(x.work.left)} left.</p>` : ""}${part("The city", some("develop"))}${part("Buildings", some("build"))}${part("Crafts to study", some("study"))}${back("Back to the city", "city")}`;

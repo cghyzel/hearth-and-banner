@@ -1,6 +1,6 @@
 import { BATTLES, LATE_START, LATER, START, type Scenario } from "../data/battles";
 import { DUNCAN, HILD, type Flag, type Scene } from "../data/story";
-import { KIT, KIT_COST, LATE_KIT_COST, STEP, UNITS, unitOf, WAGE, type TypeId } from "../data/units";
+import { KIT, KIT_COST, LATE_KIT_COST, STEP, UNITS, unitOf, folkOf, WAGE, type TypeId } from "../data/units";
 import { columns, type Action, type Battle, type Event, type Placement, alive, typeOf, yielded, createBattle, current, legalActions, perform, unit } from "./battle";
 import { autoResolve, decide } from "./tactics";
 
@@ -214,7 +214,7 @@ export function outcomeText(j: Journey): string {
 
 function homeward(j: Journey): string[] {
   const after = homecoming(j), men = (l: Company[]) => l.reduce((n, c) => n + c.men, 0);
-  const lost = j.army.filter((c) => !after.some((x) => x.id === c.id)).map((c) => unitOf(c.type, ours(j)).name);
+  const lost = j.army.filter((c) => !after.some((x) => x.id === c.id)).map((c) => unitOf(c.type, folkOf(c, ours(j))).name);
   const back = men(after) - men(j.army.flatMap((c) => {
     const i = j.line.findIndex((p) => p.id === c.id), u = i < 0 ? null : unit(j.battle!, `p${i + 1}`);
     return !u ? [c] : u.gone === "fallen" ? [] : [{ ...c, men: u.troops }];
@@ -241,15 +241,15 @@ export function aftermath(j: Journey): string[] {
     ...(b.outcome === "retreat" ? [`Your army is as it was before the battle. ${helped(j) ? `You made a fight of it, so farms round about send ${AID} silver.` : beaten(j) && !token(j) ? DRY.trim() : "Make a real fight of it before you go, and the farms will send silver."}`] : [])];
 }
 /** Swordsmen and riders behind the line can't strike until they step forward. */
-export const idle = (line: Placement[], of?: string) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain" && UNITS[p.type].general?.command !== "ride").map((p) => unitOf(p.type, of).name);
+export const idle = (line: Placement[], of?: string) => line.filter((p) => p.row === 1 && UNITS[p.type].reach === "melee" && p.type !== "chaplain" && UNITS[p.type].general?.command !== "ride").map((p) => unitOf(p.type, folkOf(p, of)).name);
 
 /** R-36: archers and the like in the front row while someone who fights hand to hand stands behind. */
 const soft = (t: TypeId) => UNITS[t].reach === "ranged" || t === "chaplain";
 export const fragile = (line: Placement[], of?: string) => !line.some((p) => p.row === 1 && !soft(p.type)) ? []
-  : [...new Set(line.filter((p) => p.row === 0 && soft(p.type)).map((p) => unitOf(p.type, of).name))];
+  : [...new Set(line.filter((p) => p.row === 0 && soft(p.type)).map((p) => unitOf(p.type, folkOf(p, of)).name))];
 
 /** R-91: back-row companies with nobody in front of them. */
-export const bare = (line: Placement[], of?: string) => line.filter((p) => p.row === 1 && !line.some((x) => x.row === 0 && x.col === p.col)).map((p) => unitOf(p.type, of).name);
+export const bare = (line: Placement[], of?: string) => line.filter((p) => p.row === 1 && !line.some((x) => x.row === 0 && x.col === p.col)).map((p) => unitOf(p.type, folkOf(p, of)).name);
 /** R-91: why somebody is waiting in camp. */
 export function waiting(j: Journey): string[] {
   const out = j.army.filter((c) => !j.line.some((p) => p.id === c.id));
@@ -257,7 +257,7 @@ export function waiting(j: Journey): string[] {
   const why = (c: Company) => (isGeneral(c) && led ? "only two generals can lead"
     : j.line.length >= 2 * width(j) ? "the line is full" : full && UNITS[c.type].reach === "melee" && c.type !== "chaplain" ? "the front row is full, and they fight hand to hand" : "not placed yet");
   // One line for each reason, however many are waiting.
-  return [...new Set(out.map(why))].map((r) => `${out.filter((c) => why(c) === r).map((c) => unitOf(c.type, ours(j)).name).join(" and ")}: ${r}`);
+  return [...new Set(out.map(why))].map((r) => `${out.filter((c) => why(c) === r).map((c) => unitOf(c.type, folkOf(c, ours(j))).name).join(" and ")}: ${r}`);
 }
 /** R-95: another hand-to-hand company would have to wait behind. */
 export const crowded = (j: Journey, type: TypeId) => UNITS[type].reach === "melee" && type !== "chaplain" && j.line.filter((p) => p.row === 0 && !soft(p.type)).length >= width(j);
@@ -267,8 +267,8 @@ export const spoiled = (j: Journey, type: TypeId): string | null => {
   return f.ford && UNITS[type].skill === "charge" ? "The mud here weakens a charge by 30%, all battle." : f.rain && UNITS[type].reach === "ranged" ? "The rain here weakens bows by 30%, all battle." : null;
 };
 /** R-93 */
-export const numbers = (c: { type: TypeId; arms: number; armour: number }, of?: string) => ({ attack: Math.round(unitOf(c.type, of).attack * (1 + STEP.arms * c.arms)),
-  armour: unitOf(c.type, of).armour + STEP.armour * c.armour, speed: unitOf(c.type, of).speed - STEP.speed * c.armour });
+export const numbers = (c: { id?: number; type: TypeId; arms: number; armour: number }, of?: string) => ({ attack: Math.round(unitOf(c.type, folkOf(c, of)).attack * (1 + STEP.arms * c.arms)),
+  armour: unitOf(c.type, folkOf(c, of)).armour + STEP.armour * c.armour, speed: unitOf(c.type, folkOf(c, of)).speed - STEP.speed * c.armour });
 
 const firstLost = (j: Journey) => j.battle!.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound || x.goneAt - y.goneAt)[0];
 /** Only advice that can be followed: someone sturdy who wasn't in front, or who can be hired. */
@@ -311,7 +311,7 @@ export function whyLost(j: Journey): string {
     else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. The enemy goes for the easiest kill in front. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
     else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
   }
-  const thin = [...new Set(j.line.filter((p) => (p.id ?? 0) >= 0 && (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${unitOf(p.type, ours(j)).name} with ${company(j, p.id)!.men} men`))];
+  const thin = [...new Set(j.line.filter((p) => (p.id ?? 0) >= 0 && (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${unitOf(p.type, folkOf(p, ours(j))).name} with ${company(j, p.id)!.men} men`))];
   if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner, so refill them before you buy anything else.`);
   const total = (side: "player" | "enemy") => b.units.filter((u) => u.side === side).reduce((n, u) => n + u.max, 0);
   if (j.custom?.sides && total("enemy") > total("player") * 1.2) reasons.unshift(`They had ${total("enemy")} men to your ${total("player")}. That is hard to put right in the field.`);
@@ -372,7 +372,7 @@ function march(j: Journey, won?: Flag): Journey {
   return pitch({ ...j, army, silver, forHire: [...BATTLES[j.index + 1].forHire], index: j.index + 1, tries: 0, wary: undefined, stage: "muster", battle: null, auto: false });
 }
 
-export const describe = (c: Company, of?: string) => `${unitOf(c.type, of).name} ${c.men}${c.arms ? `, ${KIT[c.arms].toLowerCase()} arms` : ""}${c.armour ? `, ${KIT[c.armour].toLowerCase()} armour` : ""}`;
+export const describe = (c: Company, of?: string) => `${unitOf(c.type, folkOf(c, of)).name} ${c.men}${c.arms ? `, ${KIT[c.arms].toLowerCase()} arms` : ""}${c.armour ? `, ${KIT[c.armour].toLowerCase()} armour` : ""}`;
 
 export function feedbackText(j: Journey): string {
   const show = (n?: number) => (n ? `${n}/5` : "–");

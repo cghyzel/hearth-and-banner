@@ -141,6 +141,8 @@ export function raises(c: Campaign, p: ProvinceId): TypeId[] {
 }
 const own = (d: Campaign, r: RealmId, id: number) => { const a = armyOf(d, id); return a?.owner === r ? a : no("That army isn't yours."); };
 const home = (d: Campaign, a: Army) => (d.cities[a.at].owner === a.owner ? d.cities[a.at] : no("Only in one of your own cities."));
+/** What a building does, by the names this realm's own troops go by. */
+export const raising = (c: Campaign, b: BuildingId) => { const l = BUILDINGS[b].opens.map((t) => unitOf(t, c.you).name); return [BUILDINGS[b].text, l.length && `Raises ${l.join(" and ")}.`].filter(Boolean).join(" "); };
 const a = (b: BuildingId) => `${/^[aeiou]/i.test(BUILDINGS[b].name) ? "an" : "a"} ${BUILDINGS[b].name.toLowerCase()}`;
 const pay = (d: Campaign, r: RealmId, n: number) => { if (n > d.silver[r]) no("Not enough silver."); d.silver[r] -= n; };
 export function raise(d: Campaign, r: RealmId, id: number, type: TypeId) {
@@ -476,7 +478,7 @@ function finishWork(d: Campaign, r: RealmId, p: ProvinceId, w: Work) {
   if (w.kind === "develop") { x.dev++; say(`${city} grows`, `Development ${x.dev}: more people, more silver and room for another building.`); }
   if (w.kind === "fortify" && x.breach) { x.breach = false; say(`${city} is whole again`, "The breach in the walls is closed."); }
   else if (w.kind === "fortify") { x.fort++; say(`New walls at ${city}`, "Its defenders are better protected."); }
-  if (w.kind === "build") { x.buildings.push(w.what as BuildingId); say(`${city} has ${a(w.what as BuildingId)}`, BUILDINGS[w.what as BuildingId].text); }
+  if (w.kind === "build") { x.buildings.push(w.what as BuildingId); say(`${city} has ${a(w.what as BuildingId)}`, raising(d, w.what as BuildingId)); }
   if (w.kind === "study") {
     const k = w.what as CraftId;
     if (!d.crafts[r].includes(k)) d.crafts[r].push(k);

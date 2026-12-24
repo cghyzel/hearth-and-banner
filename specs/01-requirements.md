@@ -265,3 +265,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-274** The realm page SHALL say what the numbers on the map stand for.
 - **R-275** Townsfolk who beat off a storm SHALL take time to recover, and an army shut in by a siege SHALL NOT be refilled.
 - **R-276** A city SHALL settle sooner under a realm that ruled it before, and the end of a siege SHALL be in the news.
+- **R-277** Townsfolk SHALL have their own names, dress and strength, whoever rules their city, and news of a building SHALL name the realm's own troops.

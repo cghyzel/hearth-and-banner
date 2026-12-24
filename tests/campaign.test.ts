@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
-  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
+  run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, raising, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
 import { END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, turnAt, type RealmId } from "../src/data/realm";
@@ -222,7 +222,7 @@ describe("round three", () => {
     const w = { type: "menatarms" as const, row: 0 as const, col: 0 }, x = createBattle([w], [w], { ford: false, rain: false, folk: { player: "anjou", enemy: "england" } }, 5); expect(x.units.map(restOf)).toEqual([1, 2]);
   });
   it("R-266: a fight over a city sets one people against the other", () => {
-    const d = start(), a = led(d, "aldith"); march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!; expect(b.units.find((u) => u.side === "player")!.folk).toBe("england"); expect(b.units.filter((u) => u.side === "enemy").every((u) => u.folk === "scotland")).toBe(true); expect(typeOf(b.units.find((u) => u.side === "enemy" && u.type === "spearmen")!).name).toBe("Moray spears");
+    const d = start(), a = led(d, "aldith"); march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!; expect(b.units.find((u) => u.side === "player")!.folk).toBe("england"); expect(b.units.filter((u) => u.side === "enemy").every((u) => u.folk === "scotland")).toBe(true); expect(typeOf(b.units.find((u) => u.side === "enemy" && u.type === "spearmen")!).name).toBe("Town spears");
     const n = d.silver.scotland = 500; d.fight = null; const k = led(d, "wymond"); d.cities.lothian.buildings.push("barracks"); raise(d, "scotland", k.id, "axemen"); expect(d.silver.scotland).toBe(n - unitOf("axemen", "scotland").price);
   });
   it("R-268, R-269: winter battles are fought on snow, and nobody sells peace to a near-king", () => {
@@ -247,6 +247,11 @@ describe("round three", () => {
   });
   it("R-273: a battle on the brink says so", () => {
     const at = (col: number, row: 0 | 1 = 0) => ({ type: "spearmen" as const, row, col }), b = createBattle([at(0), at(1), at(2)], [at(0), at(1), at(2), at(3)], { ford: false, rain: false }, 3); expect(brink(b, "player")).toBe(false); b.units[0].gone = "fallen"; b.units[1].troops = b.units[2].troops = 40; expect(brink(b, "player")).toBe(true);
+  });
+  it("R-277: townsfolk have their own names and strength, and building news uses the realm's troops", () => {
+    const d = start(), a = led(d, "aldith"); a.companies[1].men = 100; march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!, foes = b.units.filter((u) => u.side === "enemy"), names = foes.map((u) => typeOf(u).name);
+    expect(names).toContain("Town spears"); expect(foes.filter((u) => u.town).every((u) => u.folk === "scotland" && /^Town/.test(typeOf(u).name))).toBe(true); expect(typeOf(foes.find((u) => u.town && u.type === "archers")!).skill).toBe(UNITS.archers.skill);
+    expect(raising(d, "barracks")).toBe("Raises Foot knights and Shire axes."); expect(raising(d, "church")).toMatch(/Unrest falls by 5 a turn\. Raises Parish priest/);
   });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);

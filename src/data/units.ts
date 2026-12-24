@@ -113,7 +113,7 @@ export const WAYS: Record<Folk, { name: string; text: string }> = {
 };
 export const WAY = { close: 0.86, rush: 1.25, home: 0.85, cover: 0.93 };
 type Own = Partial<Pick<UnitType, "name" | "attack" | "armour" | "speed" | "morale" | "price" | "skill" | "job" | "note">>;
-const PEOPLES: Record<Folk, Partial<Record<TypeId, Own>>> = {
+const PEOPLES: Record<Folk | "town", Partial<Record<TypeId, Own>>> = {
   england: {
     menatarms: { name: "Foot knights", attack: 25, armour: 18, speed: 8, morale: 82, price: 80, note: "Knights who send their horses to the rear and stand with everybody else. The heaviest foot anyone has." },
     spearmen: { name: "Shire spears", attack: 17, armour: 12, speed: 9, morale: 72, note: "Farmers with long shields. Slow, and very hard to shift." },
@@ -123,13 +123,13 @@ const PEOPLES: Record<Folk, Partial<Record<TypeId, Own>>> = {
     chaplain: { name: "Parish priest" },
   },
   scotland: {
-    menatarms: { name: "Lothian foot", attack: 22, armour: 14, speed: 10, morale: 76, price: 65, note: "Round shields and good helmets. Lighter than English foot, and quicker." },
+    menatarms: { name: "Lothian foot", attack: 22, armour: 14, speed: 10, morale: 76, price: 65, note: "Long shields and good helmets. Lighter than English foot, and quicker." },
     spearmen: { name: "Moray spears", attack: 21, armour: 8, speed: 12, morale: 72, note: "Long spears and light shields. They'd rather go to the enemy than wait." },
     axemen: { name: "Galwegians", attack: 28, armour: 3, speed: 12, morale: 72, price: 70, note: "Men of Galloway. They wear no mail, and ask for the front. Nobody hits harder, or falls faster." },
     archers: { name: "Hill archers", attack: 15, armour: 3, speed: 14, price: 55, note: "Few arrows and quick feet. Cheap, and first to shoot." },
     crossbows: { name: "Burgh crossbows", attack: 21, armour: 6, price: 65 },
-    knights: { name: "Border riders", attack: 23, armour: 11, speed: 15, morale: 80, price: 80, note: "Light horses that know the hills. The fastest riders anyone has." },
-    chaplain: { name: "Culdee", note: "A monk of the old Scottish kind. Binds wounds and steadies nerves from the back row." },
+    knights: { name: "Lothian riders", attack: 23, armour: 11, speed: 15, morale: 80, price: 80, note: "Light horses that know the hills. The fastest riders anyone has." },
+    chaplain: { name: "Culdee", note: "One of the old Scottish clergy. Binds wounds and steadies nerves from the back row." },
   },
   anjou: {
     menatarms: { name: "Hired swords", attack: 22, armour: 13, speed: 9, morale: 74, price: 75, note: "They fight for wages, and they've done it before. They lock shields more often than anybody." },
@@ -144,10 +144,16 @@ const PEOPLES: Record<Folk, Partial<Record<TypeId, Own>>> = {
     menatarms: { name: "Local watch", attack: 23, armour: 15 }, spearmen: { name: "Local spears", note: "Whoever lives here, with whatever was over the door." }, axemen: { name: "Local axes" },
     archers: { name: "Local bows", note: "They hunt these hills most days. Today it's you." }, crossbows: { name: "Local crossbows" }, knights: { name: "Local riders", attack: 24, armour: 14 },
   },
+  town: {
+    spearmen: { name: "Town spears", note: "Bakers and weavers, with whatever was over the door." }, archers: { name: "Town bows", note: "They can hit a barn from the wall. Keep them on the wall." },
+  },
 };
-const PEOPLE = Object.fromEntries((Object.keys(PEOPLES) as Folk[]).map((f) => [f, Object.fromEntries(list.map((u) => [u.id, { ...u, ...PEOPLES[f][u.id] }]))])) as Record<Folk, Record<TypeId, UnitType>>;
+const PEOPLE = Object.fromEntries((Object.keys(PEOPLES) as (Folk | "town")[]).map((f) => [f, Object.fromEntries(list.map((u) => [u.id, { ...u, ...PEOPLES[f][u.id] }]))])) as Record<Folk | "town", Record<TypeId, UnitType>>;
 /** A company as this people fields it, or as the set battles do. */
-export const unitOf = (type: TypeId, folk?: string | null): UnitType => (folk && Object.hasOwn(PEOPLE, folk) ? PEOPLE[folk as Folk] : UNITS)[type];
+export const unitOf = (type: TypeId, folk?: string | null): UnitType => (folk && Object.hasOwn(PEOPLE, folk) ? PEOPLE[folk as Folk | "town"] : UNITS)[type];
+
+/** R-277: townsfolk are nobody's army, whoever rules them. */
+export const folkOf = (c: { id?: number }, folk?: string | null) => (folk && folk !== "free" && (c.id ?? 0) < 0 ? "town" : folk);
 
 /** R-84: names for arms and armour as they improve, and what each step costs. */
 export const KIT = ["Plain", "Good", "Fine"];

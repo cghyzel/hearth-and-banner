@@ -1,11 +1,11 @@
-import { COMMANDS, EDGE, SKILLS, STEP, WAY, unitOf, type Folk, type TypeId } from "../data/units";
+import { COMMANDS, EDGE, SKILLS, STEP, WAY, unitOf, folkOf, type Folk, type TypeId } from "../data/units";
 import { roll } from "./random";
 
 export type Side = "player" | "enemy";
 export type Row = 0 | 1; // 0 front, 1 back
 export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
-  id: string; type: TypeId; /** R-266: whose people they are. */ folk?: Folk; /** Still to make their first rush. */ rush?: boolean; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
+  id: string; type: TypeId; /** R-266: whose people they are. */ folk?: Folk; /** R-277: townsfolk. */ town?: boolean; /** Still to make their first rush. */ rush?: boolean; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
   guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number; shot?: number };
   gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number; waited?: boolean; dragged?: boolean;
   /** R-136: who is taking the blows meant for this company. */
@@ -57,7 +57,7 @@ export const reloading = (u: Unit) => !!u.rest.shot;
 export const loadState = (b: Battle, u: Unit) => (!u.rest.shot ? null : u.rest.shot > 1 || current(b).id === u.id ? "Reloading" : "Nearly loaded");
 /** R-125: nothing to choose: a cannon that is reloading can only wait. */
 export const forced = (b: Battle) => !b.outcome && legalActions(b).every((a) => a.kind === "guard" || a.kind === "retreat");
-export const typeOf = (u: Unit) => unitOf(u.type, u.folk);
+export const typeOf = (u: Unit) => unitOf(u.type, u.town ? "town" : u.folk);
 /** R-266: turns until a skill can be used again. */
 export const restOf = (u: Unit) => { const n = SKILLS[typeOf(u).skill!].rest; return u.folk === "anjou" && n > 1 && typeOf(u).skill !== "tend" ? n - 1 : n; };
 /** R-266: English companies cover each other along the row. */
@@ -86,7 +86,7 @@ export function createBattle(player: Placement[], enemy: Placement[], field: Fie
     if (slots.size !== list.length || list.some((p) => ![0, 1].includes(p.row) || !columns(field).includes(p.col)))
       throw new Error("Each unit needs its own slot in the front or back row");
     return list.map((p, i): Unit => ({
-      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: unitOf(p.type, field.folk?.[side]).morale, ...(field.folk ? { folk: field.folk[side], rush: field.folk[side] === "scotland" } : {}),
+      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: unitOf(p.type, folkOf(p, field.folk?.[side])).morale, ...(folkOf(p, field.folk?.[side]) === "town" ? { town: true } : {}), ...(field.folk ? { folk: field.folk[side], rush: field.folk[side] === "scotland" } : {}),
       guard: false, wall: null, brace: false, fury: false, ready: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
       arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0, goneAt: 0,
     }));
