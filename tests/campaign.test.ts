@@ -7,7 +7,7 @@ import { autoBattle, begin, lineProblem } from "../src/core/journey";
 import { END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, turnAt, type RealmId } from "../src/data/realm";
 import { UNITS, unitOf } from "../src/data/units";
 import { createBattle, damage, restOf, typeOf } from "../src/core/battle";
-import { company, setColours } from "../src/art/figures";
+import { company, scene as ground, setColours } from "../src/art/figures";
 import { KEY, loadCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
 import { saveCampaign } from "../src/storage";
@@ -225,6 +225,10 @@ describe("round three", () => {
     const d = start(), a = led(d, "aldith"); march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!; expect(b.units.find((u) => u.side === "player")!.folk).toBe("england"); expect(b.units.filter((u) => u.side === "enemy").every((u) => u.folk === "scotland")).toBe(true); expect(typeOf(b.units.find((u) => u.side === "enemy" && u.type === "spearmen")!).name).toBe("Moray spears");
     const n = d.silver.scotland = 500; d.fight = null; const k = led(d, "wymond"); d.cities.lothian.buildings.push("barracks"); raise(d, "scotland", k.id, "axemen"); expect(d.silver.scotland).toBe(n - unitOf("axemen", "scotland").price);
   });
+  it("R-268, R-269: winter battles are fought on snow, and nobody sells peace to a near-king", () => {
+    const d = start(); d.turn = 1; march(d, "england", led(d, "aldith").id, "lothian"); expect(fightJourney(d).custom!.field.snow).toBe(true); expect(ground(false, true)).not.toBe(ground(false)); d.fight = null; d.turn = 2; led(d, "aldith").acted = false; march(d, "england", led(d, "aldith").id, "lothian"); expect(fightJourney(d).custom!.field.snow).toBe(false); d.fight = null;
+    for (const a of d.armies) if (a.owner === "scotland") a.companies = a.companies.slice(0, 1); d.silver.england = 5000; for (const p of PROVINCE_IDS.filter((p) => p !== "alba").slice(0, TO_WIN)) d.cities[p].owner = "england"; expect(() => buyTruce(d, "england", "scotland")).toThrow(/Nobody will sell/); for (const p of citiesOf(d, "england").slice(TO_WIN - 1)) d.cities[p].owner = "free"; buyTruce(d, "england", "scotland");
+  });
   it("R-253: a city can be let go, once its army has left", () => {
     const d = start(); expect(() => letGo(d, "england", "northumbria")).toThrow(/army out/);
     d.armies = d.armies.filter((a) => a.at !== "northumbria"); letGo(d, "england", "northumbria"); expect(d.cities.northumbria.owner).toBe("free");
@@ -312,6 +316,9 @@ describe("campaign screens", () => {
     hit("[data-do=pick]"); expect(root.textContent).toMatch(/First rush/); expect(root.textContent).toMatch(/Galwegians/); expect(root.textContent).toMatch(/Gwent bows/); hit("[data-side=england]"); const id = led(now().campaign, "hild").id;
     hit(`g[data-army="${id}"]`); hit("[data-go=raise]"); expect(root.querySelector("aside")!.textContent).toMatch(/Shire spears/); expect(root.querySelector("aside")!.textContent).toMatch(/Close order/);
     hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector("aside")!.textContent).toMatch(/Home ground.*Local spears/); hit("[data-do=attack]"); expect(root.querySelector(".ways")!.textContent).toMatch(/You: Close order.*They: Home ground/);
+  });
+  it("R-270: riot advice leaves out what has been done", () => {
+    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/More companies there may stop it/); expect(t).not.toMatch(/feast|low taxes/);
   });
   it("R-263: one tap arms a whole army", () => {
     begun(); const s = now(), a = led(s.campaign, "hild"); s.campaign.cities.york.buildings.push("smithy"); s.campaign.silver.england = 5000; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit(`g[data-army="${a.id}"]`); hit("[data-all=armour]"); expect(led(now().campaign, "hild").companies.every((u) => u.armour === 1)).toBe(true);

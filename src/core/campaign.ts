@@ -205,8 +205,11 @@ export function feast(d: Campaign, r: RealmId, p: ProvinceId) {
   if (x.unrest <= 0) no("They have nothing to complain about.");
   pay(d, r, feastCost(d, p)); x.feast = true; x.fed = (x.fed ?? 0) + 1; x.unrest = Math.max(0, x.unrest - FEAST);
 }
+/** R-269: whoever holds enough to win has run out of friends. */
+export const nearlyKing = (c: Campaign, r: RealmId) => citiesOf(c, r).length >= TO_WIN;
 export function buyTruce(d: Campaign, r: RealmId, other: RealmId) {
   if (truceLeft(d, r, other)) no("There is a truce already.");
+  if (nearlyKing(d, r)) no("You're a step from ruling them all. Nobody will sell you peace now.");
   if (realmMight(d, other) > 1.6 * realmMight(d, r)) no("They think they can win. They won't sell you peace.");
   const price = trucePrice(d, r, other); pay(d, r, price); d.silver[other] += price; d.truce[pair(r, other)] = d.turn + TRUCE_TURNS; d.deals[pair(r, other)] = (d.deals[pair(r, other)] ?? 0) + 1; lift(d);
 }
@@ -290,6 +293,7 @@ export const attackers = (c: Campaign, f: Fight) => armyOf(c, f.army)!.companies
 const line = (l: Company[]): Placement[] => arrange(l).map((p) => { const u = l.find((k) => k.id === p.id)!; return { ...p, troops: u.men, arms: u.arms, armour: u.armour }; });
 
 /** The player's battle, for the battle screen. */
+const OPEN = ["No walls worth the name. It'll be settled in the open.", "They've come out to meet us. That's either brave or badly advised.", "A ditch and a fence. My mother's hens have better.", "Nothing between us but grass. Keep together.", "No walls. So it's us and them, and whoever stays longest."];
 export function fightJourney(c: Campaign): Journey {
   const f = c.fight!, att = attackers(c, f), def = defenders(c, f.at, engines(c, armyOf(c, f.army)!.owner)), you = f.side === "att" ? att : def, them = f.side === "att" ? def : att;
   const foe = f.side === "att" ? c.cities[f.at].owner : armyOf(c, f.army)!.owner, x = c.cities[f.at], who = generals(you)[0], against = generals(them)[0];
@@ -297,9 +301,9 @@ export function fightJourney(c: Campaign): Journey {
   return { version: 5, seed: f.seed, stage: "muster", index: 0, tries: 0, flags: [], battle: null, auto: false, ratings: [], past: [], silver: 0, forHire: [],
     army: structuredClone(you), line: arrange(you),
     custom: { name: `${f.side === "att" ? "The storming of" : "The defence of"} ${PROVINCES[f.at].city}`, place: `${PROVINCES[f.at].name}, ${whenOf(c)}${f.side === "def" ? ` · ${foe === "anjou" ? "The Angevins attack" : `${ownerName(foe)} attacks`}${who ? "" : ", and only the townsfolk are here"}` : ""}`, prize: 0, wits: 0.8, late: false, attacking: f.side === "att", leaderless: !who, sides: [c.you, foe], cornered: PROVINCES[f.at].near.every((p) => c.cities[p].owner !== c.cities[f.at].owner),
-      field: { ford: f.side === "att" && fordAt(f), rain: f.rain, folk: { player: c.you, enemy: foe } }, enemy: line(them), narrow: [], forHire: [],
+      field: { ford: f.side === "att" && fordAt(f), rain: f.rain, snow: isWinter(c), folk: { player: c.you, enemy: foe } }, enemy: line(them), narrow: [], forHire: [],
       intro: [...(against ? [{ who: against as TypeId, text: f.side === "att" ? "That's close enough. These walls are taken." : "Open the gates, and nobody needs to be hurt. Much." }] : []),
-        ...(who ? [{ who: who as TypeId, text: f.side === "att" ? (w ? `They have walls, so every company of theirs is better protected${w >= 2 ? ". Much better" : ""}.` : "No walls worth the name. It'll be settled in the open.") : `${foe === "free" ? "They've" : `${REALMS[foe].name} ${foe === "anjou" ? "have" : "has"}`} come for ${PROVINCES[f.at].city}. ${walls(c, f.at) ? "We have the walls." : x.fort ? "The walls are broken. We'll have to do." : "We have no walls. We'll have to do."}` }] : [])] } };
+        ...(who ? [{ who: who as TypeId, text: f.side === "att" ? (w ? `They have walls, so every company of theirs is better protected${w >= 2 ? ". Much better" : ""}.` : OPEN[f.seed % OPEN.length]) : `${foe === "free" ? "They've" : `${REALMS[foe].name} ${foe === "anjou" ? "have" : "has"}`} come for ${PROVINCES[f.at].city}. ${walls(c, f.at) ? "We have the walls." : x.fort ? "The walls are broken. We'll have to do." : "We have no walls. We'll have to do."}` }] : [])] } };
 }
 /** Takes the finished battle back to the map, and carries on with the turn. */
 export function finish(d: Campaign, j: Journey) {
@@ -431,7 +435,7 @@ function close(d: Campaign) {
     if (x.work && r !== "free" && --x.work.left <= 0) { finishWork(d, r, p, x.work); x.work = null; }
   }
   if (riots.length) { const one = riots.length === 1, names = riots.map((p) => PROVINCES[p].city), last = names.pop();
-    tell(d, `Riots in ${names.length ? `${names.join(", ")} and ` : ""}${last}`, `${one ? "The city pays" : "They pay"} nothing until ${one ? "it calms" : "they calm"}. At 100 a city throws you out, unless an army is there. ${strain(citiesOf(d, you).length) ? "You hold too many to watch: a feast, an army or low taxes will calm one city, and letting one go calms them all." : "A feast, an army or low taxes will help."}`, { at: riots[0], big: true }); }
+    tell(d, `Riots in ${names.length ? `${names.join(", ")} and ` : ""}${last}`, `${one ? "The city pays" : "They pay"} nothing until ${one ? "it calms" : "they calm"}. At 100 a city throws you out, unless an army is there. ${strain(citiesOf(d, you).length) > strain(citiesOf(d, you).length - 1) ? "You hold too many to watch: a feast, an army or low taxes will calm one city, and letting one go calms them all." : "A feast, an army or low taxes will help."}`, { at: riots[0], big: true }); }
   for (const r of REALM_IDS) {
     d.silver[r] -= wagesOf(d, r);
     if (d.silver[r] < 0) { d.silver[r] = 0; for (const a of d.armies) if (a.owner === r) for (const u of a.companies) if (!isHouse(u.type)) u.men = Math.max(10, u.men - 12); if (r === you) tell(d, "The army goes unpaid", "There wasn't silver for the wages, and men are walking home.", { big: true }); }

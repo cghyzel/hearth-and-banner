@@ -256,3 +256,6 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-265** A city that is let go SHALL keep its unrest.
 - **R-266** In the campaign England, Scotland, the Angevins and the independent cities SHALL each field their own troops, with their own names, strengths, look and one rule for how they fight.
 - **R-267** The screens where a kingdom is chosen, companies are raised, a city is attacked and a company is read SHALL say what sets those troops apart.
+- **R-268** A campaign battle fought in winter SHALL be fought on snow.
+- **R-269** No rival SHALL sell a truce to a player who holds enough provinces to win.
+- **R-270** Advice about a city close to a riot SHALL name only what is still to be done and would help.

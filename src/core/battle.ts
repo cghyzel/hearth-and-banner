@@ -13,7 +13,7 @@ export type Unit = {
   /** Cover given up when its turn came, handed back if it waits. */
   kept?: { guard: boolean; brace: boolean; walled: string[]; warded: string[] };
 };
-export type Field = { ford: boolean; rain: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean; /** Whose people stand on each side. */ folk?: Record<Side, Folk> };
+export type Field = { ford: boolean; rain: boolean; snow?: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean; /** Whose people stand on each side. */ folk?: Record<Side, Folk> };
 export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number };
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
