@@ -32,3 +32,4 @@
 | First campaign | 11 provinces, everything working together, then expand | Owner chose small but complete. |
 | Critic rounds | Three rounds with a pilot and a historian: sieges in the news, winning by holding on, defences worth fighting, absent kings said to be absent | Requested by the owner. Both critics called it ready for a real person. |
 | Seasons | A summer and a winter turn each year, 1138 to 1170. Longbows, bills, guns and later events left the campaign and stay in the set battles | Owner chose every season with a shorter story. Replaces the long timeline. |
+| Battle sounds | The owner picked every clip by ear over seven rounds: men shouting, with a few weapons on top. Off until turned on. Axes and spears share the swords' sound. Riders, the charge, locked shields, set spears and routs have none of their own yet | Sounds made in code were turned down as pots, pans and drums; recordings of real weapons and voices were kept. |

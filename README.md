@@ -18,3 +18,8 @@ Built spec-first: start with [specs/00-vision.md](specs/00-vision.md).
 Play it at https://cghyzel.github.io/hearth-and-banner/. It is an early prototype, and balance is still being tuned.
 
 All characters are invented. Names, art, rules and text are original to this project. MIT licensed.
+
+## Sounds
+
+Battle sounds are mixed from recordings their makers released as CC0, with thanks: weapons by Ben Jaszczak and Brian Nelson (Still North Media), and
+battle yells and grunts, from OpenGameArt; arrows, gunshots, cannon and falls by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com). The horns, bell and drums were made for this game.

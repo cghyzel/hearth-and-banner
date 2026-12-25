@@ -21,3 +21,4 @@
 - [ ] R-286 In a battle the order buttons stay in one place as effects come and go.
 - [ ] R-292 In a battle of twelve or more companies the battlefield stays still as the attack order gets shorter.
 - [ ] R-299 On the iPad, both ways up, the bar with the main choice stays at the bottom of the panel while the rest scrolls, on the city, work, raising, attack and end-of-turn pages.
+- [ ] R-304 With sound on, on the iPad: blows and shots are heard as they land, at both speeds, and a long battle isn't tiring to listen to.

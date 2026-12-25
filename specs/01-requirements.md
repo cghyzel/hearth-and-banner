@@ -291,3 +291,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-300** Detail that isn't needed for the choice at hand SHALL be folded behind a labelled heading, one tap away. The causes of unrest SHALL start open when a city is defiant or soon will be, and the defenders when a city is an enemy's or has an enemy army next door and none inside. What the player opens or closes SHALL stay that way.
 - **R-301** The result of a battle SHALL show both sides' losses side by side, as figures and a list.
 - **R-302** WHEN the turn is about to end with something undone, each city named SHALL come with a button that goes to it, and each idle city SHALL open on its work.
+
+## Sound
+
+- **R-303** Battles SHALL be silent until the player turns sound on with a button on the battle screen, and the choice SHALL be remembered. Tapping it SHALL NOT disturb the turn on screen.
+- **R-304** WHEN a company strikes, shoots, heals or gives a command, its sound SHALL start with what is drawn, at either speed, and the last turn's sound SHALL fade as the next begins.
+- **R-305** A general lost, a battle won and a battle lost SHALL each have a sound of their own.
+- **R-306** WHEN a sound cannot be loaded or played, the game SHALL carry on without it.

@@ -4,6 +4,7 @@ import { LATER } from "../data/battles";
 import { AWAY, DUNCAN_FLED, LATE_CLOSING, TAKEN, WON, closing, type Choice } from "../data/story";
 import { EDGE, beaten, fears, again, COMMANDS, KIT, KIT_TEXT, SKILLS, STATES, UNITS, WAYS, unitOf, folkOf, WAGE, EFFECTS, inPeriod, type TypeId, type Folk, type UnitType } from "../data/units";
 import { burst, company, icon, impact, portrait, scene as view, setColours, setEra, shot, smoke } from "../art/figures";
+import { cues, player } from "./sounds";
 import { type Store, load, loadPrefs, save, savePrefs } from "../storage";
 
 type Mode = "attack" | "skill" | "command" | "rally";
@@ -23,7 +24,9 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   let mode: Mode = "attack", target: string | null = null, looking: string | null = null;
   let picked: { id: number } | { hire: TypeId } | null = null;
   let reply: { choice: Choice; then: Journey } | null = null;
-  const prefs = loadPrefs(store);
+  const prefs = loadPrefs(store), audio = player();
+  /** R-305: the horn at the end, once the result is on screen. */
+  const horn = () => { if (prefs.sound && j.stage === "result" && j.battle?.outcome) audio.play([{ clip: j.battle.outcome === "win" ? "won" : "lost", at: 0.1 }]); };
   let marks: Event[] = [], prior: Battle | null = null, moment: { who: TypeId; title: string; text: string } | null = null, auto = false, fast = prefs.fast, confirmLeave: "auto" | "retreat" | null = null, askLeave = false, timer = 0, acted = 0, last = false, askRestart = false, narrow = !!j.narrow;
   let ratings: { fun?: number; hard?: number; clear?: number } = {}, note = "", sent = "";
 
@@ -52,6 +55,8 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     // R-142: the last blow is shown before the result.
     last = j.stage === "result" && marks.some((e) => e.kind === "hit");
     draw(); schedule();
+    if (prefs.sound) audio.play(cues(b(), marks, quick(), !!moment));
+    if (!last && !moment) horn();
   }
   /** R-144: a general taken, driven off or hurt gets a moment to themselves. */
   function turning(was: Battle, now: Battle): typeof moment {
@@ -75,7 +80,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   }
   /** The last blow or a general's moment is over. */
   function settle() {
-    clearTimeout(timer); last = false; moment = null; marks = []; draw(); schedule();
+    clearTimeout(timer); last = false; moment = null; marks = []; draw(); schedule(); horn();
   }
 
   const pct = (n: number) => `${Math.max(0, Math.min(100, n))}%`;
@@ -226,12 +231,13 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     }
   }
 
+  const noise = () => `<button data-do="sound" aria-pressed="${prefs.sound}">Sound: ${prefs.sound ? "on" : "off"}</button>`;
   function battle(): string {
     const B = b(), s = scenario(j);
     const row = (side: "enemy" | "player", r: 0 | 1) => `<div class="row ${side} r${r}">${columns(B.field).map((c) => tile(alive(B, side).find((u) => u.row === r && u.col === c), side, r, c)).join("")}</div>`;
     return `<main class="battle${B.field.rain ? " rain" : ""}${B.field.ford ? " ford" : ""}${j.narrow ? " narrow" : ""}${quick() ? " fast" : ""}">
       <header><div><h1>${s.name}</h1><span>Round ${B.round} of 15${B.round === 1 ? " · first blows 20% weaker" : ""}${B.field.rain ? " · Rain: shots 30% weaker" : ""}</span></div>
-        <nav>${auto ? `<button data-do="take-over">Take over</button><button data-do="auto-skip">Skip to the result</button>` : `<button data-do="fast" aria-pressed="${fast}">Speed: ${fast ? "fast" : "normal"}</button><button data-do="auto">Auto</button><button data-do="retreat">Retreat</button>`}</nav></header>
+        <nav>${auto ? `${noise()}<button data-do="take-over">Take over</button><button data-do="auto-skip">Skip to the result</button>` : `<button data-do="fast" aria-pressed="${fast}">Speed: ${fast ? "fast" : "normal"}</button>${noise()}<button data-do="auto">Auto</button><button data-do="retreat">Retreat</button>`}</nav></header>
       <div class="order${B.units.length > 11 ? " many" : ""}${B.units.length > 13 ? " tall" : ""}"><b>Attack order</b><ol aria-label="Attack order, next first">${B.order.map((id, n) => { const u = unit(B, id); return `<li class="${u.side}"><i>${n + 1}</i>${typeOf(u).general ? u.type[0].toUpperCase() + u.type.slice(1) : typeOf(u).name}</li>`; }).join("")}</ol></div>
       <section class="field" aria-label="Battlefield">${view(B.field.ford, B.field.snow)}${row("enemy", 1)}${row("enemy", 0)}<div class="between">${blows()}</div>${row("player", 0)}${row("player", 1)}${moment ? `<div class="moment" role="status">${portrait(moment.who)}<div><h2>${esc(moment.title)}</h2><p>${esc(moment.text)}</p></div></div>` : ""}</section>
       <aside aria-live="polite"${looking && !confirmLeave ? ` class="look"` : ""}>${panel()}</aside></main>`;
@@ -381,7 +387,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
         clearTimeout(timer); confirmLeave = d.do; break;
       case "auto-yes": auto = true; ready(); set({ ...j, auto: true }); draw(); return schedule();
       case "take-over": auto = false; ready(); draw(); return schedule();
-      case "auto-skip": clearTimeout(timer); confirmLeave = null; auto = false; prefs.taught = true; savePrefs(store, prefs); set(autoBattle(j)); break;
+      case "auto-skip": clearTimeout(timer); confirmLeave = null; auto = false; prefs.taught = true; savePrefs(store, prefs); set(autoBattle(j)); draw(); return horn();
       case "retreat-yes": confirmLeave = null; return commit({ kind: "retreat" });
       case "leave-no": confirmLeave = null; schedule(); break;
       case "look-no": looking = null; break;
@@ -394,7 +400,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       case "suggest": set(setLine(j, arrange(j.army, j.wary, width(j)))); picked = null; break;
       case "fight": set(begin(j)); ready(); draw(); return schedule();
       case "leave": if (host.sure) { askLeave = true; picked = null; break; } clearTimeout(timer); return host.leave?.();
-      case "skip-battle": set(autoBattle(begin(j))); break;
+      case "skip-battle": set(autoBattle(begin(j))); draw(); return horn();
       case "leave-stay": askLeave = false; break;
       case "leave-yes": clearTimeout(timer); return host.leave?.();
       case "next": if (away) return host.done?.(j); set(next(rated())); ratings = {}; note = ""; sent = ""; picked = null; break;
@@ -406,9 +412,17 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     }
     draw();
   }
+  /** R-303: changes the button alone, so the turn on screen plays on. The drums show that it works. */
+  function hear() {
+    prefs.sound = !prefs.sound; savePrefs(store, prefs);
+    root.querySelectorAll("[data-do=sound]").forEach((e) => { e.outerHTML = noise(); });
+    if (prefs.sound) void audio.wake().then(() => { if (prefs.sound) audio.play([{ clip: "order", at: 0 }]); }); else audio.hush();
+  }
   const off = new AbortController(), { signal } = off;
   root.addEventListener("click", (e) => {
     const el = (e.target as Element).closest<HTMLElement>("button");
+    if (el?.dataset.do === "sound") return hear();
+    if (prefs.sound) void audio.wake();
     if (el && !(el as HTMLButtonElement).disabled) tap(el.dataset);
   }, { signal });
   root.addEventListener("input", (e) => { if (e.target instanceof HTMLTextAreaElement) note = e.target.value; }, { signal });
@@ -416,5 +430,5 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   // A save that passes the checks but still can't be shown is dropped.
   try { if (j.stage === "battle") ready(); draw(); } catch (e) { if (away) throw e; set(newJourney(newSeed())); draw(); }
   schedule();
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => { clearTimeout(timer); off.abort(); audio.close(); };
 }

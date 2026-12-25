@@ -40,9 +40,9 @@ export function save(store: Store | null, j: Journey): void {
   try { store?.setItem(KEY, JSON.stringify(j)); } catch { /* full or blocked: the game just isn't remembered */ }
 }
 /** How this player likes to play, kept apart from the battle itself (R-145, R-146). */
-export type Prefs = { fast: boolean; /** Has met every order, so battle 1 shows them all. */ taught: boolean };
+export type Prefs = { fast: boolean; /** Has met every order, so battle 1 shows them all. */ taught: boolean; /** R-303: silent until asked. */ sound: boolean };
 export function loadPrefs(store: Store | null): Prefs {
-  try { const p = JSON.parse(store?.getItem(`${KEY}-prefs`) ?? "null"); return { fast: p?.fast === true, taught: p?.taught === true }; } catch { return { fast: false, taught: false }; }
+  try { const p = JSON.parse(store?.getItem(`${KEY}-prefs`) ?? "null"); return { fast: p?.fast === true, taught: p?.taught === true, sound: p?.sound === true }; } catch { return { fast: false, taught: false, sound: false }; }
 }
 export function savePrefs(store: Store | null, p: Prefs): void {
   try { store?.setItem(`${KEY}-prefs`, JSON.stringify(p)); } catch { /* not remembered */ }
