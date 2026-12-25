@@ -14,8 +14,8 @@ export type UnitType = {
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  ward: { name: "Protect", rest: 2, text: "Pick a company beside or behind her. Until her next turn she guards, strikes back, and takes half of any blow aimed at it alone. Volleys, wide swings and cannon get past. Her next blow +50%." },
-  wall: { name: "Lock shields", rest: 2, text: "45% less damage for it, two each side and whoever is behind, until it acts again. It takes a quarter of each blow on the others. Next blow +50%." },
+  ward: { name: "Protect", rest: 2, text: "Pick a company beside or behind her. Until her next turn she guards, takes half of any blow aimed at it alone, and strikes back unless set spears do. Volleys, wide swings and cannon get past. Her next blow +50%." },
+  wall: { name: "Lock shields", rest: 2, text: "45% less damage for it, two each side and whoever is behind, until it acts again. It takes a quarter of each blow on the others, unless somebody else protects them. Next blow +50%." },
   brace: { name: "Set spears", rest: 1, text: "45% less damage until its next turn. It strikes back at riders and foot who attack it, those beside it or the one in front. Next blow +50%." },
   cleave: { name: "Wide swing", rest: 2, text: "Hit one enemy for 85% damage, and those either side of it for 55%." },
   volley: { name: "Volley", rest: 3, text: "Shoot a whole row, for 60% damage each." },
