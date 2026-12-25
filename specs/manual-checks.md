@@ -19,3 +19,4 @@
 - [ ] R-241 The map, the city page and the army page look right in landscape and portrait.
 - [ ] R-240 Attack a city, close the tab in the middle of the battle, and come back: the battle is still there.
 - [ ] R-286 In a battle the order buttons stay in one place as effects come and go.
+- [ ] R-292 In a battle of twelve or more companies the battlefield stays still as the attack order gets shorter.

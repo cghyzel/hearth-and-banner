@@ -279,3 +279,11 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-288** WHEN a truce with the player ends, the news SHALL say so before the other realm can attack.
 - **R-289** The first time the player holds six cities, the news SHALL say how to keep them.
 - **R-290** A siege SHALL weaken the defenders from the turn after it is laid, not at once.
+- **R-291** WHILE it rains, the deployment screen and every shooting company's effects SHALL say that shots are 30% weaker.
+- **R-292** The attack order SHALL NOT shrink during a battle, so the battlefield stays where it is.
+- **R-293** WHEN a side gives up, the result SHALL say so and list every company, including those still standing.
+- **R-294** The choices on the attack panel SHALL stay in view in landscape.
+- **R-295** On the campaign screen, triangles SHALL only mean unrest rising or falling.
+- **R-296** Raising a company SHALL show its row, attack, armour and speed before it is paid for.
+- **R-297** WHEN sending a company would use up another army's march, the button SHALL say so.
+- **R-298** City work SHALL keep one order, and SHALL tell work that is locked from work that costs too much.

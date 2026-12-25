@@ -5,7 +5,7 @@ html, body, #app { height: 100%; }
 body { overflow: hidden; -webkit-text-size-adjust: 100%; }
 #app { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button { font: inherit; color: var(--ink); background: var(--slate); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 2px 3px 0 var(--ink); min-height: 50px; padding: 6px 14px; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-button:active:not(:disabled) { translate: 1px 2px; } button:disabled { background: #ddd6c6; color: #17141f99; border-color: #17141f66; box-shadow: none; cursor: default; }
+button:active:not(:disabled) { translate: 1px 2px; } button:disabled { background: #ddd6c6; color: #17141fc4; border-color: #17141f66; box-shadow: none; cursor: default; }
 button:focus-visible { outline: 3px solid #ff7a2f; outline-offset: 2px; }
 button small { display: block; font-size: 16px; line-height: 1.1; }
 .big { background: var(--weld); font-weight: 900; font-size: 21px; min-height: 60px; width: 100%; }
@@ -162,3 +162,10 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 .choose { display: flex; align-items: center; justify-content: space-between; gap: 18px; } .choose .three { width: 300px; } .choose h1 { font-size: 38px; }
 @media (orientation: landscape) { .pick { padding: 14px 24px; gap: 11px; max-width: 860px; } .pick .side { padding: 7px 14px; } .pick > button:not(.side) { min-height: 50px; } }
 .grave { border-color: var(--madder); color: var(--madder); font-weight: 700; }
+/* R-294: the choices about an attack are always on screen. */
+.stay { display: grid; gap: 7px; }
+@media (orientation: landscape) { .stay { position: sticky; bottom: -8px; margin: auto -11px -8px; padding: 8px 11px; background: var(--linen); border-top: 3px solid var(--ink); z-index: 2; } }
+/* R-295: on the map a triangle means unrest rising or falling, so nothing else beside it uses one. */
+.realm .effects .good::before { content: "✓"; font-size: 16px; font-weight: 700; top: 0; } .realm .effects .bad::before { content: "✗"; font-size: 16px; font-weight: 700; top: 0; }
+.realm .causes li { padding-left: 0; } .realm .causes li::before { display: none; }
+.hire .figures { font-weight: 700; } .hire .figures span { white-space: nowrap; } .job .locked { font-weight: 700; } .job .locked::first-letter { text-transform: uppercase; }

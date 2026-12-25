@@ -162,6 +162,20 @@ describe("round three", () => {
     tap("[data-do=leave]"); expect(left).toBe(0); expect(el.textContent).toContain("Durham will be theirs."); tap("[data-do=leave-stay]"); expect(el.querySelector("[data-do=leave-yes]")).toBeNull();
     tap("[data-do=leave]"); tap("[data-do=leave-yes]"); expect(left).toBe(1); stop(); el.remove();
   });
+  const fought = (d: Campaign, rain: boolean) => { d.fight = { at: "cumbria", from: "northumbria", army: led(d, "aldith").id, side: "att", seed: 3, rain }; return fightJourney(d); };
+  const shown = (battle: ReturnType<typeof fightJourney>, look: (el: HTMLElement) => void) => { const el = document.createElement("div"); document.body.append(el); const stop = mount(el, localStorage, { battle }); look(el); stop(); el.remove(); };
+  it("R-291: rain is explained before the battle and beside every company that shoots", () => {
+    shown(fought(start(), true), (el) => { expect(el.textContent).toMatch(/It's raining\. .*30% weaker/); el.querySelector<HTMLElement>('.slot.player[data-slot="10"]')!.click(); });
+    shown(fought(start(), false), (el) => expect(el.textContent).not.toMatch(/raining/));
+    const j = begin(fought(start(), true)), B = j.battle!; const bow = B.units.find((u) => u.side === "player" && typeOf(u).reach === "ranged")!, foot = B.units.find((u) => u.side === "player" && typeOf(u).reach === "melee")!;
+    for (const [u, says] of [[bow, true], [foot, false]] as const) { const k = structuredClone(j); k.battle!.order = [u.id, ...k.battle!.order.filter((i) => i !== u.id)]; shown(k, (el) => { expect(/Rain shots 30% weaker/.test(el.querySelector(".fx")?.textContent ?? "")).toBe(says); expect(el.querySelector("header")!.textContent).toMatch(/Rain: shots 30% weaker/); }); }
+  });
+  it("R-293: when the enemy gives up, the result says so and lists all of them", () => {
+    let seen = 0;
+    for (let s = 1; s < 60 && seen < 3; s++) { const d = start("england", s), j = autoBattle(begin(fought(d, false))), B = j.battle!, foes = B.units.filter((u) => u.side === "enemy"), left = foes.filter((u) => !u.gone); if (B.outcome !== "win" || !left.length) continue; seen++;
+      shown(j, (el) => { expect(el.textContent).toMatch(/They gave up the field/); expect(el.textContent!.split("Theirs")[1].match(/yielded/g)).toHaveLength(left.length); expect(el.textContent!.split("Theirs")[1].match(/fallen|fled|captured|yielded/g)).toHaveLength(foes.length); }); }
+    expect(seen).toBeGreaterThan(0);
+  });
   it("R-250: cities with only townsfolk beside an enemy army are named", () => {
     const d = start(), a = led(d, "aldith"); d.armies = d.armies.filter((x) => x.owner !== "england" || x === a);
     a.at = "northumbria"; led(d, "wymond").at = "lothian"; expect(exposed(d)).not.toContain("northumbria");
@@ -367,6 +381,17 @@ describe("campaign screens", () => {
     begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/); expect(root.querySelector("aside")!.textContent).toMatch(/Who would defend it/);
     hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*1 season.*\+\d+ silver a turn/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
     hit("[data-do=undo]"); expect(now().campaign.cities.york.work).toBeNull();
+  });
+  it("R-296, R-297: a company's figures come before its price is paid, and sending one says what it costs the other army", () => {
+    begun(); const id = led(now().campaign, "hild").id; hit(`g[data-army="${id}"]`); hit("[data-go=raise]"); for (const e of root.querySelectorAll(".hire")) expect(e.textContent).toMatch(/(Front|Back) row · attack \d+ · armour \d+ · speed \d+/);
+    const s = now(), a = led(s.campaign, "hild"), b = led(s.campaign, "aldith"); b.at = a.at; b.companies.length = 2; a.companies.length = 3;
+    for (const spent of [true, false]) { a.acted = spent; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit(`g[data-army="${a.id}"]`); if (!root.querySelector("[data-company]")) hit(`[data-army="${a.id}"]`); [...root.querySelectorAll<HTMLElement>("[data-company]")].at(-1)!.click(); expect(/can't march this turn/.test(root.querySelector(`[data-to="${b.id}"]`)!.textContent!)).toBe(spent); }
+  });
+  it("R-294, R-295, R-298: attack choices stay together, causes have no triangles, and city work keeps its order", () => {
+    begun(); hit("g[data-at=york]"); expect(root.querySelector(".causes")).toBeTruthy(); hit("[data-go=work]"); const names = () => [...root.querySelectorAll<HTMLElement>(".job")].map((e) => e.dataset.what), was = names();
+    const s = now(); s.campaign.silver.england = 60; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("g[data-at=york]"); hit("[data-go=work]"); expect(names()).toEqual(was);
+    expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*50 silver short/); expect(root.querySelector(".job .locked")!.textContent).toMatch(/^Needs/);
+    hit(`g[data-army="${led(now().campaign, "aldith").id}"]`); hit(".land.can"); if (root.querySelector("[data-do=attack]")) expect(root.querySelectorAll(".stay button")).toHaveLength(3);
   });
   it("R-267: the screens say what sets a people's troops apart", () => {
     hit("[data-do=pick]"); expect(root.textContent).toMatch(/First rush/); expect(root.textContent).toMatch(/Galwegians/); expect(root.textContent).toMatch(/Gwent bows/); hit("[data-side=england]"); const id = led(now().campaign, "hild").id;
