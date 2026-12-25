@@ -282,8 +282,12 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-291** WHILE it rains, the deployment screen and every shooting company's effects SHALL say that shots are 30% weaker.
 - **R-292** The attack order SHALL NOT shrink during a battle, so the battlefield stays where it is.
 - **R-293** WHEN a side gives up, the result SHALL say so and list every company, including those still standing.
-- **R-294** The choices on the attack panel SHALL stay in view in landscape.
+- **R-294** The choices on the attack panel SHALL stay in view, whichever way up the screen is.
 - **R-295** On the campaign screen, triangles SHALL only mean unrest rising or falling.
 - **R-296** Raising a company SHALL show its row, attack, armour and speed before it is paid for.
 - **R-297** WHEN sending a company would use up another army's march, the button SHALL say so.
 - **R-298** City work SHALL keep one order, and SHALL tell work that is locked from work that costs too much.
+- **R-299** On the campaign side panel, a page's main choice and its way back SHALL sit in one bar along the bottom that stays in view.
+- **R-300** Detail that isn't needed for the choice at hand SHALL be folded behind a labelled heading, one tap away. The causes of unrest SHALL start open when a city is defiant or soon will be, and the defenders when a city is an enemy's or has an enemy army next door and none inside. What the player opens or closes SHALL stay that way.
+- **R-301** The result of a battle SHALL show both sides' losses side by side, as figures and a list.
+- **R-302** WHEN the turn is about to end with something undone, each city named SHALL come with a button that goes to it, and each idle city SHALL open on its work.

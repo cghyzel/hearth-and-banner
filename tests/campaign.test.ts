@@ -176,6 +176,10 @@ describe("round three", () => {
       shown(j, (el) => { expect(el.textContent).toMatch(/They gave up the field/); expect(el.textContent!.split("Theirs")[1].match(/yielded/g)).toHaveLength(left.length); expect(el.textContent!.split("Theirs")[1].match(/fallen|fled|captured|yielded/g)).toHaveLength(foes.length); }); }
     expect(seen).toBeGreaterThan(0);
   });
+  it("R-301: the result shows both sides' losses side by side", () => {
+    const j = autoBattle(begin(fought(start(), false))), B = j.battle!, down = (side: string) => B.units.filter((u) => u.side === side).reduce((n, u) => n + Math.max(0, u.max - u.troops), 0);
+    shown(j, (el) => expect([...el.querySelectorAll(".toll section .lost b")].map((e) => Number(e.textContent))).toEqual([down("player"), down("enemy")]));
+  });
   it("R-250: cities with only townsfolk beside an enemy army are named", () => {
     const d = start(), a = led(d, "aldith"); d.armies = d.armies.filter((x) => x.owner !== "england" || x === a);
     a.at = "northumbria"; led(d, "wymond").at = "lothian"; expect(exposed(d)).not.toContain("northumbria");
@@ -265,7 +269,7 @@ describe("round three", () => {
   it("R-277: townsfolk have their own names and strength, and building news uses the realm's troops", () => {
     const d = start(), a = led(d, "aldith"); a.companies[1].men = 100; march(d, "england", a.id, "lothian"); const b = begin(fightJourney(d)).battle!, foes = b.units.filter((u) => u.side === "enemy"), names = foes.map((u) => typeOf(u).name);
     expect(names).toContain("Town spears"); expect(foes.filter((u) => u.town).every((u) => u.folk === "scotland" && /^Town/.test(typeOf(u).name))).toBe(true); expect(typeOf(foes.find((u) => u.town && u.type === "archers")!).skill).toBe(UNITS.archers.skill);
-    expect(raising(d, "barracks")).toBe("Raises Foot knights and Shire axes."); expect(raising(d, "church")).toMatch(/Unrest falls by 5 a turn.* Raises Parish priest/);
+    expect(raising(d, "barracks")).toBe("Raises Foot knights and Shire axes."); expect(raising(d, "church")).toMatch(/Unrest −5 a turn.* Raises Parish priest/);
   });
   it("R-278: nobody gives their own capital away", () => {
     const d = start(); d.armies = d.armies.filter((a) => a.at !== "london"); expect(() => letGo(d, "england", "london")).toThrow(/capital/); expect(d.cities.london.owner).toBe("england");
@@ -378,7 +382,7 @@ describe("campaign screens", () => {
     hit(`g[data-army="${led(now().campaign, "hild").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["mercia", "northumbria"]);
   });
   it("R-211, R-213, R-244: the city page gives costs, years and causes, and orders can be undone", () => {
-    begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/); expect(root.querySelector("aside")!.textContent).toMatch(/Who would defend it/);
+    begun(); hit("g[data-at=york]"); expect(root.querySelector("aside")!.textContent).toMatch(/An army keeps order/); expect(root.querySelector("aside")!.textContent).toMatch(/Defenders/);
     hit("[data-go=work]"); expect(root.querySelector("[data-what=market]")!.textContent).toMatch(/110 silver.*1 season.*\+\d+ silver a turn/); hit("[data-what=market]"); expect(now().campaign.cities.york.work?.what).toBe("market");
     hit("[data-do=undo]"); expect(now().campaign.cities.york.work).toBeNull();
   });
@@ -399,7 +403,7 @@ describe("campaign screens", () => {
     hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector("aside")!.textContent).toMatch(/Local spears.*Home ground/); hit("[data-do=attack]"); expect(root.querySelector(".ways")!.textContent).toMatch(/You: Close order.*They: Home ground/);
   });
   it("R-270: riot advice leaves out what has been done", () => {
-    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/More companies there would stop it in London|it would take|Nothing will stop it in London/); expect(t).not.toMatch(/feast|low taxes/);
+    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/^End the turn\?London will riot(More companies there would stop it|It would take|Nothing will stop it now)/); expect(t).not.toMatch(/feast|low taxes/);
   });
   it("R-284, R-285: the end of the turn names an army that could stop a riot, and the map shows which way unrest is going", () => {
     begun(); const s = now(), d = s.campaign, h = led(d, "hild"); h.at = "mercia"; d.cities.mercia.owner = "england"; Object.assign(d.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); d.armies = d.armies.filter((a: { at: string }) => a.at !== "london"); saveCampaign(store(), s); open(); hit("[data-do=resume]"); expect(root.querySelector(".map")!.textContent).toMatch(/Defiant ▲/); hit("[data-do=end]"); expect(root.querySelector("aside")!.textContent).toMatch(/Hild's army from Chester/);
@@ -408,7 +412,22 @@ describe("campaign screens", () => {
   it("R-287: the choice is on the screen where you pick a side", () => {
     hit("[data-do=pick]"); expect(root.querySelector("[data-do=normal]")!.getAttribute("aria-pressed")).toBe("true"); hit("[data-do=hard]"); expect(root.textContent).toMatch(/earn a quarter more/); hit("[data-side=scotland]"); expect(now().campaign.hard).toBe(true); expect(root.querySelector("header")!.textContent).toMatch(/Hard/);
   });
-  it("R-274: the realm page explains the numbers on the map", () => { begun(); hit("[data-go=realm]"); expect(root.querySelector("aside")!.textContent).toMatch(/white house counts the townsfolk/); });
+  it("R-299: the main choice and the way back sit in one bar at the bottom", () => {
+    begun(); const bar = () => { const side = root.querySelector("aside")!; expect(side.lastElementChild!.className).toMatch(/^stay/); return [...side.lastElementChild!.querySelectorAll("button")].map((e) => e.textContent); };
+    hit("g[data-at=york]"); expect(bar()).toEqual(["Give the city work"]); hit("[data-go=work]"); expect(bar()).toEqual(["Back to the city"]);
+    hit(`g[data-army="${led(now().campaign, "aldith").id}"]`); hit("[data-go=raise]"); expect(bar()).toEqual(["Back to the army"]); hit("[data-go=army]"); hit("g[data-at=cumbria]"); expect(bar()).toHaveLength(3); hit("[data-go=army]"); hit("[data-do=end]"); expect(bar()).toEqual(["End the turn", "Not yet"]);
+  });
+  it("R-300: detail is folded until it matters, and stays as the player leaves it", () => {
+    begun(); const why = () => root.querySelector<HTMLDetailsElement>("[data-fold=why]")!, who = () => root.querySelector<HTMLDetailsElement>("[data-fold=defend]")!;
+    hit("g[data-at=york]"); expect(why().open).toBe(false); expect(why().querySelectorAll(".causes li").length).toBeGreaterThan(3); hit("g[data-at=mercia]"); expect(who().open).toBe(true);
+    const s = now(); s.campaign.cities.york.unrest = 60; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("g[data-at=york]"); expect(why().open).toBe(true); expect(who().open).toBe(false);
+    hit("[data-fold=why] summary"); hit("[data-tax='0']"); expect(why().open).toBe(false); hit("[data-fold=defend] summary"); hit("[data-tax='1']"); expect(who().open).toBe(true);
+  });
+  it("R-302: what is left undone can be seen to from the end of the turn", () => {
+    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); expect(root.querySelector(".item [data-at=london]")).toBeTruthy();
+    hit(".chips [data-at=york]"); expect(root.querySelector(".job")).toBeTruthy(); hit("[data-do=end]"); hit(".item [data-at=london]"); expect(root.querySelector("aside h2")!.textContent).toMatch(/London/); expect(root.querySelector(".causes")).toBeTruthy();
+  });
+  it("R-274: the realm page explains the numbers on the map", () => { begun(); hit("[data-go=realm]"); expect(root.querySelector(".legend")!.textContent).toMatch(/Companies in an army.*townsfolk who.d fight.*Unrest rising, falling/); });
   it("R-263: one tap arms a whole army", () => {
     begun(); const s = now(), a = led(s.campaign, "hild"); s.campaign.cities.york.buildings.push("smithy"); s.campaign.silver.england = 5000; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit(`g[data-army="${a.id}"]`); hit("[data-all=armour]"); expect(led(now().campaign, "hild").companies.every((u) => u.armour === 1)).toBe(true);
   });

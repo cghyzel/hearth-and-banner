@@ -20,3 +20,4 @@
 - [ ] R-240 Attack a city, close the tab in the middle of the battle, and come back: the battle is still there.
 - [ ] R-286 In a battle the order buttons stay in one place as effects come and go.
 - [ ] R-292 In a battle of twelve or more companies the battlefield stays still as the attack order gets shorter.
+- [ ] R-299 On the iPad, both ways up, the bar with the main choice stays at the bottom of the panel while the rest scrolls, on the city, work, raising, attack and end-of-turn pages.

@@ -14,27 +14,27 @@ export type UnitType = {
 };
 
 export const SKILLS: Record<SkillId, { name: string; rest: number; text: string }> = {
-  ward: { name: "Protect", rest: 2, text: "Pick a company beside or behind her. Until her next turn she guards, takes half of any blow aimed at it alone, and strikes back hand to hand, unless set spears do. Volleys, wide swings and cannon get past. Her next blow lands 50% harder." },
-  wall: { name: "Lock shields", rest: 2, text: "This unit, two each side and whoever is behind it take 45% less until it acts again. It takes a quarter of each blow on the others, unless somebody else is protecting them. Its next blow lands 50% harder." },
-  brace: { name: "Set spears", rest: 1, text: "Take 45% less until the next turn, and strike back at riders and anyone on foot who attack this unit, those beside it or the one in front. The next blow after that lands 50% harder." },
-  cleave: { name: "Wide swing", rest: 2, text: "Hit one enemy a little less hard, and those either side of it for just over half." },
-  volley: { name: "Volley", rest: 3, text: "Shoot at a whole row, for 60% damage each." },
-  aimed: { name: "Aimed bolts", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
-  picked: { name: "Picked shots", rest: 3, text: "Half as much damage again, and guarding doesn't help." },
-  charge: { name: "Charge", rest: 3, text: "Half as much damage again and a blow to morale. Spears blunt it and strike back. At a ford it is little better than a plain attack." },
-  hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears on that company. It can't take cover on its next turn. Nobody strikes back." },
+  ward: { name: "Protect", rest: 2, text: "Pick a company beside or behind her. Until her next turn she guards, strikes back, and takes half of any blow aimed at it alone. Volleys, wide swings and cannon get past. Her next blow +50%." },
+  wall: { name: "Lock shields", rest: 2, text: "45% less damage for it, two each side and whoever is behind, until it acts again. It takes a quarter of each blow on the others. Next blow +50%." },
+  brace: { name: "Set spears", rest: 1, text: "45% less damage until its next turn. It strikes back at riders and foot who attack it, those beside it or the one in front. Next blow +50%." },
+  cleave: { name: "Wide swing", rest: 2, text: "Hit one enemy for 85% damage, and those either side of it for 55%." },
+  volley: { name: "Volley", rest: 3, text: "Shoot a whole row, for 60% damage each." },
+  aimed: { name: "Aimed bolts", rest: 3, text: "50% more damage, and guarding doesn't help." },
+  picked: { name: "Picked shots", rest: 3, text: "50% more damage, and guarding doesn't help." },
+  charge: { name: "Charge", rest: 3, text: "50% more damage, and a blow to morale. Spears blunt it and strike back. Little gain at a ford." },
+  hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears. They can't strike back, or take cover next turn." },
   ranks: { name: "Shoot in turns", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
   hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 65% damage each. Then reload." },
-  tend: { name: "Heal", rest: 2, text: "Return 25 troops and 12 morale to an ally, and half that to those beside it. Never above what a company started the battle with. Never more than are still standing, and less as the chaplain's own company thins." },
+  tend: { name: "Heal", rest: 2, text: "Return 25 men and 12 morale to a company, and half that to those beside it. Never more men than are still standing. Weaker as the healers' own company thins." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
-  hold: { name: "Guard the front", rest: 4, text: "Your whole front row guards, each until it next acts, and gains 12 morale. No harder blow after it." },
+  hold: { name: "Guard the front", rest: 4, text: "Your front row guards, each until it next acts, and gains 12 morale. No +50% blow after it." },
   ride: { name: "Round the flank", rest: 3, text: "Strike any enemy, even in the back row, for a third more." },
-  loose: { name: "Shoot together", rest: 3, text: "Every ranged unit on your side that is loaded shoots one enemy for 60% damage. Best with three or more shooters." },
+  loose: { name: "Shoot together", rest: 3, text: "Every loaded shooter on your side hits one enemy, for 60% damage each. Best with three or more." },
   relight: { name: "Reload all guns", rest: 4, text: "Every other gun and cannon on your side is loaded at once. Her own still takes its turn. Doesn't use the turn." },
   whisper: { name: "Shake their nerve", rest: 4, text: "One enemy company loses 24 morale. Doesn't use the turn." },
-  cry: { name: "War cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks hit 20% harder. Doesn't use the turn." },
+  cry: { name: "War cry", rest: 4, text: "All enemies lose 12 morale. Your side's next attacks +20%. Doesn't use the turn." },
 };
 
 /** R-130: the edge a company has over the kind it beats. */
@@ -106,10 +106,10 @@ export const UNITS = Object.fromEntries(list.map((u) => [u.id, u])) as Record<Ty
 /** R-266: in the campaign each people has its own troops, and its own way of fighting. */
 export type Folk = "england" | "scotland" | "anjou" | "free";
 export const WAYS: Record<Folk, { name: string; text: string }> = {
-  england: { name: "Close order", text: "A company takes 14% less while another stands beside it in the same row." },
-  scotland: { name: "First rush", text: "Each company's first blow hand to hand hits 25% harder." },
-  anjou: { name: "Paid soldiers", text: "Special moves are ready again a turn sooner. Healing isn't hurried." },
-  free: { name: "Home ground", text: "Every company takes 7% less, and loses 15% less morale." },
+  england: { name: "Close order", text: "14% less damage while another company stands beside it." },
+  scotland: { name: "First rush", text: "Each company's first blow hand to hand: +25%." },
+  anjou: { name: "Paid soldiers", text: "Special moves are ready a turn sooner, except healing." },
+  free: { name: "Home ground", text: "7% less damage, and 15% less morale lost." },
 };
 export const WAY = { close: 0.86, rush: 1.25, home: 0.85, cover: 0.93 };
 type Own = Partial<Pick<UnitType, "name" | "pierce" | "attack" | "armour" | "speed" | "morale" | "price" | "skill" | "job" | "note">>;
