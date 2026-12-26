@@ -198,3 +198,5 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 .note.siege { background: #fff; border-width: 0 0 0 6px; border-color: #a5190f; border-radius: 0; }
 .leads { display: grid; gap: 4px; margin-left: auto; font-size: 17px; line-height: 1.2; } .head { padding: 1px 8px; border: 2px solid var(--ink); border-left-width: 9px; border-radius: 4px; background: #fff; color: var(--ink); white-space: nowrap; } .head.player { border-left-color: var(--us-c, var(--woad)); } .head.enemy { border-left-color: var(--them-c, var(--madder)); } @media (orientation: portrait) { .battle header { flex-wrap: wrap; } .battle .leads { order: 3; width: 100%; margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-start; } .battle .leads .head { flex: none; } } .head.better b { color: #1d6b34; } .head.worse b { color: #a8231d; }
 .item .orders:has([data-hire]) { grid-template-columns: 1fr; display: grid; }
+/* Only End turn is gold up here: the label already says whether sound is on. */
+.realm header [data-do="sound"] { background: #fff; }

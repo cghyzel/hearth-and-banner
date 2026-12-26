@@ -369,4 +369,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-303** Battles SHALL be silent until the player turns sound on with a button on the battle screen, and the choice SHALL be remembered. Tapping it SHALL NOT disturb the turn on screen.
 - **R-304** WHEN a company strikes, shoots, heals or gives a command, its sound SHALL start with what is drawn, at either speed, and the last turn's sound SHALL fade as the next begins.
 - **R-305** A general lost, a battle won and a battle lost SHALL each have a sound of their own.
+- **R-371** The campaign map SHALL have the same Sound button, sharing the battle screen's choice. WHEN sound is on, ending a turn SHALL ring a church bell, moving an army SHALL be heard marching, and starting work on a city, its walls or a building SHALL be heard as a mallet. Refused orders, crafts and Undo SHALL be silent. (The owner picked each sound.)
 - **R-306** WHEN a sound cannot be loaded or played, the game SHALL carry on without it.

@@ -21,5 +21,5 @@ All characters are invented. Names, art, rules and text are original to this pro
 
 ## Sounds
 
-Battle sounds are mixed from recordings their makers released as CC0, with thanks: weapons by Ben Jaszczak and Brian Nelson (Still North Media), and
-battle yells and grunts, from OpenGameArt; arrows, gunshots, cannon and falls by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com). The horns, bell and drums were made for this game.
+Sounds are mixed from recordings their makers released as CC0, with thanks: weapons by Ben Jaszczak and Brian Nelson (Still North Media), and
+battle yells and grunts, from OpenGameArt; arrows, gunshots, cannon and falls by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com). The horns, bells, drums and marching feet were made for this game.

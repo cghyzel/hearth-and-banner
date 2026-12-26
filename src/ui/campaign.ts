@@ -9,7 +9,8 @@ import { numbers, type Company, type Journey, type Kit } from "../core/journey";
 import { ANGER, BIG, BUILDINGS, COMING, TALENTS, TOLL_OF_WAR, CRAFTS, ENVOYS, FAITHLESS, GOODS, LEAGUE, TOLL, END_YEAR, chronicle, realRulers, remote, FORTS, HOLD, PARTED, HOUSES, KEPT, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TAXES, TO_WIN, seasons, type BuildingId, type CraftId, type House, type Owner, type ProvinceId, type RealmId } from "../data/realm";
 import { KIT, UNITS, WAYS, rename, unitOf, folkOf, type TypeId } from "../data/units";
 import { big as huge, cutBy, endTrade, shunned, stakes, gain, goodsOf, leagueBar, peace, sign as shake, source, swear, sworn, tolls, tradeBar, trading, wares } from "../core/trade";
-import { loadCampaign, saveCampaign, type Store } from "../storage";
+import { loadCampaign, loadPrefs, saveCampaign, savePrefs, type Store } from "../storage";
+import { REALM_CLIPS, player, type Clip } from "./sounds";
 import { mount } from "./app";
 
 type View = { at: "realm" } | { at: "talk"; with: RealmId } | { at: "news" } | { at: "city"; tab: "city" | "work" | "muster" } | { at: "army"; id: number; tab: "army" | "raise" | "split"; company?: number } | { at: "target"; id: number; to: ProvinceId };
@@ -27,6 +28,28 @@ export function play(root: HTMLElement, store: Store | null): void {
   /** Earlier states this turn, for Undo. A battle or a promise can't be undone. */
   let past: Campaign[] = [], /** How things stood before the attack now being mustered, so that turning back costs nothing. Saved too: a tablet may reload the page at any time. */ before: Campaign | null = saved?.before ?? null;
   const you = () => c!.you, keep = () => saveCampaign(store, c && { campaign: c, battle, ...(before && c.fight ? { before } : {}) });
+
+  // ---- Sound (R-371) ----
+  const audio = player(REALM_CLIPS), noise = () => { const on = loadPrefs(store).sound; return `<button data-do="sound" aria-pressed="${on}">Sound: ${on ? "on" : "off"}</button>`; };
+  const ring = (clip: Clip) => void audio.wake().then(() => { if (loadPrefs(store).sound) audio.play([{ clip, at: 0 }]); });
+  /** The battle screen has the same button, so the choice is read afresh each time. */
+  function hear() {
+    const p = loadPrefs(store); p.sound = !p.sound; savePrefs(store, p);
+    root.querySelectorAll("[data-do=sound]").forEach((e) => { e.outerHTML = noise(); }); root.querySelector<HTMLElement>("[data-do=sound]")?.focus();
+    if (p.sound) ring("turn"); else audio.hush();
+  }
+  /** What an order sounds like, from what it changed. Undo and refusals change nothing worth hearing. */
+  function heard(was: Campaign | null, d: DOMStringMap): Clip | null {
+    if (!was || !c || c === was || d.side || d.do === "undo") return null;
+    if (d.do === "end") return "turn";
+    if ((c.fight && !was.fight) || c.armies.some((a) => { const b = was.armies.find((k) => k.id === a.id); return a.owner === you() && b && (b.at !== a.at || b.base !== a.base); })) return "march";
+    return PROVINCE_IDS.some((p) => { const w = c!.cities[p].work; return w && w.kind !== "study" && !was.cities[p].work; }) ? "build" : null;
+  }
+  function press(d: DOMStringMap) {
+    if (d.do === "sound") return hear();
+    if (loadPrefs(store).sound) void audio.wake();
+    const was = c; tap(d); const clip = heard(was, d); if (clip && loadPrefs(store).sound) ring(clip);
+  }
 
   // ---- Small pieces ----
   /** A price, with the good that has brought it down. */
@@ -247,7 +270,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   function screen(): string {
     const d = c!, a = view.at === "army" || view.at === "target" ? armyOf(d, view.id) : undefined, mine = d.armies.filter((x) => x.owner === you());
     return `<main class="realm"><header><div><h1>${cap(whenOf(d))}</h1><span>${REALMS[you()].name}${d.hard ? " (Hard)" : ""} · ${progress()}</span></div>
-        <nav><span class="purse">${d.silver[you()]} silver <small>${signed(balance(d, you()))}</small></span>${past.length ? `<button data-do="undo">Undo</button>` : ""}<button data-go="realm">Realm</button><button class="end" data-do="end">End turn</button></nav></header>
+        <nav><span class="purse">${d.silver[you()]} silver <small>${signed(balance(d, you()))}</small></span>${past.length ? `<button data-do="undo">Undo</button>` : ""}${noise()}<button data-go="realm">Realm</button><button class="end" data-do="end">End turn</button></nav></header>
       <section class="island">${map({ cities: Object.fromEntries(PROVINCE_IDS.map((p) => { const x = d.cities[p]; return [p, { owner: x.owner, fort: x.fort, mood: mood(x.unrest), trend: x.owner === you() ? Math.sign(unrestChange(d, p)) : 0, siege: x.siege ? armyOf(d, x.siege.army)?.owner ?? null : null, folk: x.owner === you() ? 0 : militia(d, p).length }]; })) as never, winter: isWinter(d), goods: goodsOf(d, you()).map((g) => g.p), trade: REALM_IDS.filter((r) => trading(d, you(), r)).flatMap((r) => [...wares(d, you(), r), ...wares(d, r, you())].flatMap((w) => (w.road && w.road.length > 1 ? [w.road] : []))), chosen: view.at === "target" ? view.to : view.at === "city" ? spot : null, army: a?.id ?? null, reach: a && view.at === "army" ? reach(a) : [],
         tokens: d.armies.map((x) => ({ id: x.id, owner: x.owner, at: x.at, size: x.companies.length, spent: x.owner === you() && x.acted, mine: x.owner === you() })) })}</section>
       <aside aria-live="polite">${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}${sure === "end" ? `<h2>End the turn?</h2>${loose(mine)}<div class="stay"><button class="big" data-do="end">End the turn</button><button data-do="stay">Not yet</button></div>` : `<div class="flow">${panel()}</div>`}</aside></main>`;
@@ -374,11 +397,11 @@ export function play(root: HTMLElement, store: Store | null): void {
     if (page === "battle" || !root.contains(e.target as Node)) return;
     const sum = (e.target as Element).closest("summary"); if (sum) { const d = sum.parentElement as HTMLDetailsElement; folds.set(d.dataset.fold!, !d.open); return; }
     const el = (e.target as Element).closest<HTMLElement>("button, [data-army], [data-at]");
-    if (el && !(el as HTMLButtonElement).disabled) tap(el.dataset);
+    if (el && !(el as HTMLButtonElement).disabled) press(el.dataset);
   });
   root.addEventListener("keydown", (e) => {
     const el = e.target as HTMLElement;
-    if (page !== "battle" && ["Enter", " "].includes(e.key) && el.getAttribute("role") === "button") { e.preventDefault(); tap(el.dataset); }
+    if (page !== "battle" && ["Enter", " "].includes(e.key) && el.getAttribute("role") === "button") { e.preventDefault(); press(el.dataset); }
   });
   try { draw(); } catch { c = null; battle = null; page = "title"; draw(); }
 }

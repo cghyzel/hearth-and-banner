@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cues, player } from "../src/ui/sounds";
 import { mount } from "../src/ui/app";
 import { begin, newJourney } from "../src/core/journey";
-import { loadPrefs } from "../src/storage";
+import { loadCampaign, loadPrefs } from "../src/storage";
+import { play } from "../src/ui/campaign";
 import type { Event } from "../src/core/battle";
 import { COMMANDS, SKILLS, UNITS, type TypeId } from "../src/data/units";
 
@@ -71,5 +72,22 @@ describe("the sound button", () => {
     vi.stubGlobal("fetch", async () => { throw new Error("offline"); }); tap("[data-do=sound]"); await flush();
     for (let i = 0; i < 30; i++) { vi.advanceTimersByTime(300); await flush(); } expect([started, !!root.querySelector(".battle")]).toEqual([[], true]);
     vi.stubGlobal("AudioContext", undefined); const p = player(); await p.wake(); p.play([{ clip: "sword", at: 0 }]); p.hush(); p.close();
+  });
+  describe("on the campaign map", () => {
+    const heard = async (...q: string[]) => { started.length = 0; for (const x of q) { root.querySelector(x)!.dispatchEvent(new MouseEvent("click", { bubbles: true })); await flush(); } return [...started]; };
+    beforeEach(async () => { root = document.createElement("div"); document.body.replaceChildren(root); play(root, store); tap("[data-do=pick]"); tap("[data-side=england]"); });
+    it("R-371: it is silent until turned on, and battles share the choice", async () => {
+      const label = () => root.querySelector("[data-do=sound]")!.textContent;
+      expect(label()).toBe("Sound: off"); expect(await heard('[data-at="york"]', "[data-go=work]", "[data-job=fortify]")).toEqual([]);
+      expect(await heard("[data-do=sound]")).toEqual(["turn"]); expect([label(), loadPrefs(store).sound]).toEqual(["Sound: on", true]);
+      expect(await heard("[data-do=sound]")).toEqual([]); expect(loadPrefs(store).sound).toBe(false);
+    });
+    it("R-371: building, marching and ending a turn each have their sound, and Undo has none", async () => {
+      await heard("[data-do=sound]"); expect(await heard('[data-at="york"]', "[data-go=work]")).toEqual([]);
+      expect(await heard("[data-job=fortify]")).toEqual(["build"]); expect(await heard("[data-do=undo]")).toEqual([]);
+      const s = loadCampaign(store)!.campaign, a = s.armies.find((x) => x.owner === "england" && x.at === "york")!; expect(await heard(`[data-army="${a.id}"]`)).toEqual([]); expect(await heard('[data-at="northumbria"]')).toEqual(["march"]);
+      expect(await heard("[data-do=end]")).toEqual([]); // it asks first
+      expect(await heard("aside [data-do=end]")).toEqual(["turn"]);
+    });
   });
 });

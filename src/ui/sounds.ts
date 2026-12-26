@@ -3,6 +3,7 @@ import { typeOf, unit } from "../core/battle";
 import { COMMANDS, SKILLS } from "../data/units";
 import arrows from "../audio/clips/arrows.mp3";
 import bow from "../audio/clips/bow.mp3";
+import build from "../audio/clips/build.mp3";
 import cannon from "../audio/clips/cannon.mp3";
 import crossbow from "../audio/clips/crossbow.mp3";
 import general from "../audio/clips/general.mp3";
@@ -10,12 +11,17 @@ import handgun from "../audio/clips/handgun.mp3";
 import heal from "../audio/clips/heal.mp3";
 import hook from "../audio/clips/hook.mp3";
 import lost from "../audio/clips/lost.mp3";
+import march from "../audio/clips/march.mp3";
 import order from "../audio/clips/order.mp3";
 import sword from "../audio/clips/sword.mp3";
+import turn from "../audio/clips/turn.mp3";
 import won from "../audio/clips/won.mp3";
 
-const CLIPS = { arrows, bow, cannon, crossbow, general, handgun, heal, hook, lost, order, sword, won };
+const CLIPS = { arrows, bow, build, cannon, crossbow, general, handgun, heal, hook, lost, march, order, sword, turn, won };
 export type Clip = keyof typeof CLIPS;
+/** R-371: what the campaign map uses. The rest belong to battles. */
+export const REALM_CLIPS: Clip[] = ["turn", "march", "build"];
+const BATTLE_CLIPS = (Object.keys(CLIPS) as Clip[]).filter((c) => !REALM_CLIPS.includes(c));
 /** A sound, and how many seconds after the turn is drawn it starts. */
 export type Cue = { clip: Clip; at: number };
 
@@ -41,7 +47,7 @@ export function cues(b: Battle, events: Event[], fast: boolean, fallen: boolean)
 
 export type Player = { /** Call from a tap: a tablet only lets sound start there. */ wake: () => Promise<void>; play: (list: Cue[]) => void; hush: () => void; close: () => void };
 /** Plays the clips, or does nothing where the browser has no sound. */
-export function player(): Player {
+export function player(wanted = BATTLE_CLIPS): Player {
   let ctx: AudioContext | null = null, out: GainNode, live: { src: AudioBufferSourceNode; gain: GainNode }[] = [], turn = 0; const ready = new Map<Clip, Promise<AudioBuffer | null>>();
   const get = (c: Clip) => { let p = ready.get(c); if (!p) ready.set(c, (p = fetch(CLIPS[c]).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((d) => ctx!.decodeAudioData(d)).catch(() => { ready.delete(c); return null; }))); return p; };
   async function wake() {
@@ -49,7 +55,7 @@ export function player(): Player {
     if (!ctx) {
       ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = 0.94;
       const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -4; cap.ratio.value = 20; cap.knee.value = 0; cap.attack.value = 0.002; cap.release.value = 0.12; out.connect(cap).connect(ctx.destination);
-      for (const c of Object.keys(CLIPS) as Clip[]) void get(c);
+      for (const c of wanted) void get(c);
     }
     if (ctx.state !== "running" && !document.hidden) await ctx.resume().catch(() => { /* the next tap tries again */ });
   }
