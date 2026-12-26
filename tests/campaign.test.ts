@@ -617,9 +617,10 @@ describe("rivals and endings", () => {
     const j = start(); calm(j); j.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; j.turn = END_TURN - 1; turn(j); expect(j.over).toMatch(/judged/);
     const r = start(); calm(r); PROVINCE_IDS.filter((p) => p !== "london").slice(0, TO_WIN).forEach((p) => { r.cities[p].owner = "scotland"; }); r.truce = { "england+scotland": 9, "anjou+england": 9 }; turn(r); expect(r.over).toBeNull();
   });
-  it("R-233: no realm wins more than six campaigns in ten", () => {
+  it("R-233: no realm wins more than six campaigns in ten", async () => {
     const wins: Record<string, number> = {}, N = 45;
     for (let s = 1; s <= N; s++) {
+      await new Promise((r) => setTimeout(r)); // a breath between campaigns, or the test runner thinks it has hung
       const d = newCampaign(s, REALM_IDS[s % 3]); let top: RealmId | undefined;
       while (!d.over && !top) { while (rival(d, d.you) && !d.over) if (d.fight) autoFight(d); if (d.over) break; endTurn(d); for (let n = 0; d.fight && n < 50; n++) { autoFight(d); run(d); } top = REALM_IDS.find((r) => citiesOf(d, r).length >= TO_WIN); }
       expect(d.fight).toBeNull(); top ??= [...REALM_IDS].sort((a, b) => citiesOf(d, b).length - citiesOf(d, a).length)[0]; wins[top] = (wins[top] ?? 0) + 1;
