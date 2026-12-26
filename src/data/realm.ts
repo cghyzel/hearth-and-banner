@@ -107,7 +107,7 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1139, "9 April 1139", "Peace at Durham", "Stephen makes King David's son Earl of Northumberland, all but Newcastle and Bamburgh. David lost the battle, but not the argument."),
   e("summer", 1139, "24 June 1139", "Two bishops arrested", "A brawl breaks out at Stephen's court in Oxford. He arrests the bishops of Salisbury and Lincoln, and takes their castles. The Church doesn't forget it."),
   e("winter", 1139, "30 September 1139", "A guest at Arundel", "The Empress Matilda lands with 140 knights to claim her father's crown. She isn't visiting."),
-  e("winter", 1139, "20 March 1140", "Dark at dinner", "The sun goes out at midday. The monks of Peterborough write that people lit candles to eat by."),
+  e("winter", 1139, "20 March 1140", "Dark at dinner", "The sun goes out in mid-afternoon. The monks of Peterborough write that people lit candles to eat by."),
   e("summer", 1140, "1140", "Talks about talks", "Stephen's brother Henry, the Bishop of Winchester, sits both sides down together. Stephen won't have the terms, and everybody goes back to the war."),
   e("winter", 1140, "2 February 1141", "The king is taken", "Stephen fights on foot at Lincoln, and loses. He is kept at Bristol, later in chains."),
   e("summer", 1141, "24 June 1141", "London shuts her out", "The Empress asks the Londoners for money before she is even crowned. They ring the bells and chase her out at dinner."),
@@ -135,7 +135,7 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1149, "22 May 1149", "A knight at Carlisle", "King David knights his great-nephew Henry, who is sixteen and wants England."),
   e("winter", 1149, "1150", "Duke Henry", "Count Geoffrey hands Normandy to his son. Henry hasn't got England yet, but he has somewhere to start from."),
   e("summer", 1150, "1150", "Locked out of York", "Henry Murdac has been Archbishop of York for three years, and York still won't let him in. He runs the place from Ripon."),
-  e("winter", 1150, "10 November 1150", "An abbey by the Tweed", "Hugh de Morville, Constable of Scotland, founds Dryburgh Abbey. King David's borders now have four great abbeys within a day's ride."),
+  e("winter", 1150, "November 1150", "An abbey by the Tweed", "Hugh de Morville, Constable of Scotland, founds Dryburgh Abbey. King David's borders now have four great monasteries within a day's ride."),
   e("summer", 1151, "7 September 1151", "A fever", "Count Geoffrey of Anjou dies on the way home from seeing the King of France. Henry is eighteen, and has Anjou as well as Normandy."),
   e("winter", 1151, "21 March 1152", "A royal marriage ends", "Louis of France and Eleanor of Aquitaine find that they are cousins. They have been married for fourteen years. She keeps Aquitaine."),
   e("summer", 1152, "18 May 1152", "A quick wedding", "Eight weeks later Eleanor marries Henry of Anjou. He now holds more of France than its king does."),
@@ -147,11 +147,11 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1154, "9 May 1154", "The bridge at York", "William is Archbishop of York again. So many people come out to cheer that the bridge falls down under them. It is said nobody drowned, and that this was his doing."),
   e("winter", 1154, "25 October 1154", "Stephen dies", "Stephen dies at Dover and is buried at Faversham, beside his wife and his son."),
   e("winter", 1154, "19 December 1154", "King Henry II", "Henry is crowned at Westminster with Eleanor. He is twenty-one. For once nobody else claims to be king."),
-  e("summer", 1155, "7 July 1155", "The last castle", "Hugh de Mortimer won't hand back Bridgnorth. King Henry besieges three of his castles at once, and Hugh changes his mind."),
+  e("summer", 1155, "7 July 1155", "Three castles at once", "Hugh de Mortimer won't hand back Bridgnorth. King Henry besieges all three of his castles, and Hugh changes his mind."),
   e("winter", 1155, "January 1156", "A battle of ships", "Somerled of Argyll fights the King of Man at sea, by night. Neither wins, so they share out the islands between them."),
-  e("winter", 1155, "1155–56", "Somebody writes it down", "The king's accounts are kept every year from now on. The rolls run almost unbroken until 1832."),
+  e("winter", 1155, "1155–56", "The king's accounts", "The accounts are older, but from this year the rolls survive almost unbroken until 1832."),
   e("summer", 1156, "Summer 1156", "Brothers", "Henry's brother Geoffrey says Anjou was meant to be his. Henry takes his castles, then gives him a pension."),
-  e("winter", 1156, "1156", "Caught at Whithorn", "Donald, a rebel with a claim to the north of Scotland, is captured in Galloway. King Malcolm locks him up with his father."),
+  e("winter", 1156, "1156", "Caught at Whithorn", "Donald, a rebel with a claim to the north of Scotland, is captured in Galloway, and locked up where his father already is."),
   e("summer", 1157, "1157", "Carlisle handed back", "King Malcolm gives Henry the north of England. He is sixteen, and Henry asked firmly."),
   e("summer", 1157, "Summer 1157", "An ambush in Wales", "Owain of Gwynedd's men catch King Henry in the woods. Henry of Essex drops the royal standard. Somebody will bring that up later."),
   e("winter", 1157, "25 December 1157", "A crown outside Lincoln", "It is bad luck for a king to wear his crown inside Lincoln. Henry wears his in the suburbs."),
@@ -162,7 +162,7 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1160, "1160", "Six earls at Perth", "King Malcolm comes home from Henry's war, and six of his earls besiege him. They don't like how well he gets on with Henry."),
   e("winter", 1160, "2 November 1160", "A small wedding", "Henry marries his son to the King of France's daughter. The groom is five and the bride is two. She comes with castles, and Henry moves in at once."),
   e("summer", 1161, "18 April 1161", "Canterbury falls vacant", "Archbishop Theobald dies. King Henry takes a year to fill the place. He has a friend in mind."),
-  e("winter", 1161, "About 1161", "A cathedral at St Andrews", "Bishop Arnold starts on what will be the largest church in Scotland. It is finished in 1318."),
+  e("winter", 1161, "About 1161", "A cathedral at St Andrews", "Bishop Arnold starts on what will be the largest church in Scotland. It is consecrated in 1318."),
   e("summer", 1162, "3 June 1162", "Archbishop Becket", "Thomas Becket becomes Archbishop of Canterbury. He was made a priest the day before. King Henry expects no trouble."),
   e("winter", 1162, "January 1163", "The king comes back", "Henry lands at Southampton. He has been abroad for more than four years, and England has run without him."),
   e("summer", 1163, "1163", "The standard, again", "Henry of Essex is accused of dropping the flag in Wales. He fights his accuser on an island in the Thames, and is left for dead. The monks nurse him, and he joins them."),
@@ -173,12 +173,12 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1165, "Summer 1165", "Rain on the Berwyns", "Henry marches into Wales with a great army. It rains until he marches out."),
   e("winter", 1165, "9 December 1165", "William of Scotland", "King Malcolm dies at Jedburgh, aged twenty-four. His brother William is king, and will be for 49 years."),
   e("summer", 1166, "1 August 1166", "A king without a kingdom", "Diarmait of Leinster is driven out of Ireland, and sails to Bristol to look for help. Ireland will be a long time getting over it."),
-  e("winter", 1166, "About 1167", "Students at Oxford", "Henry, still cross about Becket, tells English students to come home from Paris. Quite a few of them go to Oxford."),
+  e("winter", 1166, "About 1167", "Students at Oxford", "Henry, cross about Becket, is said to call English students home from Paris. Tradition sends them to Oxford."),
   e("summer", 1167, "10 September 1167", "The Empress dies", "Matilda dies at Rouen. She was never crowned in England, but her son was. Her tomb says her best work was her children."),
-  e("winter", 1167, "27 March 1168", "The Marshal's first war", "The Earl of Salisbury is killed in an ambush in Poitou. His nephew William Marshal, the boy from Newbury, is captured. Queen Eleanor buys him back."),
+  e("winter", 1167, "27 March 1168", "The Marshal is captured", "The Earl of Salisbury is killed in an ambush in Poitou. His nephew William Marshal, the boy from Newbury, is captured. Queen Eleanor buys him back."),
   e("summer", 1168, "1168", "A letter to France", "King William has quarrelled with Henry, and sends messengers to the King of France. Nothing comes of it this time."),
   e("winter", 1168, "6 January 1169", "Nearly, at Montmirail", "Becket kneels to King Henry and submits, “saving God's honour”. They were three words too many, and the peace is off."),
-  e("summer", 1169, "May 1169", "Landing at Bannow Bay", "Norman knights from Wales land in Ireland to put Diarmait back. A few hundred men take Wexford."),
+  e("summer", 1169, "May 1169", "Landing at Bannow Bay", "Norman knights from Wales land in Ireland to help Diarmait. Together with his own men, they take Wexford."),
   e("winter", 1169, "Late 1169", "No kiss at Montmartre", "Henry and Becket agree on nearly everything. Becket asks for the kiss of peace to seal it. Henry won't give it."),
   e("summer", 1170, "14 June 1170", "Two kings at once", "Henry has his son crowned while he is still alive himself, by the Archbishop of York. Crowning kings is Canterbury's job, and Becket is furious."),
 ];
@@ -195,20 +195,26 @@ export const named = (turn: number) => { const y = START_YEAR + Math.floor(turn 
 export const realRulers = (turn: number) => (["England", "Scotland"] as const).map((land) => ({ land, who: REIGNS[land].filter(([s, y]) => turnAt(s, y) <= turn).at(-1)![2] }));
 export const chronicle = (turn: number) => CHRONICLE.filter((x) => turnAt(...x.when) === turn);
 
-/** R-310: one good for each province. What it does is for the whole realm that has it. */
-export type Good = { name: string; text: string };
+/** R-335: how hard a province is to reach: 2 far off, 1 on the edge, 0 in the middle. Far off is a long way from everywhere with two roads in at most. */
+export const remote = (p: ProvinceId): 0 | 1 | 2 => {
+  let ring = [p], steps = 0, sum = 0; const seen = new Set(ring);
+  while (ring.length) { sum += steps++ * ring.length; ring = ring.flatMap((q) => PROVINCES[q].near).filter((q) => !seen.has(q) && !!seen.add(q)); }
+  const mean = sum / (PROVINCE_IDS.length - 1); return mean < 2.15 ? 0 : PROVINCES[p].near.length <= 2 ? 2 : 1;
+};
+/** R-310: one good for each province. What it does is for the whole realm that has it. The more remote the province, the more it does (R-335). */
+export type Good = { name: string; text: string; /** How strong it is, as a share of the price saved or a figure to add. */ by: number; /** Silver a turn besides. */ pays?: number };
 export const GOODS: Record<ProvinceId, Good> = {
-  alba: { name: "Cattle", text: "Refilling companies costs 25% less." },
-  lothian: { name: "Herring", text: "Your cities grow half as fast again." },
-  cumbria: { name: "Silver ore", text: "+15 silver a turn." },
-  northumbria: { name: "Lead", text: "Walls and castles cost 25% less." },
-  york: { name: "Wool", text: "Your cities pay 6% more." },
-  mercia: { name: "Salt", text: "Armies lose a third fewer men to winter and sieges." },
-  gwynedd: { name: "Oak", text: "Buildings cost 20% less." },
-  severn: { name: "Iron", text: "Arms and armour cost 25% less, and less to keep." },
-  wessex: { name: "Grain", text: "Unrest −2 a turn in all your cities." },
-  devon: { name: "Tin", text: "Crafts cost 25% less." },
-  london: { name: "Wine", text: "Feasts cost a third less." },
+  alba: { name: "Cattle", text: "Refilling companies costs half as much.", by: 0.5 },
+  lothian: { name: "Herring", text: "Your cities grow 75% faster.", by: 0.75 },
+  cumbria: { name: "Silver ore", text: "+15 silver a turn.", by: 15 },
+  northumbria: { name: "Lead", text: "Walls and castles cost 35% less.", by: 0.35 },
+  york: { name: "Wool", text: "Your cities pay 6% more.", by: 0.06 },
+  mercia: { name: "Salt", text: "Armies lose a third fewer men to winter and sieges.", by: 1 / 3 },
+  gwynedd: { name: "Oak", text: "Buildings cost 40% less.", by: 0.4 },
+  severn: { name: "Iron", text: "Arms and armour cost 25% less, and less to keep.", by: 0.25 },
+  wessex: { name: "Grain", text: "Unrest −3 a turn in all your cities.", by: 3 },
+  devon: { name: "Tin", text: "Crafts cost half as much. +10 silver a turn.", by: 0.5, pays: 10 },
+  london: { name: "Wine", text: "Feasts cost a third less.", by: 1 / 3 },
 };
 /** R-330: what a realm's envoy says when you talk. Invented, like the envoys. */
 export const ENVOYS: Record<RealmId, { friend: string; open: string; cold: string; sworn: string }> = {

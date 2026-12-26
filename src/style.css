@@ -193,3 +193,5 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 .fold summary .good-icon { width: 30px; height: 30px; margin-right: 3px; vertical-align: middle; }
 /* R-331: a page from an old book, unlike anything the game itself says. */
 .chronicle { font-family: Georgia, "Times New Roman", serif; color: #3d2a17; background: #ead9b0; border: 4px double #7a5a33; padding: 10px 14px 9px; } .chronicle h3 { margin: 0 0 6px; padding-bottom: 5px; font: italic 700 20px/1.2 Georgia, serif; color: #7a2a1c; border-bottom: 1px solid #7a5a33; } .chronicle p { margin: 0 0 9px; font-size: 17px; line-height: 1.35; } .chronicle time { display: block; font-size: 15px; font-style: italic; color: #654a2b; } .chronicle p > b { display: block; font-size: 18px; } .chronicle .kings { display: grid; gap: 2px; margin: 0; padding-top: 6px; border-top: 1px solid #7a5a33; } .chronicle .kings b { display: inline; font-size: inherit; }
+.wares small { font-size: 17px; } .wares .far { font-style: normal; font-weight: 700; color: #7a2a1c; }
+.note.siege { background: #fff; border-width: 0 0 0 6px; border-color: #a5190f; border-radius: 0; }

@@ -48,7 +48,7 @@ export function savePrefs(store: Store | null, p: Prefs): void {
   try { store?.setItem(`${KEY}-prefs`, JSON.stringify(p)); } catch { /* not remembered */ }
 }
 /** R-240: the campaign, and the battle it is in the middle of. */
-export type CampaignSave = { campaign: Campaign; battle: Journey | null };
+export type CampaignSave = { campaign: Campaign; battle: Journey | null; /** R-338: how things stood before the attack being mustered, for turning back. */ before?: Campaign };
 /** R-255: a campaign begun when a turn was five years goes on, turn for turn, with the kinds of its new time. */
 function older(c: Campaign) {
   if ((c.version as number) !== 3) return;
@@ -62,16 +62,24 @@ function older(c: Campaign) {
 }
 export function loadCampaign(store: Store | null): CampaignSave | null {
   try {
-    const s = JSON.parse(store?.getItem(`${KEY}-campaign`) ?? "null") as CampaignSave | null, c = s?.campaign;
+    const s = JSON.parse(store?.getItem(`${KEY}-campaign`) ?? "null") as CampaignSave | null, c = usable(s?.campaign);
+    if (!s || !c) return null;
+    const before = c.fight?.side === "att" ? usable(s.before) : null;
+    return { campaign: c, battle: s.battle?.custom && c.fight ? s.battle : null, ...(before && before.turn === c.turn && !before.fight ? { before } : {}) };
+  } catch { return null; }
+}
+/** The campaign brought up to date, or null if it can't be played. */
+function usable(c: Campaign | undefined): Campaign | null {
+  try {
     if (c) older(c);
     // R-323: begun before there was trade.
     if (c) { c.trade ??= []; c.dealt ??= {}; c.league ??= null; c.broke ??= {}; c.offers ??= []; c.askedYou ??= {}; }
-    if (!s || !c || c.version !== 4 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
+    if (!c || c.version !== 4 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
     if (![c.armies, c.news, c.todo, c.trade, c.offers].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
     if (!c.armies.every((a) => Object.hasOwn(PROVINCES, a.at) && Array.isArray(a.companies) && a.companies.every((u) => Object.hasOwn(UNITS, u.type)))) return null;
     // A fight whose armies are gone can't be fought.
     if (c.fight && ![c.fight.army, c.fight.camp ?? c.fight.army].every((id) => c.armies.some((a) => a.id === id))) c.fight = null;
-    return { campaign: c, battle: s.battle?.custom && c.fight ? s.battle : null };
+    return c;
   } catch { return null; }
 }
 export function saveCampaign(store: Store | null, s: CampaignSave | null): void {

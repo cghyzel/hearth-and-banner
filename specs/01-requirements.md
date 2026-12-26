@@ -234,7 +234,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-243** WHEN a city of the player's is besieged or turns defiant, the news SHALL say so. The turn SHALL NOT be called quiet while a city is unsettled.
 - **R-244** The player SHALL see who would defend each of their own cities, and what a project adds to income before paying for it.
 - **R-245** A stormed fortress SHALL keep its level but be breached until repaired. The player SHALL be able to spend silver to calm a city, once a turn.
-- **R-246** A siege SHALL end as soon as its army moves away, is beaten, or is bound by a truce. An army shut in SHALL NOT besiege anybody.
+- **R-246** A siege SHALL end as soon as its army moves away, is beaten, or is bound by a truce. An army shut in SHALL NOT begin a siege or carry one into another season.
 - **R-247** The player SHALL be able to yield a city that is being stormed, and keep the army inside it. Rivals SHALL sometimes storm at close odds.
 - **R-248** The screen SHALL say how long the winning provinces have been held, and the news SHALL say when the count is broken.
 - **R-249** Yielding a city SHALL ask first. Townsfolk beaten in a storm SHALL turn out at half strength for the next turn.
@@ -264,7 +264,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-273** The battle SHALL warn when losing one more company could end it, and a defeat with men still standing SHALL say why.
 - **R-274** The realm page SHALL say what the numbers on the map stand for.
 - **R-275** Townsfolk who beat off a storm SHALL take time to recover, and an army shut in by a siege SHALL NOT be refilled.
-- **R-276** A city SHALL settle sooner under a realm that ruled it before, and the end of a siege SHALL be in the news.
+- **R-276** A city SHALL settle sooner under a realm that ruled it before, and every end of a siege that concerns the player SHALL be in the news, unless their own order ended it.
 - **R-277** Townsfolk SHALL have their own names, dress and strength, whoever rules their city, and news of a building SHALL name the realm's own troops.
 - **R-278** A realm SHALL NOT let its own capital go.
 - **R-279** An army that marches into a besieged city SHALL only weaken from the turns it is there, and a city that beats off a storm SHALL stay weakened by the siege until the turn ends.
@@ -318,8 +318,15 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-330** The Talk page SHALL offer only what can be agreed, with the likeliest choice along the bottom, and SHALL give each realm's envoy a line that fits how things stand.
 - **R-331** Each season's news page SHALL carry one or two dated entries of real history, on a card of their own that looks unlike the game's news and comes after it.
 - **R-332** WHILE a city is besieged, its work SHALL stand still and no new work SHALL be started there. It SHALL go on from where it stopped once the siege is over.
-- **R-333** A siege SHALL add unrest to the city every season, named among the causes.
-- **R-334** An army inside a besieged city, or in a friendly city next door, SHALL be able to attack the besiegers in their camp: a battle without walls or townsfolk. A win SHALL end the siege, and the beaten army SHALL NOT attack again that season. A loss SHALL leave the siege standing. Rivals SHALL do the same to the player's camps, and the player MAY lift the siege instead of fighting.
+- **R-333** A siege SHALL add unrest to the city every season, named among the causes: 6, then 9, then 12.
+- **R-334** An army inside a besieged city, or in a friendly city next door, SHALL be able to attack the besiegers in their camp: a battle without walls or townsfolk. A win SHALL end the siege, and the beaten army SHALL NOT attack again that season. A loss SHALL leave the siege standing. Rivals SHALL do the same to the player's camps, sooner once the city has starved for two seasons, and the player MAY lift the siege instead of fighting, at the cost of 15% of the besiegers.
+- **R-335** The more remote a province is, the stronger its good SHALL be, in three steps, and the screen SHALL say which provinces those are, and that this is the game's rule and not history's.
+- **R-336** Tin SHALL also bring in 10 silver a turn, so that it is worth having once every craft is known.
+- **R-337** It SHALL take 3 companies to besiege a city, and a besieged city SHALL pay a quarter less.
+- **R-338** Men too hungry to fight SHALL still be there after the battle, and an army that breaks a siege from outside SHALL NOT count as starved.
+- **R-339** Moving companies between armies SHALL NOT get anybody round hunger, a refill that has to wait, or a defeat that season.
+- **R-340** A reload SHALL cost the player nothing: turning back before a battle stays free, and a win can still be played on. Undo SHALL never leave a page that no longer holds.
+- **R-341** The map SHALL show a tent in the besieger's colour at a besieged city. The army's page, the realm page and the news SHALL name the city the player is besieging. A besieged city SHALL NOT be called idle, and its page SHALL say when a truce would end the siege.
 
 ## Sound
 

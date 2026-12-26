@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { autoFight, balance, besiege, buyTruce, citiesOf, endTurn, equipCost, feastCost, income, jobs, march, militia, newCampaign, order, refillPrice, run, siegeLoss, trucePrice, truceLeft, unrestCauses, wage, wagesOf, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { betray, brokeUntil, cutBy, deal, endTrade, goodsOf, has, holdings, leagueBar, missing, partedFor, peace, review, road, shunned, sign, source, stakes, swear, sworn, tolls, tradeBar, trading, wares } from "../src/core/trade";
-import { ANGER, BIG, FAITHLESS, GOODS, PARTED, PROVINCE_IDS, REALM_IDS, TOLL, type ProvinceId, type RealmId } from "../src/data/realm";
+import { ANGER, BIG, FAITHLESS, GOODS, PARTED, PROVINCE_IDS, REALM_IDS, TOLL, remote, type ProvinceId, type RealmId } from "../src/data/realm";
 import { KEY, loadCampaign, saveCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
 
@@ -20,17 +20,26 @@ describe("goods", () => {
     // Each effect, with the good and without it: only the city's owner changes.
     const both = (p: ProvinceId, f: (c: Campaign) => number) => { const w = start(), o = start(); for (const d of [w, o]) { for (const q of PROVINCE_IDS) d.cities[q].owner = "scotland"; give(d, "england", "york", "london"); d.cities.london.buildings.push("smithy", "church"); d.cities.london.dev = 4; } w.cities[p].owner = "england"; o.cities[p].owner = "scotland"; return [f(w), f(o)]; };
     const cost = (kind: string, what?: string) => (c: Campaign) => jobs(c, "london").find((j) => j.kind === kind && j.what === what)!.cost, man = { id: 1, type: "archers" as const, men: 50, arms: 0 as const, armour: 0 as const };
-    let [a, b] = both("alba", (c) => refillPrice(c, "england", man).cost); expect(a / b).toBeCloseTo(0.75, 1);
-    [a, b] = both("northumbria", cost("fortify")); expect(a).toBe(5 * Math.round(b * 0.75 / 5));
-    [a, b] = both("gwynedd", cost("build", "yard")); expect(a).toBe(5 * Math.round(b * 0.8 / 5));
-    [a, b] = both("devon", cost("study", "clerks")); expect(a).toBe(5 * Math.round(b * 0.75 / 5));
+    let [a, b] = both("alba", (c) => refillPrice(c, "england", man).cost); expect(a / b).toBeCloseTo(0.5, 1);
+    [a, b] = both("northumbria", cost("fortify")); expect(a).toBe(5 * Math.round(b * 0.65 / 5));
+    [a, b] = both("gwynedd", cost("build", "yard")); expect(a).toBe(5 * Math.round(b * 0.6 / 5));
+    [a, b] = both("devon", cost("study", "clerks")); expect(a).toBe(5 * Math.round(b * 0.5 / 5));
     [a, b] = both("severn", (c) => equipCost(c, "england", man, "armour")!); expect(a).toBe(5 * Math.round(b * 0.75 / 5));
     [a, b] = both("cumbria", (c) => tolls(c, "england")); expect([a, b]).toEqual([15, 0]);
     [a, b] = both("york", (c) => income(c, "london")); expect(a / b).toBeCloseTo(1.06, 1);
-    [a, b] = both("wessex", (c) => unrestCauses(c, "york").find(([w]) => /Grain/.test(w))?.[1] ?? 0); expect([a, b]).toEqual([-2, 0]);
+    [a, b] = both("wessex", (c) => unrestCauses(c, "york").find(([w]) => /Grain/.test(w))?.[1] ?? 0); expect([a, b]).toEqual([-3, 0]);
     [a, b] = both("mercia", (c) => siegeLoss(c, led(c, "hild"))); expect(a / b).toBeCloseTo(2 / 3);
     const c = start(), dear = start(); give(dear, "scotland", "london"); expect(feastCost(c, "york") / feastCost(dear, "york")).toBeCloseTo(2 / 3, 0);
     const grown = (fish: boolean) => { const d = start("england"); d.armies = []; give(d, "england", "lothian"); if (!fish) d.cities.lothian.unrest = 90; d.cities.york.pop = 15; endTurn(d); return d.cities.york.pop; }; expect(grown(true)).toBeGreaterThan(grown(false));
+  });
+  it("R-335: the more remote the province, the stronger its good", () => {
+    const at = (n: number) => PROVINCE_IDS.filter((p) => remote(p) === n).sort(); expect(at(2)).toEqual(["alba", "devon", "gwynedd"]); expect(at(1)).toEqual(["lothian", "northumbria", "wessex"]);
+    // Goods that make something cheaper can be compared: far off beats the edge, and the edge beats the middle.
+    const off = (n: number, l: ProvinceId[]) => l.filter((p) => remote(p) === n).map((p) => GOODS[p].by), price: ProvinceId[] = ["alba", "devon", "gwynedd", "northumbria", "severn"];
+    expect(Math.min(...off(2, price))).toBeGreaterThan(Math.max(...off(1, price))); expect(Math.min(...off(1, price))).toBeGreaterThan(Math.max(...off(0, price)));
+  });
+  it("R-336: tin goes on earning when every craft is known", () => {
+    const d = start("anjou"); d.crafts.anjou = ["clerks", "mail", "engines"] as never; const was = tolls(d, "anjou"); d.cities.devon.unrest = 90; expect(was - tolls(d, "anjou")).toBe(GOODS.devon.pays!);
   });
   it("R-311: a siege or a riot shuts a city's good off, even from its own realm", () => {
     const d = start(); expect(source(d, "england", "york")).toBe("own");
@@ -48,7 +57,7 @@ describe("trade", () => {
   it("R-313: goods flow both ways by road, with silver, until somebody holds the land between", () => {
     const d = start("scotland"), before = balance(d, "scotland"); expect(has(d, "scotland", "severn")).toBe(false);
     sign(d, "scotland", "anjou"); expect(source(d, "scotland", "severn")).toBe("anjou"); expect(source(d, "anjou", "alba")).toBe("scotland");
-    expect(road(d, "severn", "scotland", "anjou")).toEqual(["severn", "mercia", "cumbria", "lothian", "alba"]); expect(balance(d, "scotland")).toBe(before + 2 * TOLL);
+    expect(road(d, "severn", "scotland", "anjou")).toEqual(["severn", "mercia", "cumbria", "lothian", "alba"]); expect(balance(d, "scotland")).toBe(before + 2 * TOLL + GOODS.devon.pays!);
     const silver = d.silver.scotland, due = balance(d, "scotland"); d.armies = d.armies.filter((a) => a.owner === "scotland"); const after = order(d, (x) => { x.todo = ["close"]; x.news = []; run(x); }); expect(after.silver.scotland).toBe(silver + due);
     give(d, "england", "mercia"); expect(has(d, "scotland", "severn")).toBe(false); expect(cutBy(d, "severn", "scotland", "anjou")).toBe("England holds the road"); expect(trading(d, "scotland", "anjou")).toBe(true);
     give(d, "scotland", "mercia"); expect(has(d, "scotland", "severn")).toBe(true); d.cities.mercia.unrest = 80; expect(has(d, "scotland", "severn")).toBe(false); expect(cutBy(d, "severn", "scotland", "anjou")).toBe("Chester is in riot"); d.cities.lothian.siege = { army: 1, turns: 1, on: 0 }; expect(cutBy(d, "severn", "scotland", "anjou")).toBe("Chester is in riot"); d.cities.mercia.unrest = 0; expect(cutBy(d, "severn", "scotland", "anjou")).toBe("Edinburgh is besieged");
@@ -74,9 +83,9 @@ describe("trade", () => {
   });
   it("R-320: goods that stop coming are news, with the reason and the silver", () => {
     const d = start("scotland"); sign(d, "scotland", "anjou"); const was = holdings(d); d.news = []; missing(d, was); expect(d.news).toHaveLength(0);
-    d.cities.mercia.siege = { army: 1, turns: 1, on: 0 }; missing(d, was); expect(d.news).toHaveLength(1); expect(d.news[0].title).toBe("No more iron and tin"); expect(d.news[0].text).toBe("Chester is besieged. −20 silver a turn.");
+    d.cities.mercia.siege = { army: 1, turns: 1, on: 0 }; missing(d, was); expect(d.news).toHaveLength(1); expect(d.news[0].title).toBe("No more iron and tin"); expect(d.news[0].text).toBe("Chester is besieged. −30 silver a turn.");
     const own = structuredClone(d); own.cities.mercia.siege = null; const had = holdings(own); own.cities.cumbria.siege = { army: 1, turns: 1, on: 0 }; own.news = [{ title: "Carlisle is besieged", text: "Camped.", big: true }]; missing(own, had); expect(own.news[0].text).toBe("Camped, so no silver ore gets out."); expect(own.news.some((n) => /silver ore/.test(n.title))).toBe(false);
-    const cut = holdings(d); d.news = []; d.cities.mercia.siege = null; missing(d, cut); expect(d.news[0].title).toBe("Iron and tin reach you now"); expect(d.news[0].text).toBe("+20 silver a turn.");
+    const cut = holdings(d); d.news = []; d.cities.mercia.siege = null; missing(d, cut); expect(d.news[0].title).toBe("Iron and tin reach you now"); expect(d.news[0].text).toBe("+30 silver a turn.");
   });
   it("R-310: iron makes good arms cheaper to keep", () => {
     const d = start("anjou"), a = d.armies.find((k) => k.owner === "anjou")!, u = a.companies.find((k) => wage(k) > 0)!; u.arms = 2; u.armour = 1; const cheap = wagesOf(d, "anjou"); d.cities.severn.unrest = 80; expect(wagesOf(d, "anjou")).toBe(cheap + 3);

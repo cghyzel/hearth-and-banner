@@ -58,10 +58,10 @@ export function cutBy(c: Campaign, from: ProvinceId, a: RealmId, b: RealmId): st
 }
 /** What would come from a realm if they traded: each of its goods, and the road it would take. */
 export const wares = (c: Campaign, r: RealmId, from: RealmId) => citiesOf(c, from).map((p) => ({ p, road: road(c, p, r, from) }));
-/** Silver a turn from goods: a toll on what partners send, and the mines. */
-export const tolls = (c: Campaign, r: RealmId) => REALM_IDS.reduce((n, o) => n + (trading(c, r, o) ? TOLL * wares(c, r, o).filter((w) => w.road).length : 0), 0) + (has(c, r, "cumbria") ? 15 : 0);
+/** Silver a turn from goods: a toll on what partners send, the mines, and tin. */
+export const tolls = (c: Campaign, r: RealmId) => REALM_IDS.reduce((n, o) => n + (trading(c, r, o) ? TOLL * wares(c, r, o).filter((w) => w.road).length : 0), 0) + (has(c, r, "cumbria") ? GOODS.cumbria.by : 0) + (has(c, r, "devon") ? GOODS.devon.pays! : 0);
 /** What a price comes to with a good that makes it cheaper. */
-export const cheaper = (c: Campaign, r: Owner, p: ProvinceId, cost: number, off: number, step = 5) => (has(c, r, p) ? step * Math.round((cost * (1 - off)) / step) : cost);
+export const cheaper = (c: Campaign, r: Owner, p: ProvinceId, cost: number, step = 5) => (has(c, r, p) ? step * Math.round((cost * (1 - GOODS[p].by)) / step) : cost);
 
 // ---- Agreements ----
 export const brokeUntil = (c: Campaign, r: RealmId) => Math.max(0, (c.broke[r] ?? 0) - c.turn);
@@ -126,7 +126,7 @@ export function swear(d: Campaign, a: RealmId, b: RealmId) {
   // Whoever has sold the player a truce keeps it.
   if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${The(a)} and ${the(b)} keep the peace with each other now. ${free.length === 2 ? "Both will come for you, from next season." : free.length ? `${The(free[0])} will come for you from next season, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
 }
-const lift = (d: Campaign, a: RealmId, b: RealmId) => { for (const p of PROVINCE_IDS) { const x = d.cities[p], by = x.siege && d.armies.find((k) => k.id === x.siege!.army); if (by && [a, b].includes(by.owner as RealmId) && [a, b].includes(x.owner as RealmId)) x.siege = null; } };
+const lift = (d: Campaign, a: RealmId, b: RealmId) => { for (const p of PROVINCE_IDS) { const x = d.cities[p], by = x.siege && d.armies.find((k) => k.id === x.siege!.army); if (by && [a, b].includes(by.owner as RealmId) && [a, b].includes(x.owner as RealmId)) { x.siege = null; if ([a, b].includes(d.you)) tell(d, `The siege of ${PROVINCES[p].city} is lifted`, "Friends now, for as long as it lasts.", { at: p }); } } };
 
 /** R-318: what a rival does about it each turn. With the player it only ever asks. */
 export function deal(d: Campaign, r: RealmId, chance: () => number) {
