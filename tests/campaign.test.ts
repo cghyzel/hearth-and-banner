@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
+import { SIEGED, campAt, relieve, relievers, armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
   run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, slip, leaving, prospects, shutIn, raising, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
-import { END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, realRulers, turnAt, type RealmId } from "../src/data/realm";
+import { CHRONICLE, END_TURN, HAPPENINGS, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, chronicle, realRulers, turnAt, type RealmId } from "../src/data/realm";
 import { UNITS, unitOf } from "../src/data/units";
 import { brink, createBattle, damage, restOf, typeOf } from "../src/core/battle";
 import { company, scene as ground, setColours } from "../src/art/figures";
@@ -140,8 +140,8 @@ describe("sieges and storms", () => {
   });
   it("R-247: a stormed city isn't lost before it starts", () => {
     let held = 0, all = 0;
-    for (let s = 1; s <= 8; s++) { const d = newCampaign(s, REALM_IDS[s % 3]); const go = () => { while (d.fight) { const def = d.fight.side === "def", j = autoBattle(begin(fightJourney(d))); if (def) { all++; held += +(j.battle!.outcome === "win"); } finish(d, j); } }; while (!d.over) { while (!d.over && rival(d, d.you)) go(); if (!d.over) { endTurn(d); go(); } } }
-    expect(held / all).toBeGreaterThan(0.08); expect(held / all).toBeLessThan(0.6);
+    for (let s = 1; s <= 8; s++) { const d = newCampaign(s, REALM_IDS[s % 3]); const go = () => { while (d.fight) { const def = d.fight.side === "def" && d.fight.camp === undefined, j = autoBattle(begin(fightJourney(d))); if (def) { all++; held += +(j.battle!.outcome === "win"); } finish(d, j); } }; while (!d.over) { while (!d.over && rival(d, d.you)) go(); if (!d.over) { endTurn(d); go(); } } }
+    /* About 0.09 over 72 campaigns since sieges stop repairs (R-332), 0.13 before. Eight campaigns wander by 0.03. */ expect(held / all).toBeGreaterThan(0.04); expect(held / all).toBeLessThan(0.6);
   }, 40_000);
   it("R-248: the count and its breaking are told", () => {
     const d = start(); calm(d); PROVINCE_IDS.slice(0, TO_WIN).forEach((q) => { d.cities[q].owner = "england"; }); for (const q of PROVINCE_IDS) d.cities[q].unrest = 0; turn(d); expect(d.hold).toBe(1); expect(d.news.some((n) => /2 more seasons/.test(n.text))).toBe(true);
@@ -299,6 +299,32 @@ describe("round three", () => {
     const d = start(); calm(d); d.silver.england = 5000; buyTruce(d, "england", "scotland"); let said = 0; for (let i = 0; i < 6 && !d.over; i++) { const left = truceLeft(d, "england", "scotland"); turn(d); if (d.news.some((n) => /truce with Scotland is over/.test(n.title))) { said++; expect(left).toBe(1); } } expect(said).toBe(1);
     const e = start(); calm(e); for (const p of ["mercia", "wessex", "cumbria"] as const) e.cities[p].owner = "england"; turn(e); expect(e.news.some((n) => /Six cities/.test(n.title)) || citiesOf(e, "england").length < 6).toBe(true); turn(e); if (e.warned) expect(e.news.some((n) => /Six cities/.test(n.title))).toBe(false);
   });
+  /** Scotland camped outside Durham, with Aldith inside and Hild next door at York. */
+  const shut = (you: RealmId = "england") => { const d = start(you); if (you === "england") calm(d); const camp = led(d, "wymond"); d.cities.northumbria.siege = { army: camp.id, turns: 1, on: d.turn }; return { d, camp, in: led(d, "aldith"), near: led(d, "hild"), x: d.cities.northumbria }; };
+  it("R-332, R-333: a siege stops the builders and stirs up the city", () => {
+    const { d, camp, x } = shut(); d.silver.england = 5000; const calmly = structuredClone(d); calmly.cities.northumbria.siege = null;
+    expect(unrestCauses(d, "northumbria")).toContainEqual(["Under siege", SIEGED]); expect(unrestChange(d, "northumbria")).toBe(unrestChange(calmly, "northumbria") + SIEGED);
+    expect(() => startWork(d, "england", "northumbria", "develop")).toThrow(/besieged/); expect(x.work).toBeNull();
+    const held = (d: Campaign) => { d.cities.northumbria.work = { kind: "develop", left: 2 }; for (const a of d.armies) a.acted = true; d.todo = ["close"]; run(d); return d; };
+    expect(held(d).cities.northumbria.work!.left).toBe(2); expect(held(calmly).cities.northumbria.work!.left).toBe(1); expect(d.cities.northumbria.unrest).toBe(calmly.cities.northumbria.unrest + SIEGED);
+    // A camp nobody came back to is gone, and so is the harm it does.
+    expect(d.cities.northumbria.siege!.army).toBe(camp.id); const was = d.cities.northumbria.unrest, by = unrestChange(d, "northumbria"); held(d); expect(d.cities.northumbria.siege).toBeNull(); expect(d.cities.northumbria.work!.left).toBe(1); expect(d.cities.northumbria.unrest).toBe(Math.max(0, was + by - SIEGED));
+  });
+  it("R-334: the besiegers can be beaten in their camp, from inside or from next door", () => {
+    for (const who of ["in", "near"] as const) {
+      const s = shut(), { d, camp, x } = s, a = s[who]; for (const u of camp.companies) u.men = 12; expect(relievers(d, "england", "northumbria")).toContain(a);
+      relieve(d, "england", a.id, "northumbria"); const j = fightJourney(d); expect(j.custom!.name).toBe("The camp outside Durham"); expect(j.custom!.enemy).toHaveLength(camp.companies.length); expect(j.custom!.enemy.every((u) => !u.armour)).toBe(true); expect(j.custom!.field.ford).toBe(false);
+      autoFight(d); expect(d.fight).toBeNull(); expect(x.siege).toBeNull(); expect(a.at).toBe("northumbria"); expect(x.owner).toBe("england"); expect(d.news.at(-1)!.title).toBe("The siege of Durham is broken"); expect(a.acted).toBe(true); expect(camp.at).toBe("lothian");
+      if (d.armies.includes(camp)) expect(() => besiege(d, "scotland", camp.id, "northumbria")).toThrow(/driven out/);
+    }
+    const { d, camp, in: a, x } = shut(); for (const u of a.companies) u.men = 10; relieve(d, "england", a.id, "northumbria"); autoFight(d); expect(x.siege!.army).toBe(camp.id); expect(d.news.at(-1)!.title).toMatch(/goes on/); expect(x.owner).toBe("england");
+    const e = shut(); e.near.at = "london"; expect(() => relieve(e.d, "england", e.near.id, "northumbria")).toThrow(/can't reach/); e.in.acted = true; expect(relievers(e.d, "england", "northumbria")).toHaveLength(0); expect(campAt(e.d, "scotland", "northumbria")).toBeUndefined();
+  });
+  it("R-334: rivals break the player's sieges, who may go home instead", () => {
+    const { d, camp, in: a, x } = shut("scotland"); for (const u of camp.companies) u.men = 15; const men = camp.companies.map((u) => u.men);
+    d.todo = ["england", "close"]; run(d); expect(d.fight).toMatchObject({ side: "def", camp: camp.id, at: "northumbria" }); expect(fightJourney(d).custom).toMatchObject({ camp: true, attacking: false }); expect(a.acted || led(d, "hild").acted).toBe(true);
+    yieldCity(d); expect(x.owner).toBe("england"); expect(x.siege).toBeNull(); expect(camp.companies.map((u) => u.men)).toEqual(men);
+  });
   it("R-290: a siege laid this turn helps nobody storm this turn, and merging the besiegers away ends it", () => {
     const d = start(), a = led(d, "aldith"), h = led(d, "hild"), men = () => defenders(d, "cumbria").reduce((n, u) => n + u.men, 0), was = men(), w = walls(d, "cumbria"); besiege(d, "england", a.id, "cumbria"); expect(men()).toBe(was); expect(walls(d, "cumbria")).toBe(w); d.turn++; expect(men()).toBeLessThan(was); expect(walls(d, "cumbria")).toBeLessThan(w);
     h.at = a.at; h.companies = h.companies.slice(0, 1); a.companies = a.companies.slice(0, 1); transfer(d, "england", a.id, a.companies[0].id, h.id); expect(d.cities.cumbria.siege).toBeNull();
@@ -309,8 +335,14 @@ describe("round three", () => {
     d.armies = d.armies.filter((a) => a.at !== "york"); letGo(d, "england", "york"); expect(() => letGo(d, "england", "london")).toThrow(/only city/);
   });
   it("R-251: the real rulers are named, and a captive king is said to be one", () => {
-    expect(realRulers(0)).toBe("In the real summer 1138. England: Stephen. Scotland: David I."); expect(realRulers(turnAt("summer", 1141))).toMatch(/a prisoner/);
-    expect(realRulers(turnAt("summer", 1154))).toMatch(/Stephen/); expect(realRulers(turnAt("winter", 1154))).toMatch(/Henry II\. .*Malcolm IV/); expect(realRulers(64)).toMatch(/William I\.$/);
+    const who = (t: number) => realRulers(t).map((x) => `${x.land}: ${x.who}`).join(". ");
+    expect(who(0)).toBe("England: Stephen. Scotland: David I"); expect(who(turnAt("summer", 1141))).toMatch(/a prisoner/);
+    expect(who(turnAt("summer", 1154))).toMatch(/Stephen/); expect(who(turnAt("winter", 1154))).toMatch(/Henry II\. .*Malcolm IV/); expect(who(64)).toMatch(/William I$/);
+  });
+  it("R-331: every season has its real history, two entries at most, and none out of its time", () => {
+    for (let t = 0; t < END_TURN; t++) { const l = chronicle(t); expect(l.length, `turn ${t}`).toBeGreaterThan(0); expect(l.length).toBeLessThanOrEqual(2); }
+    for (const x of CHRONICLE) { const year = Number(/1\d{3}/.exec(x.date)![0]), [season, y] = x.when; expect([y, y + +(season === "winter")], x.title).toContain(year); expect(x.text.split(" ").length, x.title).toBeLessThanOrEqual(36); }
+    for (const h of HAPPENINGS) expect(chronicle(turnAt(...h.when)).map((x) => x.title)).toContain(h.title);
   });
   it("R-255: a campaign from when a turn was five years goes on", () => {
     const d = start() as Campaign & { lords: Record<string, unknown> }, a = led(d, "hild"); d.turn = 41; (d as { version: number }).version = 3; d.lords.maud = { ...d.lords.hild, state: "army" }; (d.crafts as Record<string, string[]>).england = ["longbow", "powder"];
@@ -362,9 +394,9 @@ describe("rivals and endings", () => {
     }
     for (const r of REALM_IDS) { expect(wins[r] ?? 0).toBeGreaterThan(0); expect(wins[r]).toBeLessThanOrEqual(N * 0.6); }
   }, 60_000);
-  it("R-242: real events arrive in their time and are marked", () => {
+  it("R-242: real events arrive in their time, and the game says what they changed", () => {
     for (const e of HAPPENINGS) { expect(turnAt(...e.when)).toBeGreaterThan(0); expect(turnAt(...e.when)).toBeLessThan(END_TURN); }
-    const d = start(); calm(d); d.turn = turnAt("winter", 1140) - 1; const was = d.cities.york.unrest + unrestChange(d, "york"); turn(d); expect(d.cities.york.unrest).toBe(Math.max(0, was) + 10); expect(d.news.find((n) => n.real)?.title).toMatch(/king is taken/);
+    const d = start(); calm(d); d.turn = turnAt("winter", 1140) - 1; const was = d.cities.york.unrest + unrestChange(d, "york"); turn(d); expect(d.cities.york.unrest).toBe(Math.max(0, was) + 10); expect(d.news.find((n) => n.title === "Every city of England: unrest +10")?.text).toMatch(/The king is taken/); expect(chronicle(d.turn)[0].title).toBe("The king is taken");
   });
 });
 
@@ -430,6 +462,14 @@ describe("campaign screens", () => {
   it("R-274: the realm page explains the numbers on the map", () => { begun(); hit("[data-go=realm]"); expect(root.querySelector(".legend")!.textContent).toMatch(/Companies in an army.*townsfolk who.d fight.*Unrest rising, falling/); });
   it("R-263: one tap arms a whole army", () => {
     begun(); const s = now(), a = led(s.campaign, "hild"); s.campaign.cities.york.buildings.push("smithy"); s.campaign.silver.england = 5000; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit(`g[data-army="${a.id}"]`); hit("[data-all=armour]"); expect(led(now().campaign, "hild").companies.every((u) => u.armour === 1)).toBe(true);
+  });
+  it("R-332, R-334: a besieged city says what has stopped, and offers the way out", () => {
+    const d = start(); calm(d); const camp = led(d, "wymond"), a = led(d, "hild"); d.cities.northumbria.siege = { army: camp.id, turns: 1, on: 0 }; d.cities.northumbria.work = { kind: "develop", left: 2 };
+    map = new Map(); saveCampaign(store(), { campaign: d, battle: null }); open(); hit("[data-do=resume]"); hit("[data-at=northumbria]");
+    expect(root.querySelector("aside")!.textContent).toMatch(/No building, and unrest \+6/); expect(root.querySelector<HTMLButtonElement>("[data-go=work]")!.disabled).toBe(true); expect(root.querySelector("[data-go=work]")!.textContent).toMatch(/stopped by the siege/);
+    hit("[data-relieve]"); expect(root.querySelector("aside")!.textContent).toMatch(/Break the siege of Durham\?/); hit("[data-go=army]");
+    // An army next door is asked whether to fight or only to march in.
+    hit("[data-go=realm]"); hit(`[data-army="${a.id}"]`); hit("[data-at=northumbria]"); expect(root.querySelector("[data-do=march-in]")).toBeTruthy(); hit("[data-do=relieve]"); expect(root.textContent).toMatch(/The camp outside Durham/); hit("[data-do=skip-battle]"); hit("[data-do=next]"); expect(root.querySelector(".island")).toBeTruthy(); expect(root.querySelector("aside")!.textContent).toMatch(/The siege of Durham/);
   });
   it("R-258, R-260: each realm wears its colours, and turning back costs nothing", () => {
     begun(); const id = led(now().campaign, "hild").id; hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector<HTMLElement>(".roster")!.dataset.us).toBe("free"); hit("[data-do=attack]");

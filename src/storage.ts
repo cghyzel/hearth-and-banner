@@ -69,6 +69,8 @@ export function loadCampaign(store: Store | null): CampaignSave | null {
     if (!s || !c || c.version !== 4 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
     if (![c.armies, c.news, c.todo, c.trade, c.offers].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
     if (!c.armies.every((a) => Object.hasOwn(PROVINCES, a.at) && Array.isArray(a.companies) && a.companies.every((u) => Object.hasOwn(UNITS, u.type)))) return null;
+    // A fight whose armies are gone can't be fought.
+    if (c.fight && ![c.fight.army, c.fight.camp ?? c.fight.army].every((id) => c.armies.some((a) => a.id === id))) c.fight = null;
     return { campaign: c, battle: s.battle?.custom && c.fight ? s.battle : null };
   } catch { return null; }
 }

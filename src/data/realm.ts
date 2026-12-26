@@ -77,35 +77,123 @@ export const HOUSES: Record<House, { name: string; realm: Owner; age: number; oa
 };
 export const HOUSE_IDS = Object.keys(HOUSES) as House[];
 
-/** R-242: things that really happened, in the season they happened. Summer is April to September; winter is named for the year it begins in. */
-export type Happening = { when: [season: "summer" | "winter", year: number]; title: string; text: string; pop?: number; unrest?: number; /** Only here, or only this realm. */ at?: ProvinceId; realm?: RealmId };
+type Season = [season: "summer" | "winter", year: number];
+/** R-242: real events that stir the game, in the season they are heard of. The story itself is in CHRONICLE. Summer is April to September; winter is named for the year it begins in. */
+export type Happening = { when: Season; /** Its entry in CHRONICLE. */ title: string; pop?: number; unrest?: number; /** Only here, or only this realm. */ at?: ProvinceId; realm?: RealmId };
 export const HAPPENINGS: Happening[] = [
-  { when: ["winter", 1138], title: "The Battle of the Standard", text: "On 22 August 1138 the Scots lost near Northallerton. King David went home by way of Carlisle, and kept Carlisle.", unrest: -5, at: "york" },
-  { when: ["winter", 1139], title: "A guest at Arundel", text: "On 30 September 1139 the Empress Matilda landed with 140 knights. She isn't visiting.", unrest: -10, realm: "anjou" },
-  { when: ["winter", 1140], title: "The king is taken", text: "On 2 February 1141 Stephen fights at Lincoln, and loses. He is kept at Bristol, later in chains.", unrest: 10, realm: "england" },
-  { when: ["summer", 1141], title: "London shuts her out", text: "The Empress asks the Londoners for money before she is even crowned. On 24 June 1141 they ring the bells and chase her out at dinner.", unrest: 10, realm: "anjou" },
-  { when: ["summer", 1141], title: "Winchester burns", text: "On 2 August 1141 the bishop's men set fire to Winchester. It was the bishop's city.", pop: -0.1, unrest: 10, at: "wessex" },
-  { when: ["winter", 1142], title: "Out of Oxford", text: "In December 1142 the Empress leaves a besieged castle and crosses the ice on foot.", unrest: -5, realm: "anjou" },
-  { when: ["summer", 1143], title: "Two bishops", text: "On 20 June 1143 Durham's new bishop is consecrated. William Cumin, who took the castle two years ago, hasn't noticed.", unrest: 10, at: "northumbria" },
-  { when: ["winter", 1143], title: "The earl in the abbey", text: "In 1143 Stephen takes Geoffrey de Mandeville's castles and lets him go. Geoffrey throws the monks out of Ramsey Abbey and moves in.", unrest: 10, realm: "england" },
-  { when: ["winter", 1147], title: "Earl Robert dies", text: "In 1147 Robert of Gloucester dies at Bristol, in bed. Hardly anybody has managed that lately.", unrest: 10, at: "severn" },
-  { when: ["summer", 1149], title: "A knight at Carlisle", text: "On 22 May 1149 King David knights his great-nephew Henry, who is sixteen and wants England.", unrest: -5, at: "cumbria" },
-  { when: ["summer", 1153], title: "A boy king", text: "David dies at Carlisle on 24 May 1153. Malcolm, his grandson, is twelve.", unrest: 8, realm: "scotland" },
-  { when: ["winter", 1153], title: "Peace at Winchester", text: "In November 1153 it is settled: Stephen keeps the crown, and Henry gets it next. New castles are to come down.", unrest: -10 },
-  { when: ["summer", 1157], title: "Carlisle handed back", text: "In 1157 King Malcolm gives Henry the north of England. He is sixteen, and Henry asked firmly.", unrest: 10, at: "cumbria" },
-  { when: ["summer", 1160], title: "Six earls at Perth", text: "In 1160 King Malcolm comes home from Henry's war, and six of his earls besiege him.", unrest: 20, at: "alba" },
-  { when: ["summer", 1165], title: "Rain on the Berwyns", text: "In 1165 Henry marches into Wales. It rains until he marches out.", unrest: -10, at: "gwynedd" },
+  { when: ["winter", 1138], title: "The Battle of the Standard", unrest: -5, at: "york" },
+  { when: ["winter", 1139], title: "A guest at Arundel", unrest: -10, realm: "anjou" },
+  { when: ["winter", 1140], title: "The king is taken", unrest: 10, realm: "england" },
+  { when: ["summer", 1141], title: "London shuts her out", unrest: 10, realm: "anjou" },
+  { when: ["summer", 1141], title: "Winchester burns", pop: -0.1, unrest: 10, at: "wessex" },
+  { when: ["winter", 1142], title: "Out of Oxford", unrest: -5, realm: "anjou" },
+  { when: ["summer", 1143], title: "Two bishops", unrest: 10, at: "northumbria" },
+  { when: ["winter", 1143], title: "The earl in the abbey", unrest: 10, realm: "england" },
+  { when: ["winter", 1147], title: "Earl Robert dies", unrest: 10, at: "severn" },
+  { when: ["summer", 1149], title: "A knight at Carlisle", unrest: -5, at: "cumbria" },
+  { when: ["summer", 1153], title: "A boy king", unrest: 8, realm: "scotland" },
+  { when: ["winter", 1153], title: "Peace at Winchester", unrest: -10 },
+  { when: ["summer", 1157], title: "Carlisle handed back", unrest: 10, at: "cumbria" },
+  { when: ["summer", 1160], title: "Six earls at Perth", unrest: 20, at: "alba" },
+  { when: ["summer", 1165], title: "Rain on the Berwyns", unrest: -10, at: "gwynedd" },
+];
+
+/** R-331: what was really going on, season by season, whatever has become of the game's own kingdoms. See the note in 03-tasks.md. */
+export type Entry = { when: Season; /** As it is known: a day, a month or only a year. */ date: string; title: string; text: string };
+const e = (season: "summer" | "winter", year: number, date: string, title: string, text: string): Entry => ({ when: [season, year], date, title, text });
+export const CHRONICLE: Entry[] = [
+  e("summer", 1138, "May 1138", "Earl Robert changes sides", "Robert of Gloucester takes back his oath to King Stephen. The Empress Matilda is his half-sister, and he has remembered it."),
+  e("winter", 1138, "22 August 1138", "The Battle of the Standard", "The Scots lose near Northallerton, to an army gathered round a ship's mast hung with saints' banners. King David goes home by way of Carlisle, and keeps Carlisle."),
+  e("summer", 1139, "9 April 1139", "Peace at Durham", "Stephen makes King David's son Earl of Northumberland, all but Newcastle and Bamburgh. David lost the battle, but not the argument."),
+  e("summer", 1139, "24 June 1139", "Two bishops arrested", "A brawl breaks out at Stephen's court in Oxford. He arrests the bishops of Salisbury and Lincoln, and takes their castles. The Church doesn't forget it."),
+  e("winter", 1139, "30 September 1139", "A guest at Arundel", "The Empress Matilda lands with 140 knights to claim her father's crown. She isn't visiting."),
+  e("winter", 1139, "20 March 1140", "Dark at dinner", "The sun goes out at midday. The monks of Peterborough write that people lit candles to eat by."),
+  e("summer", 1140, "1140", "Talks about talks", "Stephen's brother Henry, the Bishop of Winchester, sits both sides down together. Stephen won't have the terms, and everybody goes back to the war."),
+  e("winter", 1140, "2 February 1141", "The king is taken", "Stephen fights on foot at Lincoln, and loses. He is kept at Bristol, later in chains."),
+  e("summer", 1141, "24 June 1141", "London shuts her out", "The Empress asks the Londoners for money before she is even crowned. They ring the bells and chase her out at dinner."),
+  e("summer", 1141, "2 August 1141", "Winchester burns", "The bishop's men set fire to Winchester. It was the bishop's city."),
+  e("winter", 1141, "1 November 1141", "A king for an earl", "Earl Robert was caught covering the Empress's escape from Winchester. Now he is swapped for Stephen, and both sides are back where they started."),
+  e("summer", 1142, "26 September 1142", "Stephen goes swimming", "The rivers round Oxford are too deep to wade, so Stephen's men swim. He takes the town, and shuts the Empress in the castle."),
+  e("winter", 1142, "December 1142", "Out of Oxford", "The Empress leaves the besieged castle by night and crosses the ice on foot, dressed in white against the snow. She gets clean away."),
+  e("winter", 1142, "Late 1142", "A boy at Bristol", "The Empress asked her husband for an army. He sends their son Henry, who is nine."),
+  e("summer", 1143, "20 June 1143", "Two bishops", "Durham's new bishop is consecrated. William Cumin, who took the castle two years ago, hasn't noticed."),
+  e("summer", 1143, "1 July 1143", "Night at Wilton", "Earl Robert attacks Stephen's camp at Wilton Abbey at sunset. The king gets away in the dark. His steward stays to hold them off, and is caught."),
+  e("winter", 1143, "Late 1143", "The earl in the abbey", "Stephen takes Geoffrey de Mandeville's castles and lets him go. Geoffrey throws the monks out of Ramsey Abbey and moves in."),
+  e("summer", 1144, "Summer 1144", "Normandy changes hands", "Count Geoffrey of Anjou, the Empress's husband, has taken Rouen. He is Duke of Normandy now. Stephen's barons with land there have some thinking to do."),
+  e("summer", 1144, "September 1144", "An arrow at Burwell", "Geoffrey de Mandeville, the earl in the abbey, attacks a royal castle in the Fens and is hit by an arrow. He dies of it, and no churchyard will have him."),
+  e("winter", 1144, "24 December 1144", "Edessa falls", "Zengi of Mosul takes the Christian city of Edessa. It is a long way off, but the news will empty a good many castles."),
+  e("summer", 1145, "1145", "The castle at Faringdon", "Earl Robert builds a new castle, and Stephen takes it. It was his son Philip's idea. Philip now joins the king."),
+  e("winter", 1145, "31 March 1146", "Crosses at Vézelay", "Bernard of Clairvaux preaches a new crusade in a field, because the church is too small. The King of France is the first to sign up."),
+  e("summer", 1146, "August 1146", "The earl asks a favour", "Ranulf, Earl of Chester, asks Stephen for help against the Welsh. Stephen has him put in chains until he gives his castles back."),
+  e("winter", 1146, "Early 1147", "Trouble at York", "The Pope removes William, the Archbishop of York. William's friends have burned Fountains Abbey, which didn't help his case."),
+  e("summer", 1147, "May 1147", "The fleet at Dartmouth", "Crusaders from England, Flanders and the Rhine sail for the Holy Land. They stop on the way to help the King of Portugal take Lisbon, and many of them stay."),
+  e("summer", 1147, "1147", "A loan from the enemy", "Matilda's son Henry, now fourteen, invades England with a few hired men and can't pay them. His family won't help. King Stephen settles the bill, and Henry goes home."),
+  e("winter", 1147, "31 October 1147", "Earl Robert dies", "Robert of Gloucester dies at Bristol, in bed. Hardly anybody has managed that lately."),
+  e("winter", 1147, "Early 1148", "The Empress goes home", "After more than eight years, Matilda sails for Normandy. She never comes back. The claim is her son's now."),
+  e("summer", 1148, "1148", "An abbey for a family", "Stephen and his queen found an abbey at Faversham in Kent. They mean kings of their line to be buried there."),
+  e("winter", 1148, "Late 1148", "The archbishop comes back", "Stephen banished the Archbishop of Canterbury for going to a council of the Pope's. The archbishop held court at Framlingham instead, until the king gave in."),
+  e("summer", 1149, "22 May 1149", "A knight at Carlisle", "King David knights his great-nephew Henry, who is sixteen and wants England."),
+  e("winter", 1149, "1150", "Duke Henry", "Count Geoffrey hands Normandy to his son. Henry hasn't got England yet, but he has somewhere to start from."),
+  e("summer", 1150, "1150", "Locked out of York", "Henry Murdac has been Archbishop of York for three years, and York still won't let him in. He runs the place from Ripon."),
+  e("winter", 1150, "10 November 1150", "An abbey by the Tweed", "Hugh de Morville, Constable of Scotland, founds Dryburgh Abbey. King David's borders now have four great abbeys within a day's ride."),
+  e("summer", 1151, "7 September 1151", "A fever", "Count Geoffrey of Anjou dies on the way home from seeing the King of France. Henry is eighteen, and has Anjou as well as Normandy."),
+  e("winter", 1151, "21 March 1152", "A royal marriage ends", "Louis of France and Eleanor of Aquitaine find that they are cousins. They have been married for fourteen years. She keeps Aquitaine."),
+  e("summer", 1152, "18 May 1152", "A quick wedding", "Eight weeks later Eleanor marries Henry of Anjou. He now holds more of France than its king does."),
+  e("summer", 1152, "1152", "The boy at Newbury", "Stephen threatens to hang a hostage of five unless his father gives up a castle. The father says he can make more sons. Stephen can't do it. The boy is William Marshal."),
+  e("winter", 1152, "January 1153", "Rain at Malmesbury", "Henry and Stephen line up for battle across the River Avon. The rain blows in the king's face, the river rises, and nobody much wants to fight."),
+  e("summer", 1153, "24 May 1153", "A boy king", "David dies at Carlisle after 29 years as king. Malcolm, his grandson, is twelve."),
+  e("summer", 1153, "17 August 1153", "Eustace dies", "Stephen's elder son dies suddenly, days after raiding abbey lands. The monks have a view about that. Stephen has little left to fight for."),
+  e("winter", 1153, "November 1153", "Peace at Winchester", "It is settled: Stephen keeps the crown, and Henry gets it next. New castles are to come down."),
+  e("summer", 1154, "9 May 1154", "The bridge at York", "William is Archbishop of York again. So many people come out to cheer that the bridge falls down under them. It is said nobody drowned, and that this was his doing."),
+  e("winter", 1154, "25 October 1154", "Stephen dies", "Stephen dies at Dover and is buried at Faversham, beside his wife and his son."),
+  e("winter", 1154, "19 December 1154", "King Henry II", "Henry is crowned at Westminster with Eleanor. He is twenty-one. For once nobody else claims to be king."),
+  e("summer", 1155, "7 July 1155", "The last castle", "Hugh de Mortimer won't hand back Bridgnorth. King Henry besieges three of his castles at once, and Hugh changes his mind."),
+  e("winter", 1155, "January 1156", "A battle of ships", "Somerled of Argyll fights the King of Man at sea, by night. Neither wins, so they share out the islands between them."),
+  e("winter", 1155, "1155–56", "Somebody writes it down", "The king's accounts are kept every year from now on. The rolls run almost unbroken until 1832."),
+  e("summer", 1156, "Summer 1156", "Brothers", "Henry's brother Geoffrey says Anjou was meant to be his. Henry takes his castles, then gives him a pension."),
+  e("winter", 1156, "1156", "Caught at Whithorn", "Donald, a rebel with a claim to the north of Scotland, is captured in Galloway. King Malcolm locks him up with his father."),
+  e("summer", 1157, "1157", "Carlisle handed back", "King Malcolm gives Henry the north of England. He is sixteen, and Henry asked firmly."),
+  e("summer", 1157, "Summer 1157", "An ambush in Wales", "Owain of Gwynedd's men catch King Henry in the woods. Henry of Essex drops the royal standard. Somebody will bring that up later."),
+  e("winter", 1157, "25 December 1157", "A crown outside Lincoln", "It is bad luck for a king to wear his crown inside Lincoln. Henry wears his in the suburbs."),
+  e("summer", 1158, "1158", "The chancellor goes to Paris", "Thomas Becket goes to ask for a French princess for the king's son. He brings hounds, monkeys, and wagons of English beer for the French."),
+  e("winter", 1158, "1158", "New pennies", "Henry has all the money in England melted down and struck again with his own name on it. Until now it was mostly Stephen's."),
+  e("summer", 1159, "Summer 1159", "Toulouse", "Henry marches on Toulouse with the biggest army he ever raised. Then the King of France goes inside. Henry won't attack his own lord, and goes home."),
+  e("winter", 1159, "7 September 1159", "Two popes", "The cardinals elect Alexander III. A few of them elect Victor IV. There was some pulling at the robes."),
+  e("summer", 1160, "1160", "Six earls at Perth", "King Malcolm comes home from Henry's war, and six of his earls besiege him. They don't like how well he gets on with Henry."),
+  e("winter", 1160, "2 November 1160", "A small wedding", "Henry marries his son to the King of France's daughter. The groom is five and the bride is two. She comes with castles, and Henry moves in at once."),
+  e("summer", 1161, "18 April 1161", "Canterbury falls vacant", "Archbishop Theobald dies. King Henry takes a year to fill the place. He has a friend in mind."),
+  e("winter", 1161, "About 1161", "A cathedral at St Andrews", "Bishop Arnold starts on what will be the largest church in Scotland. It is finished in 1318."),
+  e("summer", 1162, "3 June 1162", "Archbishop Becket", "Thomas Becket becomes Archbishop of Canterbury. He was made a priest the day before. King Henry expects no trouble."),
+  e("winter", 1162, "January 1163", "The king comes back", "Henry lands at Southampton. He has been abroad for more than four years, and England has run without him."),
+  e("summer", 1163, "1163", "The standard, again", "Henry of Essex is accused of dropping the flag in Wales. He fights his accuser on an island in the Thames, and is left for dead. The monks nurse him, and he joins them."),
+  e("summer", 1163, "1 July 1163", "Everybody kneels at Woodstock", "Malcolm of Scotland and the princes of Wales do homage to Henry and his small son. It settles very little."),
+  e("winter", 1163, "January 1164", "Clarendon", "Henry writes down the old customs about who judges the clergy. Archbishop Becket agrees to them, and then wishes he hadn't."),
+  e("summer", 1164, "1164", "Somerled at Renfrew", "Somerled, lord of the isles, brings a fleet up the Clyde against King Malcolm. He is killed at Renfrew."),
+  e("winter", 1164, "Late 1164", "Becket leaves by night", "On trial at Northampton, Becket walks out, dresses as a monk and crosses the Channel in a small boat. He is gone for six years."),
+  e("summer", 1165, "Summer 1165", "Rain on the Berwyns", "Henry marches into Wales with a great army. It rains until he marches out."),
+  e("winter", 1165, "9 December 1165", "William of Scotland", "King Malcolm dies at Jedburgh, aged twenty-four. His brother William is king, and will be for 49 years."),
+  e("summer", 1166, "1 August 1166", "A king without a kingdom", "Diarmait of Leinster is driven out of Ireland, and sails to Bristol to look for help. Ireland will be a long time getting over it."),
+  e("winter", 1166, "About 1167", "Students at Oxford", "Henry, still cross about Becket, tells English students to come home from Paris. Quite a few of them go to Oxford."),
+  e("summer", 1167, "10 September 1167", "The Empress dies", "Matilda dies at Rouen. She was never crowned in England, but her son was. Her tomb says her best work was her children."),
+  e("winter", 1167, "27 March 1168", "The Marshal's first war", "The Earl of Salisbury is killed in an ambush in Poitou. His nephew William Marshal, the boy from Newbury, is captured. Queen Eleanor buys him back."),
+  e("summer", 1168, "1168", "A letter to France", "King William has quarrelled with Henry, and sends messengers to the King of France. Nothing comes of it this time."),
+  e("winter", 1168, "6 January 1169", "Nearly, at Montmirail", "Becket kneels to King Henry and submits, “saving God's honour”. They were three words too many, and the peace is off."),
+  e("summer", 1169, "May 1169", "Landing at Bannow Bay", "Norman knights from Wales land in Ireland to put Diarmait back. A few hundred men take Wexford."),
+  e("winter", 1169, "Late 1169", "No kiss at Montmartre", "Henry and Becket agree on nearly everything. Becket asks for the kiss of peace to seal it. Henry won't give it."),
+  e("summer", 1170, "14 June 1170", "Two kings at once", "Henry has his son crowned while he is still alive himself, by the Archbishop of York. Crowning kings is Canterbury's job, and Becket is furious."),
 ];
 
 /** Who really ruled, by the season it began in. */
-type Reign = [season: "summer" | "winter", year: number, who: string];
+type Reign = [...Season, who: string];
 const REIGNS: Record<"England" | "Scotland", Reign[]> = {
   England: [["summer", 1138, "Stephen"], ["winter", 1140, "Stephen, captured at Lincoln in February"], ["summer", 1141, "Stephen, a prisoner, while Matilda claims the crown"], ["winter", 1141, "Stephen"], ["winter", 1154, "Henry II"], ["summer", 1170, "Henry II, and his son crowned beside him"]],
   Scotland: [["summer", 1138, "David I"], ["summer", 1153, "Malcolm IV"], ["winter", 1165, "William I"]] };
 export const turnAt = (season: "summer" | "winter", year: number) => (year - START_YEAR) * 2 + +(season === "winter");
 /** "summer 1141", or "winter 1140–41", which runs into the next year. */
 export const named = (turn: number) => { const y = START_YEAR + Math.floor(turn / 2); return turn % 2 ? `winter ${y}–${String(y + 1).slice(2)}` : `summer ${y}`; };
-export const realRulers = (turn: number) => { const who = (l: Reign[]) => l.filter(([s, y]) => turnAt(s, y) <= turn).at(-1)![2]; return `In the real ${named(turn)}. England: ${who(REIGNS.England)}. Scotland: ${who(REIGNS.Scotland)}.`; };
+/** R-251 */
+export const realRulers = (turn: number) => (["England", "Scotland"] as const).map((land) => ({ land, who: REIGNS[land].filter(([s, y]) => turnAt(s, y) <= turn).at(-1)![2] }));
+export const chronicle = (turn: number) => CHRONICLE.filter((x) => turnAt(...x.when) === turn);
 
 /** R-310: one good for each province. What it does is for the whole realm that has it. */
 export type Good = { name: string; text: string };

@@ -230,7 +230,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-233** No realm SHALL win more than six in ten campaigns when the computer plays all three.
 - **R-240** THE GAME SHALL save the campaign after every order and resume it, in the middle of a battle too. The single battles SHALL stay playable on their own.
 - **R-241** The campaign SHALL fit at 1210×834 and 834×1210. The map SHALL NOT scroll.
-- **R-242** Real events SHALL touch the campaign in their time, and be marked as real.
+- **R-242** Real events SHALL touch the campaign in their time. The game's news SHALL say what changed and where; it SHALL point to the story behind it, which belongs to the chronicle (R-331).
 - **R-243** WHEN a city of the player's is besieged or turns defiant, the news SHALL say so. The turn SHALL NOT be called quiet while a city is unsettled.
 - **R-244** The player SHALL see who would defend each of their own cities, and what a project adds to income before paying for it.
 - **R-245** A stormed fortress SHALL keep its level but be breached until repaired. The player SHALL be able to spend silver to calm a city, once a turn.
@@ -239,7 +239,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-248** The screen SHALL say how long the winning provinces have been held, and the news SHALL say when the count is broken.
 - **R-249** Yielding a city SHALL ask first. Townsfolk beaten in a storm SHALL turn out at half strength for the next turn.
 - **R-250** The screen SHALL name the player's cities that have no army while an enemy army is next door, and SHALL say before an attack what one more city adds to unrest everywhere.
-- **R-251** The news SHALL name the real rulers of England and Scotland for the season, and say when a king was a prisoner.
+- **R-251** The chronicle SHALL name the real rulers of England and Scotland for the season, and say when a king was a prisoner.
 - **R-252** Rivals SHALL learn crafts, and SHALL think harder before leaving a threatened city empty.
 - **R-253** The player SHALL be able to let a city go, after being asked, when no army is in it and it isn't besieged.
 - **R-254** In winter, an army SHALL lose men on its way to an attack and lose twice as many outside a besieged city, and the map and the attack page SHALL show that it is winter.
@@ -316,6 +316,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-328** A truce SHALL cost double while the other side is camped outside one of the buyer's cities, and SHALL NOT be sold by realms sworn against the buyer.
 - **R-329** Rivals SHALL want clearly better odds before they attack a realm that holds two provinces or fewer.
 - **R-330** The Talk page SHALL offer only what can be agreed, with the likeliest choice along the bottom, and SHALL give each realm's envoy a line that fits how things stand.
+- **R-331** Each season's news page SHALL carry one or two dated entries of real history, on a card of their own that looks unlike the game's news and comes after it.
+- **R-332** WHILE a city is besieged, its work SHALL stand still and no new work SHALL be started there. It SHALL go on from where it stopped once the siege is over.
+- **R-333** A siege SHALL add unrest to the city every season, named among the causes.
+- **R-334** An army inside a besieged city, or in a friendly city next door, SHALL be able to attack the besiegers in their camp: a battle without walls or townsfolk. A win SHALL end the siege, and the beaten army SHALL NOT attack again that season. A loss SHALL leave the siege standing. Rivals SHALL do the same to the player's camps, and the player MAY lift the siege instead of fighting.
 
 ## Sound
 

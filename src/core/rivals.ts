@@ -1,6 +1,6 @@
 import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, unitOf, type TypeId } from "../data/units";
-import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, feast, generals, jobs, march, might, raise, raises, random, ransom, refillOne, seat, setTax,
+import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, equip, equipCost, feast, generals, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, random, ransom, refillOne, seat, setTax,
   startWork, transfer, unrestChange, watch, tell, lordName, engines, isWinter, type Army, type Campaign } from "./campaign";
 import { deal, giveNotice, peace, trading, wares } from "./trade";
 
@@ -9,6 +9,8 @@ const BOLD = 1;
 /** And when it settles in to starve them out. */
 const SIEGE = 0.65;
 const SURE = 1.4;
+/** How much stronger it wants to be before it goes for a camp outside its walls. */
+const RELIEF = 1.4;
 /** How much more it wants before leaving a threatened city empty, and before marching in winter. */
 const RISK = 1.5, SNOW = 0.15;
 /** How much surer it wants to be before it ends a trade, for each good the partner sends. */
@@ -70,7 +72,7 @@ function troops(d: Campaign, r: RealmId) {
 }
 function works(d: Campaign, r: RealmId) {
   for (const p of citiesOf(d, r).sort((x, y) => d.cities[y].pop - d.cities[x].pop)) {
-    const x = d.cities[p]; if (x.work) continue;
+    const x = d.cities[p]; if (x.work || x.siege) continue;
     const open = jobs(d, p).filter((j) => !j.why && j.cost + 30 <= d.silver[r]);
     const worth = (j: (typeof open)[number]) => random(d) * 2 + (j.kind === "fortify" && x.breach ? 4 : j.kind === "study" ? 6 : j.kind === "develop" ? 4.5 - 0.5 * x.dev : j.kind === "fortify" ? (foes(d, r, p).length ? 3 - x.fort * 0.8 : 0) : j.what === "market" ? 4 : j.what === "church" ? (x.unrest > 20 ? 5 : 2) : j.what === "smithy" ? 3 : 2.8);
     const best = open.map((j) => [worth(j), j] as const).sort((m, n) => n[0] - m[0])[0]?.[1];
@@ -94,6 +96,9 @@ function command(d: Campaign, r: RealmId, a: Army) {
   });
   const targets = all.filter((t) => !t.partner);
   const risky = alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
+  // R-334: a camp outside one of its own cities comes first, if it can be beaten. From next door, only when its own city is safe.
+  const camp = [a.at, ...near].filter((p) => relievers(d, r, p).includes(a) && (p === a.at || !risky)).map((p) => ({ p, odds: (mine * (p === a.at ? 1 - shutIn(d, a) : 1)) / Math.max(1, might(armyOf(d, d.cities[p].siege!.army)!.companies)) })).filter((t) => t.odds > RELIEF).sort((x, y) => y.odds - x.odds)[0];
+  if (camp && a.companies.length >= 3 && attempt(() => relieve(d, r, a.id, camp.p))) return;
   // R-282: nobody sits outside hungry walls for ever.
   const starved = (p: ProvinceId) => d.cities[p].siege?.army === a.id && d.cities[p].siege!.turns >= 3;
   // Some commanders gamble, so a storm isn't always settled before it starts.
