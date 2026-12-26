@@ -1,5 +1,5 @@
 import { ANGER, BIG, FAITHLESS, GOODS, KEPT, PARTED, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TOLL, type Owner, type ProvinceId, type RealmId } from "../data/realm";
-import { RIOT, armyOf, citiesOf, income, pair, seat, tell, truceLeft, whenOf, type Campaign } from "./campaign";
+import { RIOT, armyOf, strays, citiesOf, income, pair, seat, tell, truceLeft, whenOf, type Campaign } from "./campaign";
 
 /** Where a good comes from: a city of theirs, an independent neighbour, or a trade partner. */
 export type Source = "own" | "near" | RealmId;
@@ -126,7 +126,7 @@ export function swear(d: Campaign, a: RealmId, b: RealmId) {
   // Whoever has sold the player a truce keeps it.
   if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${The(a)} and ${the(b)} keep the peace with each other now. ${free.length === 2 ? "Both will come for you, from next season." : free.length ? `${The(free[0])} will come for you from next season, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
 }
-const lift = (d: Campaign, a: RealmId, b: RealmId) => { for (const p of PROVINCE_IDS) { const x = d.cities[p], by = x.siege && d.armies.find((k) => k.id === x.siege!.army); if (by && [a, b].includes(by.owner as RealmId) && [a, b].includes(x.owner as RealmId)) { x.siege = null; if ([a, b].includes(d.you)) tell(d, `The siege of ${PROVINCES[p].city} is lifted`, "Friends now, for as long as it lasts.", { at: p }); } } };
+const lift = (d: Campaign, a: RealmId, b: RealmId) => { for (const p of PROVINCE_IDS) { const x = d.cities[p], by = x.siege && d.armies.find((k) => k.id === x.siege!.army); if (by && [a, b].includes(by.owner as RealmId) && [a, b].includes(x.owner as RealmId)) { x.siege = null; if ([a, b].includes(d.you)) tell(d, `The siege of ${PROVINCES[p].city} is lifted`, "Friends now, for as long as it lasts.", { at: p }); } } strays(d); };
 
 /** R-318: what a rival does about it each turn. With the player it only ever asks. */
 export function deal(d: Campaign, r: RealmId, chance: () => number) {

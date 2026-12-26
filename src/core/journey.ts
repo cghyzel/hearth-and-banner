@@ -6,7 +6,7 @@ import { autoResolve, decide } from "./tactics";
 
 export type Rating = { battle: number; outcome: string; fun?: number; hard?: number; clear?: number; note?: string };
 export type Kit = "arms" | "armour";
-export type Company = { id: number; type: TypeId; men: number; arms: number; armour: number };
+export type Company = { id: number; type: TypeId; men: number; arms: number; armour: number; /** R-347: a general's stars, put here when a battle is set up. */ rank?: number; /** R-349: a point for each battle, and one for each company beaten. */ xp?: number };
 type Purse = { army: Company[]; silver: number; forHire: TypeId[] };
 export type Journey = Purse & {
   version: 5; seed: number; stage: "muster" | "battle" | "result" | "story" | "done"; index: number; tries: number;
@@ -14,7 +14,7 @@ export type Journey = Purse & {
   /** A battle from the campaign, with its own enemy and ground. */
   custom?: Custom;
 };
-export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean; /** The city defended has nowhere for its generals to run. */ cornered?: boolean; /** R-334: a fight over a besiegers' camp, not a city. */ camp?: boolean; /** Whose colours each side wears: yours, then theirs. */ sides?: [string, string]; /** R-272: how likely the captains are to hold, when defending. */ hope?: number };
+export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean; /** The city defended has nowhere for its generals to run. */ cornered?: boolean; /** R-334: a fight over a besiegers' camp, not a city. */ camp?: boolean; /** Whose colours each side wears: yours, then theirs. */ sides?: [string, string]; /** R-272: how likely the captains are to hold, when defending. */ hope?: number; /** R-362: whom the other side keeps in reserve. */ spare?: Placement[] };
 
 const FULL = 100;
 /** R-80: hired companies arrive a little short of full strength. */
@@ -37,7 +37,7 @@ export const RAISED = 60;
 export type Wary = { id: number; col: number; stand?: TypeId };
 export function arrange(army: Company[], wary?: Wary, width: 3 | 4 = 4): Placement[] {
   const newest = army.filter(isGeneral).at(-1)?.type;
-  const leaders = ([newest, "aldith", "maud", "hild", "duncan", "wymond", "cadell", "voss", "mabel"] as TypeId[]).filter((t, i, l) => l.indexOf(t) === i && army.some((c) => c.type === t))
+  const leaders = ([newest, "aldith", "maud", "hild", "duncan", "wymond", "voss", ...army.filter(isGeneral).sort((x, y) => (y.rank ?? 0) - (x.rank ?? 0)).map((c) => c.type)] as TypeId[]).filter((t, i, l) => l.indexOf(t) === i && army.some((c) => c.type === t))
     // A general with few men left gives way to a stronger one.
     .sort((x, y) => +(army.find((c) => c.type === x)!.men < WEAK) - +(army.find((c) => c.type === y)!.men < WEAK)).slice(0, 2);
   const able = army.filter((c) => !isGeneral(c) || leaders.includes(c.type));
@@ -146,13 +146,13 @@ export const wages = (army: Company[]) => WAGE * army.filter((c) => !isGeneral(c
 /** R-89: the prize, less what the survivors are owed. */
 export const payday = (j: Journey) => Math.max(0, scenario(j).prize - wages(homecoming(j)));
 
+/** The company as it stood in the last battle, if it was on the field. */
+const stood = (j: Journey, id: number) => { const i = j.line.findIndex((p) => p.id === id); return j.battle!.units.find((u) => u.side === "player" && u.cid === id) ?? (i < 0 ? null : unit(j.battle!, `p${i + 1}`)); };
 /** R-82: who comes home, and how many. */
 export function homecoming(j: Journey): Company[] {
-  const b = j.battle!;
   return j.army.flatMap((c) => {
-    const i = j.line.findIndex((p) => p.id === c.id);
-    if (i < 0) return [isGeneral(c) ? { ...c, men: Math.min(FULL, c.men + 20) } : c]; // R-97
-    const u = unit(b, `p${i + 1}`);
+    const u = stood(j, c.id);
+    if (!u) return [isGeneral(c) ? { ...c, men: Math.min(FULL, c.men + 20) } : c]; // R-97
     if (u.gone === "fallen") return [];
     const men = u.troops + Math.floor((c.men - u.troops) / 3);
     return [{ ...c, men: Math.min(FULL, Math.max(isGeneral(c) ? 40 : 1, men)) }];
@@ -183,11 +183,13 @@ export function setLine(j: Journey, line: Placement[]): Journey {
   return { ...j, line };
 }
 
+/** R-361: everybody who isn't in the line. In a campaign battle they wait in reserve. */
+export const spareOf = (j: Journey) => j.army.filter((c) => !j.line.some((p) => p.id === c.id));
 export function begin(j: Journey): Journey {
   const problem = lineProblem(j);
   if (problem) throw new Error(problem);
-  const s = scenario(j);
-  return { ...j, stage: "battle", auto: false, battle: createBattle(j.line.map((p) => { const c = company(j, p.id)!; return { ...p, troops: c.men, arms: c.arms, armour: c.armour }; }), s.enemy, s.field, j.seed + j.index * 101 + j.tries * 977) };
+  const s = scenario(j), ready = (p: Placement): Placement => { const c = company(j, p.id)!; return { ...p, troops: c.men, arms: c.arms, armour: c.armour, ...(c.rank ? { rank: c.rank } : {}) }; };
+  return { ...j, stage: "battle", auto: false, battle: createBattle(j.line.map(ready), s.enemy, s.field, j.seed + j.index * 101 + j.tries * 977, j.custom?.sides ? { player: spareOf(j).map((c) => ready({ id: c.id, type: c.type, row: 0, col: 0 })), enemy: j.custom.spare ?? [] } : undefined) };
 }
 
 const settle = (j: Journey, battle: Battle): Journey => ({ ...j, battle, stage: battle.outcome ? "result" : "battle" });
@@ -216,7 +218,7 @@ function homeward(j: Journey): string[] {
   const after = homecoming(j), men = (l: Company[]) => l.reduce((n, c) => n + c.men, 0);
   const lost = j.army.filter((c) => !after.some((x) => x.id === c.id)).map((c) => unitOf(c.type, folkOf(c, ours(j))).name);
   const back = men(after) - men(j.army.flatMap((c) => {
-    const i = j.line.findIndex((p) => p.id === c.id), u = i < 0 ? null : unit(j.battle!, `p${i + 1}`);
+    const u = stood(j, c.id);
     return !u ? [c] : u.gone === "fallen" ? [] : [{ ...c, men: u.troops }];
   }));
   if (!scenario(j).prize) return lost.length ? [`Lost: ${lost.join(", ")}.`] : [];

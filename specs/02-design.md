@@ -62,7 +62,7 @@ Gear follows the date: kite shields and nasal helms in 1138, bascinets in 1432, 
 Shields carry a plain wavy band, no real family's arms. One badge is worded, the rest are icons; words are in the side panel.
 
 ## Known simplifications
-No income from land yet: silver comes only from battles and ransoms, standing in for the campaign map. No veterans. All characters are invented. Most companies are 100 troops; a few enemy ones are
+No income from land yet: silver comes only from battles and ransoms, standing in for the campaign map. No veterans. All characters in the set battles are invented. Most companies are 100 troops; a few enemy ones are
 larger or smaller, and say so at the muster.
 
 ## Campaign
@@ -83,7 +83,7 @@ One turn is a season. Summer is for marching: in winter an army loses 8% on its 
 
 **Simplified from history.** Three realms last until 1170, whatever happened to the real ones. Eleven broad provinces. Carlisle starts Scottish (sources
 disagree on how firmly in 1138). Exeter starts Angevin for balance; Stephen had retaken it in 1136. Chester and Winchester start with nobody, since their lords
-played both sides. Gwynedd is on its own. All generals are invented.
+played both sides. Gwynedd is on its own. Campaign generals are real people (see "Real generals").
 Winchester was Stephen's too, and Matilda didn't land until 1139. Crafts are things a city learns to do well, not inventions: stone-throwers, stone keeps and tallies were all known by 1138.
 **Real events used:** the Standard 1138, Arundel 1139, Lincoln, London and Winchester 1141, Oxford 1142, Durham's two bishops 1143, Geoffrey de Mandeville at Ramsey 1143, Robert of Gloucester 1147, Henry's knighting 1149, King David's
 death and the Winchester peace 1153, the north handed back 1157, the earls at Perth 1160, Henry in Wales 1165. No dated famine or plague was found for these years, so none is claimed.
@@ -96,7 +96,7 @@ England: close order, from the dismounted knights at Northallerton in 1138. Scot
 The Angevins: paid soldiers and Welsh troops, who fought for Robert of Gloucester at Lincoln in 1141; Gwent's bowmen are praised by Gerald of Wales, writing late in the century. No kilts and no tartan, which come centuries later.
 
 **Liberties taken with the building and the people.** Cities can grow by half in ten years; the real rise for England and Wales was nearer a quarter in the whole century. A castle takes a season; Newcastle's keep took about five years.
-Bangor's keep is assumed. Generals' nicknames are invented. Losses of 8% and 14% are game figures. "Men-at-arms" is a later term, used here only in the set battles.
+Bangor's keep is assumed. The names generals earn in the field are invented. Losses of 8% and 14% are game figures. "Men-at-arms" is a later term, used here only in the set battles.
 Hired men served every side in this war, and Stephen's Flemings were the best known; making them the Angevins' rule is a game choice. Gerald of Wales described the bows of Gwent about 1190, so theirs are read backwards to 1138. Burgh crossbows, Lothian riders and Hill archers are invented labels, and we found no record of crossbows in Scotland this early. Red hair and bare legs are shorthand.
 The story of the Empress chased from her dinner comes from a chronicler on Stephen's side; William of Malmesbury, on hers, says she withdrew in good order. Heirs who inherit a general's nickname are a game choice.
 
@@ -117,3 +117,17 @@ The min-maxer's scripts, 80 campaigns each: attacking partners at will wins outr
 **Checked by the history reader.** Carlisle's silver, Weardale's lead, Dean's iron, Devon's tin and London's wine (landed there, not made) are well attested. Salt, wool, cattle, herring and grain are defensible. Oak for Bangor is the weakest: hardly anything is known of what Wales sold then. Most bulk trade really went by sea; roads keep it on the map. The embargo has a cousin in Gerald of Wales, who in the 1190s advised cutting off corn, cloth and salt from the Welsh. Tolls on goods were real. The league and the envoys are invented.
 
 **Balance after the siege changes.** 272 computer campaigns before and after, same seeds: a realm reached 8 provinces in 45%, from 40%, and was wiped out in 27%, from 23%; both within chance. Halving a besieged city's silver was tried first, and gave 47% and 29%, with a wider final gap (4.1 provinces against 3.4), because it hurts whoever is already losing. It loses a quarter instead. A careful player, 72 campaigns each: outright wins 28%, from 25%.
+
+**Balance with lasting losses and reserves.** Losses that last, townsfolk in reserve, people needed for growth and slower building all help whoever defends. At first a careful player won outright in 1 of 72 campaigns, from 28% before. Cities now turn out one company of townsfolk fewer, no more than two companies wait in reserve, and on Normal the other realms collect 15% less from their cities. On those terms the careful player, letting captains fight, finished ahead in 27 of 48 campaigns and won outright in 7. Before that last change, in 84 computer campaigns, a realm reached 8 provinces in 26% and was wiped out in 17%, with 21 battles each.
+**After five playtesters (UI, history, min-maxer, gamer, QA).** Two of them found developing a city was never worth its silver, so each level adds 25% to what a city pays, not 15%. Refills cost 30% more and take people from the city, because throwing a weak army at the walls first was nearly free. An army shut in an angry city now breaks out if it can win: three companies had held eight for two seasons. A careful player, 64 campaigns: ahead at the end in 35, 7 of them outright, wiped out in 5. Computer campaigns, 54: a realm reached 8 provinces in 25% and was wiped out in 12%.
+**Heard and left:** the sixth province costs a third of city pay, which the gamer called a punishment and the min-maxer called the one thing that stopped a blitz. Losses before the player's first order stay, as first blows are already 20% weaker.
+**A city taken** is set back, not reset: one building burned, a level lost only with the people for it, unfinished work a season behind.
+**Left as it was:** the history reader wanted slower growth in population. It would make a harder game harder still, so growth stays, and is listed among the liberties.
+
+### Real generals
+Fifteen people of the time, each with an heir or two, most of them real sons, daughters or nephews. The history was checked on the web in December 2026.
+- **Events that bring them** are told as they happened: Queen Matilda at Dover (1138), William fitz Duncan after Clitheroe, Miles of Gloucester going over to the Empress (1139), Somerled, Ranulf taking Lincoln by a trick (winter 1140), William of Ypres, Mabel of Gloucester and the exchange of prisoners (1141), Richard de Clare and Ireland (1166).
+- **Ours, not history's:** what they say, their faces, their talents, the troops they lead and their price. No portrait of any of them from life is known.
+- **Liberties:** Baldwin de Redvers was in exile when 1138 began. Mabel and Queen Matilda directed wars and did not fight in the line. Heirs come when the game's general dies, not when the real one did.
+- **Less certain:** sources differ on several birth years, on when Miles changed sides, and on the marriage that makes William de Mandeville Aumale's heir.
+- **Not real people:** the six generals of the set battles.

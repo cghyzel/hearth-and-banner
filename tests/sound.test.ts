@@ -18,7 +18,8 @@ const clips = (c: { clip: string }[]) => c.map((x) => x.clip);
 describe("sound", () => {
   it("R-304: every kind of company has a sound when it strikes", () => {
     const want: Partial<Record<TypeId, string[]>> = { archers: ["bow", "arrows"], longbowmen: ["bow", "arrows"], hild: ["bow", "arrows"], crossbows: ["crossbow"], mabel: ["crossbow"], handgunners: ["handgun"], maud: ["handgun"], cannon: ["cannon"] };
-    for (const id of Object.keys(UNITS) as TypeId[]) expect([id, clips(blow(id))]).toEqual([id, want[id] ?? ["sword"]]);
+    const like = { bows: "archers", crossbows: "crossbows" } as Record<string, TypeId>;
+    for (const id of Object.keys(UNITS) as TypeId[]) expect([id, clips(blow(id))]).toEqual([id, want[id] ?? want[like[UNITS[id].household ?? ""]] ?? ["sword"]]);
   });
   it("R-304: the hook and commands sound like themselves", () => {
     expect(clips(blow("billmen", false, SKILLS.hook.name))).toEqual(["hook"]);

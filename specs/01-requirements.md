@@ -24,7 +24,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-132** A company left with four men or fewer SHALL break and run.
 - **R-133** Foot companies SHALL reach only the enemy opposite and those one column either side, or the nearest if nobody is that close.
   Riders SHALL reach the whole enemy front and any back-row company with nobody in front of it, wherever it stands. (The owner:
-  "backline units should be attackable by cavalry if there is not a frontline unit ahead of them".)
+  "backline units should be attackable by cavalry if there is not a frontline unit ahead of them".) A mounted general's own order SHALL keep to
+  the same rule: nobody rides past a company that still stands.
 - **R-134** Locked shields SHALL also shelter the company right behind the one that calls them.
 - **R-136** Aldith SHALL be able to stand in for a company beside or behind her: until she acts again, she SHALL take half
   of a blow aimed at that company alone, and she SHALL strike back if it was hand to hand. Volleys, wide swings,
@@ -200,7 +201,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-200** THE GAME SHALL let the player choose England, Scotland or the Angevins, and run from summer 1138 to winter 1170, with a summer turn and a winter turn each year.
 - **R-201** The map SHALL show 11 provinces of Britain, each with a city, its owner and any armies in it. Neighbours SHALL be plain to see.
 - **R-202** The same seed and the same orders SHALL always give the same campaign.
-- **R-203** An army SHALL be led by one or two generals, hold up to 8 companies, and move or attack once a turn, to a neighbouring province.
+- **R-203** An army SHALL hold up to 8 companies, two of them generals at most, and move or attack once a turn, to a neighbouring province.
 - **R-204** Entering a province held by another realm or by nobody SHALL mean a battle, fought by the rules of the battle system, unless it is undefended.
 - **R-205** A battle between rivals SHALL be settled by the same rules, without the player.
 - **R-206** Losses SHALL last. Companies can be hired, refilled and better equipped in the realm's own cities, for silver.
@@ -212,7 +213,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-213** Unrest SHALL rise with tax, recent conquest, levies and distance from the capital, and fall with an army present, a church, a fortress and
   low tax. The screen SHALL list every cause.
 - **R-214** At 75 unrest a city SHALL pay nothing. At 100 it SHALL throw off its ruler, unless an army is there.
-- **R-215** Buildings SHALL decide which companies a city can raise.
+- **R-215** Buildings SHALL decide which companies a city can raise. A building or a new wall SHALL take 2 seasons, city growth 3 and mending a breach 1.
 - **R-216** Crafts SHALL be studied in cities, need their time to have come, and open new companies: longbows, cannon, handguns and bills. (The owner:
   guns are "part of a tech system that is built into the city management".)
 - **R-217** A fortress SHALL give its defenders better protection. Besieging SHALL wear down the defenders and their walls, at a cost to the besiegers, and
@@ -220,7 +221,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 ## Houses
 - **R-220** Each general SHALL belong to a house. WHEN one dies of age, an heir SHALL take over with the same face, company and way of fighting.
-- **R-221** Generals SHALL join only through story or conquest. A captive can be asked for an oath or ransomed.
+- **R-221** Generals SHALL join through real events (R-344) or conquest, and never be raised like troops. A captive can be asked for an oath or ransomed.
 - **R-222** A craft learned in one city SHALL serve the whole realm: siege engines, building in stone, master smiths, or clerks.
 
 ## Rivals and ending
@@ -251,8 +252,8 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-260** Turning back before an attack SHALL cost nothing.
 - **R-261** The words on the attack page SHALL come from the captains fighting it out, not from adding up strength.
 - **R-262** A rival with nobody left to lead an army SHALL be able to get its own generals back, and until then its cities SHALL turn out two more companies each.
-- **R-263** Where there is a smithy, one tap SHALL give a whole army its next step of arms or armour.
-- **R-264** Each feast SHALL make the next one in the same city dearer for a time, and an army SHALL calm a city by how many companies stay.
+- **R-263** Where there is a smithy, arms and armour SHALL be improved one company at a time. A first step SHALL cost about as much as a new company (60 silver for arms, 70 for armour), and the best about twice that (140 and 160).
+- **R-264** Each feast SHALL make the next one in the same city dearer for a time, and an army SHALL calm a city by how many companies stay (R-350).
 - **R-265** A city that is let go SHALL keep its unrest.
 - **R-266** In the campaign England, Scotland, the Angevins and the independent cities SHALL each field their own troops, with their own names, strengths, look and one rule for how they fight.
 - **R-267** The screens where a kingdom is chosen, companies are raised, a city is attacked and a company is read SHALL say what sets those troops apart.
@@ -268,7 +269,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-277** Townsfolk SHALL have their own names, dress and strength, whoever rules their city, and news of a building SHALL name the realm's own troops.
 - **R-278** A realm SHALL NOT let its own capital go.
 - **R-279** An army that marches into a besieged city SHALL only weaken from the turns it is there, and a city that beats off a storm SHALL stay weakened by the siege until the turn ends.
-- **R-280** An army that leaves a besieged city SHALL lose 10% of its men, or more once it has starved there, and the screen SHALL say so.
+- **R-280** An army inside a besieged city SHALL NOT leave it, go home or send its general to court until the siege is broken, and the screen SHALL say so. This binds rivals too.
 - **R-281** Soldiers in a city SHALL take their places before townsfolk, unless a company has fewer than 40 men.
 - **R-282** A rival that has starved a city as far as it will go SHALL be readier to storm it.
 - **R-283** Before an attack that could go either way or better, the screen SHALL say about how many men a win would cost.
@@ -327,6 +328,41 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-339** Moving companies between armies SHALL NOT get anybody round hunger, a refill that has to wait, or a defeat that season.
 - **R-340** A reload SHALL cost the player nothing: turning back before a battle stays free, and a win can still be played on. Undo SHALL never leave a page that no longer holds.
 - **R-341** The map SHALL show a tent in the besieger's colour at a besieged city. The army's page, the realm page and the news SHALL name the city the player is besieging. A besieged city SHALL NOT be called idle, and its page SHALL say when a truce would end the siege.
+
+### Generals and armies
+- **R-342** Any city of a realm SHALL be able to raise a new army without a general. Armies in one place SHALL be able to join, up to 8 companies and 2 generals, and a company SHALL be able to leave as an army of its own. An army without a general SHALL be named after the city that raised it.
+- **R-343** An army without a general SHALL march, attack and defend, but SHALL NOT besiege. Its soldiers SHALL hit 10% less hard and lose 25% more morale, and SHALL scatter when beaten. The same SHALL hold in a battle once a side has lost its last general. Townsfolk are not affected.
+- **R-344** Generals in the campaign SHALL be real people. Those not yet in the war SHALL arrive with a dated event that really happened, and offer to serve for silver. An offer SHALL last 3 seasons, after which they join somebody else. An offer for a realm past 4 provinces SHALL go to the smallest realm instead.
+- **R-345** Generals SHALL cost silver to take on and wages every season. A general at court SHALL cost nothing until they take the field again. After two seasons in a row without pay, the dearest SHALL leave.
+- **R-346** Each general SHALL have a talent that counts outside battle, shown wherever they can be chosen.
+- **R-347** A general SHALL earn stars at 2, 4 and 7 battles won, and each SHALL make their side hit 3% harder.
+- **R-348** WHEN a campaign saved before R-344 is opened, its invented generals SHALL become the real ones, with their companies, prisoners and names, and besiegers SHALL move to the province they besiege.
+- **R-349** A company SHALL gain a point for each battle and one for each company it beats, with stars at 3, 7 and 12. Each star SHALL make it hit 3% harder and lose 6% less morale. Fresh men SHALL thin the experience out.
+- **R-350** Armies SHALL take 3 off a city's unrest each season for every company, up to 9, and 3 more if a general is among them. The city's page and the army's SHALL show the figure.
+- **R-351** Every army SHALL cost 4 silver a season for supplies, and each one after the second 16 more. The army's page SHALL show what it costs. The player SHALL be able to send a whole army home, after being asked: men go back to the city's people if it is their own, and generals go to court.
+- **R-352** An army that besieges a city SHALL stand in that province until the siege ends, and then go back to where it came from. From a camp it SHALL only storm or besiege that city, or march to a city of its own.
+- **R-353** WHILE a realm besieges a city, nobody else SHALL be able to take or besiege it. They SHALL be able to attack the besiegers in their camp instead, and a win SHALL end the siege without giving them the city.
+- **R-354** WHILE a battle is fought, the screen SHALL show for each side who leads it and what that does to its morale losses, or that nobody does. WHEN a general falls, it SHALL say how much morale their side lost.
+- **R-355** WHEN a company is beaten, the one shown falling SHALL look just as it did while it stood: the same people, gear and number of men.
+
+### War and growth
+- **R-356** A city SHALL need 150,000 people to grow to development 2, 220,000 for 3, 320,000 for 4 and 420,000 for 5. Until then the city's work page SHALL say how many it needs and how many it has. A city that loses people SHALL keep the level it has.
+- **R-357** A stormed city SHALL lose 15% of its people. A besieged city SHALL NOT grow, and SHALL lose 4% of its people each season. The attack page SHALL say so.
+- **R-358** The player SHALL be able to stop a city's work, even in a siege, after a second tap. All its silver SHALL come back in the season it was ordered, and half after that.
+- **R-359** An army of two companies or more SHALL be split in one go by tapping the companies that leave. The page SHALL say who leads each part and what the second army costs. Somebody SHALL stay.
+
+### Holding a city
+- **R-360** Losses SHALL last from one attack to the next. Whoever holds a city SHALL get back a fifth of the men lost, and a quarter of the beaten who ran SHALL be taken and fill gaps in the companies that fought, never beyond the men they had. Townsfolk SHALL still feel 60% of their losses a season later. The news SHALL say how many joined.
+- **R-361** WHEN a city is attacked, the player SHALL arrange up to 8 companies from the armies there and the townsfolk together. The next 2 SHALL wait in reserve, on either side, and the attack page SHALL count them.
+- **R-362** WHILE a company has fallen and others wait, either side SHALL be able to send one into any empty place, on its own turn and at no cost. The newcomer SHALL act from the next round. A side SHALL NOT give up while it has a reserve.
+- **R-363** A stormed city SHALL be set back, not reset. Its newest building SHALL burn, and cost half the silver and one season to repair. Its level SHALL fall by one only if too few people are left for it. Unfinished work, but for crafts, SHALL go on for the new ruler a season behind. A city yielded without a fight SHALL lose neither people nor buildings.
+- **R-364** A besieging army SHALL NOT lose its only general or drop below 3 companies by order. One army at a time SHALL besiege a city. An army with nobody left SHALL leave the map. The siege button SHALL say when a general inside keeps hunger away.
+- **R-365** On Normal, the other realms SHALL collect 15% less from a city than the player would. The page where a realm is chosen SHALL say so.
+- **R-366** The cost shown for each army SHALL add up to what all the armies cost. The news SHALL put losses and riots first.
+- **R-367** Queen Matilda SHALL NOT swear to anybody but Stephen; her heirs may. Ranulf of Chester SHALL join whoever holds Chester, or the Angevins if nobody does.
+- **R-368** Each development level SHALL add a quarter to the silver a city pays.
+- **R-369** Refilling a company SHALL take people from the city it stands in, at the same rate as raising one. A prisoner asked for an oath SHALL NOT be ransomed in the same season.
+- **R-370** The game SHALL say what a general really adds to upkeep before the player takes them on, and what joining two armies saves.
 
 ## Sound
 

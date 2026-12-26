@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Action, type Battle, type Placement, type Unit, canSwap, createBattle, current, damage, forced, loadState, forecast, legalActions, perform, reachable, reloading, unit } from "../src/core/battle";
+import { type Action, type Battle, type Placement, type Unit, alive, canSwap, createBattle, current, damage, forced, loadState, forecast, legalActions, perform, reachable, reloading, targets, unit } from "../src/core/battle";
 import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
@@ -197,6 +197,13 @@ describe("jobs", () => {
     expect(sees("axemen", 3)).toEqual(["e3", "e4"]);
     expect(sees("axemen", 0, [at("spearmen", 0, 3)])).toEqual(["e1"]); // nobody near: they go to the nearest
   });
+  it("R-133: a mounted general's own order can't pass a standing company either", () => {
+    const foe: Placement[] = [{ type: "spearmen", row: 0, col: 0 }, { type: "archers", row: 1, col: 0 }, { type: "archers", row: 1, col: 1 }];
+    for (const type of ["wymond", "henry", "ypres", "miles"] as const) {
+      const b = createBattle([{ type, row: 0, col: 0 }], foe, dry, 1), me = alive(b, "player")[0];
+      expect(targets(b, "command", me).map((u) => `${u.row}${u.col}`).sort()).toEqual(["00", "11"]);
+    }
+  });
   it("R-133: in the first battle Wymond can charge the uncovered archers at once", () => {
     const j = begin(newJourney(1)), b = turn(j.battle!, j.battle!.units.find((u) => u.type === "wymond")!.id);
     expect(reachable(b, current(b)).some((u) => u.type === "archers")).toBe(true);
@@ -249,6 +256,12 @@ describe("jobs", () => {
     expect(Math.abs(other.max - 3 * caller.max)).toBeLessThanOrEqual(3);
     expect(forecast(a, { kind: "attack", target: "p1" })).toHaveLength(1); // nobody shares the caller's own
     expect(forecast(turn(a, "e2"), { kind: "skill", target: "p2" })).toHaveLength(1); // aimed bolts ignore cover
+  });
+  it("R-137: a company covered by another shares arrows, but no blows hand to hand", () => {
+    const b = createBattle([at("menatarms", 1, 1), at("spearmen", 0, 1), at("archers", 0, 2)], [at("knights", 0, 2), at("archers", 1, 0)], dry, 1); unit(b, "p3").wall = "p1";
+    const hit = (who: string) => forecast(turn(structuredClone(b), who), { kind: "attack", target: "p3" }).map((f) => f.target);
+    expect(hit("e1")).toEqual(["p3"]); expect(hit("e2")).toEqual(["p3", "p1"]);
+    const open = structuredClone(b); open.units = open.units.filter((u) => u.id !== "p2"); expect(forecast(turn(open, "e1"), { kind: "attack", target: "p3" }).map((f) => f.target)).toEqual(["p3", "p1"]);
   });
   it("R-136: Aldith cannot stand in front of a company from behind it", () => {
     const b = turn(createBattle([at("aldith", 1, 1), at("spearmen", 0, 1), at("archers", 1, 0)], [at("axemen", 0, 0)], dry, 1), "p1");

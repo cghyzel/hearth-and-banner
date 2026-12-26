@@ -1,11 +1,11 @@
-import type { TypeId } from "./units";
+import type { House, TypeId } from "./units";
+export type { House } from "./units";
 
 export type RealmId = "england" | "scotland" | "anjou";
 export type Owner = RealmId | "free";
 export type ProvinceId = "alba" | "lothian" | "cumbria" | "northumbria" | "york" | "mercia" | "gwynedd" | "severn" | "wessex" | "devon" | "london";
 export type BuildingId = "market" | "church" | "barracks" | "yard" | "stables" | "smithy";
 export type CraftId = "engines" | "masons" | "mail" | "clerks";
-export type House = "aldith" | "hild" | "duncan" | "wymond" | "voss" | "mabel" | "cadell";
 
 /** R-200: two turns a year, summer then winter. */
 export const START_YEAR = 1138, END_YEAR = 1170, END_TURN = (END_YEAR - START_YEAR) * 2 + 1;
@@ -25,29 +25,29 @@ export const REALM_IDS = Object.keys(REALMS) as RealmId[];
 
 export type Province = { name: string; city: string; owner: Owner; pop: number; dev: number; fort: number; unrest: number; near: ProvinceId[]; home?: House; note: string };
 export const PROVINCES: Record<ProvinceId, Province> = {
-  alba: { name: "Alba", city: "Perth", owner: "scotland", pop: 26, dev: 2, fort: 1, unrest: 5, near: ["lothian"], home: "duncan", note: "One road in, and it's a long one." },
-  lothian: { name: "Lothian", city: "Edinburgh", owner: "scotland", pop: 24, dev: 2, fort: 3, unrest: 5, near: ["alba", "cumbria", "northumbria"], home: "wymond", note: "A rock with a castle on it, and Scotland behind it." },
-  cumbria: { name: "Cumbria", city: "Carlisle", owner: "scotland", pop: 18, dev: 2, fort: 2, unrest: 20, near: ["lothian", "northumbria", "mercia"], note: "It changes hands so often that the bells have two tunes." },
-  northumbria: { name: "Northumbria", city: "Durham", owner: "england", pop: 16, dev: 2, fort: 2, unrest: 10, near: ["lothian", "cumbria", "york"], home: "aldith", note: "Thornbeck stands here, with the Thornes in it." },
-  york: { name: "Yorkshire", city: "York", owner: "england", pop: 22, dev: 2, fort: 1, unrest: 10, near: ["northumbria", "mercia"], home: "hild", note: "Wool, grain, and forty farms with long memories." },
-  mercia: { name: "Mercia", city: "Chester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["cumbria", "york", "gwynedd", "severn", "london"], note: "Its earl has sworn to everybody, at one time or another." },
-  gwynedd: { name: "Gwynedd", city: "Bangor", owner: "free", pop: 14, dev: 1, fort: 2, unrest: 15, near: ["mercia", "severn"], home: "cadell", note: "Mountains, and people who know every one of them." },
-  severn: { name: "The Severn", city: "Bristol", owner: "anjou", pop: 24, dev: 2, fort: 2, unrest: 5, near: ["gwynedd", "mercia", "london", "wessex", "devon"], home: "voss", note: "The best harbour in the west." },
+  alba: { name: "Alba", city: "Perth", owner: "scotland", pop: 26, dev: 2, fort: 1, unrest: 5, near: ["lothian"], home: "somerled", note: "One road in, and it's a long one." },
+  lothian: { name: "Lothian", city: "Edinburgh", owner: "scotland", pop: 24, dev: 2, fort: 3, unrest: 5, near: ["alba", "cumbria", "northumbria"], home: "henry", note: "A rock with a castle on it, and Scotland behind it." },
+  cumbria: { name: "Cumbria", city: "Carlisle", owner: "scotland", pop: 18, dev: 2, fort: 2, unrest: 20, near: ["lothian", "northumbria", "mercia"], home: "fergus", note: "It changes hands so often that the bells have two tunes." },
+  northumbria: { name: "Northumbria", city: "Durham", owner: "england", pop: 16, dev: 2, fort: 2, unrest: 10, near: ["lothian", "cumbria", "york"], home: "espec", note: "Walter Espec's castle at Wark watched the Tweed, until the Scots starved it out." },
+  york: { name: "Yorkshire", city: "York", owner: "england", pop: 22, dev: 2, fort: 1, unrest: 10, near: ["northumbria", "mercia"], home: "aumale", note: "Wool, grain, and forty farms with long memories." },
+  mercia: { name: "Mercia", city: "Chester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["cumbria", "york", "gwynedd", "severn", "london"], home: "ranulf", note: "Its earl has sworn to everybody, at one time or another." },
+  gwynedd: { name: "Gwynedd", city: "Bangor", owner: "free", pop: 14, dev: 1, fort: 2, unrest: 15, near: ["mercia", "severn"], home: "cadwaladr", note: "Mountains, and people who know every one of them." },
+  severn: { name: "The Severn", city: "Bristol", owner: "anjou", pop: 24, dev: 2, fort: 2, unrest: 5, near: ["gwynedd", "mercia", "london", "wessex", "devon"], home: "gloucester", note: "The best harbour in the west." },
   wessex: { name: "Wessex", city: "Winchester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["severn", "devon", "london"], note: "The old capital. The treasury was here, until somebody asked for it." },
-  devon: { name: "Devon", city: "Exeter", owner: "anjou", pop: 15, dev: 2, fort: 1, unrest: 10, near: ["severn", "wessex"], home: "mabel", note: "Tin, wool and weather." },
-  london: { name: "London", city: "London", owner: "england", pop: 34, dev: 3, fort: 2, unrest: 5, near: ["mercia", "severn", "wessex"], note: "The biggest city in the island, and it knows it." },
+  devon: { name: "Devon", city: "Exeter", owner: "anjou", pop: 15, dev: 2, fort: 1, unrest: 10, near: ["severn", "wessex"], home: "baldwin", note: "Tin, wool and weather." },
+  london: { name: "London", city: "London", owner: "england", pop: 34, dev: 3, fort: 2, unrest: 5, near: ["mercia", "severn", "wessex"], home: "matilda", note: "The biggest city in the island, and it knows it." },
 };
 export const PROVINCE_IDS = Object.keys(PROVINCES) as ProvinceId[];
 /** Rivers an attacker has to wade. */
 export const FORDS: [ProvinceId, ProvinceId][] = [["lothian", "northumbria"], ["northumbria", "york"], ["gwynedd", "severn"], ["mercia", "severn"]];
 
 export const BUILDINGS: Record<BuildingId, { name: string; cost: number; turns: number; text: string; opens: TypeId[] }> = {
-  market: { name: "Market", cost: 110, turns: 1, text: "This city pays 40% more.", opens: [] },
-  church: { name: "Abbey", cost: 90, turns: 1, text: "Unrest −5 a turn. Trains a healer.", opens: ["chaplain"] },
-  barracks: { name: "Garrison", cost: 90, turns: 1, text: "", opens: ["menatarms", "axemen"] },
-  yard: { name: "Archery yard", cost: 90, turns: 1, text: "", opens: ["crossbows"] },
-  stables: { name: "Stables", cost: 120, turns: 1, text: "", opens: ["knights"] },
-  smithy: { name: "Smithy", cost: 110, turns: 1, text: "Forges better arms and armour.", opens: [] },
+  market: { name: "Market", cost: 130, turns: 2, text: "This city pays 40% more.", opens: [] },
+  church: { name: "Abbey", cost: 110, turns: 2, text: "Unrest −5 a turn. Trains a healer.", opens: ["chaplain"] },
+  barracks: { name: "Garrison", cost: 110, turns: 2, text: "", opens: ["menatarms", "axemen"] },
+  yard: { name: "Archery yard", cost: 110, turns: 2, text: "", opens: ["crossbows"] },
+  stables: { name: "Stables", cost: 145, turns: 2, text: "", opens: ["knights"] },
+  smithy: { name: "Smithy", cost: 130, turns: 2, text: "Forges better arms and armour.", opens: [] },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 /** R-222: things a city can learn, for the whole realm. */
@@ -61,20 +61,58 @@ export const CRAFT_IDS = Object.keys(CRAFTS) as CraftId[];
 /** Any city can raise these. */
 export const LEVY: TypeId[] = ["spearmen", "archers"];
 
-export const DEVELOP = { cost: [0, 100, 170, 260, 360], turns: 2 };
+/** R-356: `people` is what a city needs, in tens of thousands, before it can grow past each level. */
+export const DEVELOP = { cost: [0, 115, 195, 300, 415], turns: 3, people: [0, 15, 22, 32, 42] };
+/** R-360: what comes back to those who hold a city: a share of their own lost men, a share of the beaten who are taken and join them, and how much of the townsfolk's losses is still felt a season later. */
+export const HELD = { back: 0.2, captives: 0.25, felt: 0.6 };
+/** R-357: the share of its people a city loses to a storm, and to each season under siege. */
+export const TOLL_OF_WAR = { storm: 0.15, siege: 0.04 };
 export const FORTS = ["No walls", "Motte and ditch", "Castle keep", "Strong castle", "Curtain wall"];
-export const FORTIFY = { cost: [60, 100, 170, 260], turns: 1, repair: 50 };
+export const FORTIFY = { cost: [70, 115, 195, 300], turns: 2, repair: 50 };
 export const TAXES = [{ name: "Low", rate: 0.6, unrest: -6 }, { name: "Fair", rate: 1, unrest: 0 }, { name: "High", rate: 1.45, unrest: 9 }];
 
-export const HOUSES: Record<House, { name: string; realm: Owner; age: number; oath: string; heir: string[] }> = {
-  aldith: { name: "Thorne", realm: "england", age: 34, oath: "I'll hold your line. Don't ask me to like your songs.", heir: ["Every Thorne names a daughter Aldith. I've had the helmet since I was nine. It fits now.", "I've read her orders. They all say “hold”. I can manage that.", "They told me about the songs. I'm ready for the songs."] },
-  hild: { name: "Ravensworth", realm: "england", age: 27, oath: "Feed the farms first. Then tell me who to shoot.", heir: ["I've her bow, her book and her temper. Whose turn is it?", "The farms are fed. I checked before I came.", "I missed once, when I was seven. We don't talk about it."] },
-  duncan: { name: "mac Raith", realm: "scotland", age: 30, oath: "My people will moan. My people always moan. Where do I stand?", heir: ["He taught me the axe and all nine verses. I'm better at the axe.", "There are ten verses now. The new one's about him.", "My people are moaning, so everything is in order."] },
-  wymond: { name: "Carrow", realm: "scotland", age: 29, oath: "I know every ford you own. I may owe money at some of them.", heir: ["I've inherited the horse, the fords and the debts. The horse is good.", "I've paid off two of the debts. Don't tell the others.", "New horse, same fords. One of them has moved."] },
-  voss: { name: "Voss", realm: "anjou", age: 38, oath: "I've a very good oath I've hardly used.", heir: ["My father swore eleven oaths and kept four. I mean to beat that.", "I found a chest full of oaths. Some of them are to you.", "I'm told I have an honest face. It's new in the family."] },
-  mabel: { name: "Harcourt", realm: "anjou", age: 31, oath: "I counted your crossbows on the way in. You need more. I'll see to it.", heir: ["The accounts were in order. So were the crossbows. I begin tomorrow.", "There's a halfpenny missing from the old books. I'll find it.", "I've counted everything twice. We're one bolt over."] },
-  cadell: { name: "ap Rhys", realm: "free", age: 28, oath: "You climbed all that way to ask. Nobody has asked before.", heir: ["The mountain hasn't moved. Neither will I.", "I've walked every pass. Two of them are lies we tell the English.", "He left me the high ground. It's all I asked for."] },
+/** R-346: what a general does for the realm, apart from battle. */
+export type Talent = "calm" | "steward" | "recruiter" | "siege" | "hardy" | "keeper" | "raider";
+export const TALENTS: Record<Talent, { name: string; text: string }> = {
+  calm: { name: "Peacemaker", text: "Unrest −4 a turn in the city where they stay." },
+  steward: { name: "Steward", text: "The city where they stay pays 25% more." },
+  recruiter: { name: "Recruiter", text: "New companies and fresh men cost their army 25% less." },
+  siege: { name: "Castle-breaker", text: "When they attack, walls protect the enemy one step less." },
+  hardy: { name: "Hardy", text: "Their army loses nobody to winter marches, and half as many to sieges." },
+  keeper: { name: "Keeper", text: "Hunger doesn't weaken a besieged city while they are in it." },
+  raider: { name: "Raider", text: "60 silver for every city they take." },
 };
+export type Heir = [name: string, short: string, says: string];
+/** `realm` is whom they serve in 1138. The others come later (COMING). */
+export const HOUSES: Record<House, { short: string; realm: Owner | null; age: number; talent: Talent; oath: string; heirs: Heir[] }> = {
+  espec: { short: "Espec", realm: "england", age: 50, talent: "calm", oath: "I've buried three kings' worth of friends. I'll stand where you put me.", heirs: [["Robert de Ros", "Ros", "My uncle left the monks his money and me his border. I'll manage."]] },
+  aumale: { short: "Aumale", realm: "england", age: 32, talent: "keeper", oath: "Yorkshire has had worse lords than you. Very well.", heirs: [["William de Mandeville", "Mandeville", "I married the daughter and got the castle. Show me the walls."]] },
+  matilda: { short: "Queen Matilda", realm: null, age: 33, talent: "steward", oath: "I've won back one king already. Let's see what you're worth.", heirs: [["Marie of Boulogne", "Marie", "My mother kept lists. I have them all."]] },
+  ypres: { short: "Ypres", realm: null, age: 44, talent: "recruiter", oath: "My Flemings go where the silver goes. So far, so do I.", heirs: [["Faramus of Boulogne", "Faramus", "The Flemings know me. They'll want paying on the same day as before."]] },
+  henry: { short: "Henry", realm: "scotland", age: 24, talent: "calm", oath: "My father taught me to keep my word. I'll keep it to you.", heirs: [["William of Scotland", "William", "I've my father's horse and more of a temper."], ["David of Huntingdon", "David", "Third choice, they tell me. Let's see."]] },
+  fergus: { short: "Fergus", realm: "scotland", age: 40, talent: "recruiter", oath: "Galloway follows me, and I'll follow you. For now.", heirs: [["Uhtred of Galloway", "Uhtred", "My brother wanted this. Watch him for me."], ["Gille Brigte of Galloway", "Gille Brigte", "It should have been mine to begin with."]] },
+  fitzduncan: { short: "Fitz Duncan", realm: null, age: 44, talent: "raider", oath: "My father was a king. I'll settle for a good share.", heirs: [["William of Egremont", "Egremont", "They call me the Boy. They can stop now."]] },
+  somerled: { short: "Somerled", realm: null, age: 32, talent: "hardy", oath: "My ships can wait. Point me at something.", heirs: [["Dugald of Argyll", "Dugald", "The Isles are my father's work. I mean to keep them."], ["Ranald of the Isles", "Ranald", "My turn at the oar."]] },
+  gloucester: { short: "Robert", realm: "anjou", age: 46, talent: "siege", oath: "I swore to my sister first. But she isn't here.", heirs: [["William of Gloucester", "William", "My father liked war. I like being warm. Let's be quick."]] },
+  baldwin: { short: "Baldwin", realm: "anjou", age: 42, talent: "keeper", oath: "I held a dry castle for three months. Give me one with a well.", heirs: [["Richard de Redvers", "Redvers", "First thing: I've had the well dug deeper."]] },
+  miles: { short: "Miles", realm: null, age: 41, talent: "raider", oath: "I've changed sides once. It gets no easier. Lead on.", heirs: [["Roger of Hereford", "Roger", "It was a hunting arrow, they say. I'll be careful of friends."], ["Walter of Hereford", "Walter", "My brother's gone to the monks. You have me."]] },
+  mabel: { short: "Mabel", realm: null, age: 43, talent: "steward", oath: "I've had a king in my cellar. You don't frighten me.", heirs: [["Maud of Gloucester", "Maud", "She left me the keys, and a list of who mustn't have them."]] },
+  ranulf: { short: "Ranulf", realm: null, age: 41, talent: "siege", oath: "Of course I'll swear. I'm very good at it.", heirs: [["Hugh of Chester", "Hugh", "Father swore to everybody. I've had to write them all letters."]] },
+  cadwaladr: { short: "Cadwaladr", realm: "free", age: 38, talent: "hardy", oath: "My brother took my land. Help me look at him from higher up.", heirs: [["Cadfan ap Cadwaladr", "Cadfan", "I know the passes, and which cousin is waiting in each."]] },
+  strongbow: { short: "Strongbow", realm: null, age: 37, talent: "raider", oath: "The king won't have me, and Ireland can wait. I'm yours.", heirs: [] },
+};
+type Coming = { who: House; when: [season: "summer" | "winter", year: number]; /** Whom they come to: a realm, whoever holds a province, or the smallest realm. */ to: RealmId | ProvinceId | "smallest"; /** Whom they go to if nobody holds that place. */ or?: RealmId; title: string; text: string };
+/** R-344: generals who come through real events. What really happened is told first, and the offer follows. */
+export const COMING: Coming[] = [
+  { who: "matilda", when: ["winter", 1138], to: "england", title: "The queen takes Dover", text: "Queen Matilda shut Dover in from the land while ships from Boulogne closed the sea. The castle gave up. She'd like another." },
+  { who: "fitzduncan", when: ["summer", 1139], to: "scotland", title: "The victor of Clitheroe", text: "William fitz Duncan took the men of Galloway into Craven last year, and beat the knights sent to stop him. He is looking for more of the same." },
+  { who: "miles", when: ["winter", 1139], to: "anjou", title: "Gloucester opens its gates", text: "The Empress has landed, and Miles, who keeps Gloucester castle for Stephen, has gone over to her." },
+  { who: "somerled", when: ["summer", 1140], to: "scotland", title: "Ships from Argyll", text: "Somerled has married the King of the Isles' daughter, and has more ships than he has work for." },
+  { who: "ranulf", when: ["winter", 1140], to: "mercia", or: "anjou", title: "Lincoln taken by a trick", text: "Ranulf of Chester's wife went to call on the ladies at Lincoln castle. He came to fetch her home, and kept the castle." },
+  { who: "ypres", when: ["summer", 1141], to: "england", title: "The queen's Flemings", text: "Stephen is a prisoner, and most of his friends have gone home. William of Ypres and his Flemings have not." },
+  { who: "mabel", when: ["winter", 1141], to: "anjou", title: "A king for an earl", text: "Robert of Gloucester has been captured. His countess, Mabel, had charge of King Stephen, and the two wives arranged the exchange." },
+  { who: "strongbow", when: ["winter", 1166], to: "smallest", title: "An exiled king at Bristol", text: "Diarmait of Leinster is looking for soldiers, and Richard de Clare is looking for a fortune. He might be had for less than a kingdom." },
+];
 export const HOUSE_IDS = Object.keys(HOUSES) as House[];
 
 type Season = [season: "summer" | "winter", year: number];

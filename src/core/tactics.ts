@@ -6,7 +6,7 @@ export function worth(b: Battle, a: Action): number {
   const u = current(b);
   const t = typeOf(u);
   const mates = alive(b, u.side), foes = alive(b, u.side === "player" ? "enemy" : "player");
-  if (a.kind === "retreat" || a.kind === "wait") return -999;
+  if (a.kind === "retreat" || a.kind === "wait" || a.kind === "bring") return -999;
   if (a.kind === "guard" || (a.kind === "skill" && (t.skill === "wall" || t.skill === "brace" || t.skill === "ward"))) return defend(b, a);
   if (a.kind === "swap") {
     const other = a.col !== undefined ? undefined : mates.find((x) => x.col === u.col && x.row !== u.row);
@@ -24,7 +24,7 @@ export function worth(b: Battle, a: Action): number {
   }
   if (a.kind === "command" && t.general!.command === "hold") return defend(b, a);
   if (a.kind === "command" && t.general!.command === "whisper") {
-    const x = unit(b, a.target), loss = foes.some((f) => f.type === "aldith" || f.type === "voss") ? 18 : 24;
+    const x = unit(b, a.target), loss = foes.some((f) => typeOf(f).general?.gift === "steady") ? 18 : 24;
     return 150 - x.morale / 2 + (x.morale <= loss ? 60 : x.troops < 40 ? -40 : 0);
   }
   if (a.kind === "command" && t.general!.command === "cry") return 150;
@@ -55,7 +55,8 @@ function defend(b: Battle, a: Action): number {
 /** Picks an action. `wits` runs from 0 (guesses) to 1 (always the best it can see). Deterministic for a given battle. */
 export function decide(b: Battle, wits = 1): Action {
   let seed = (b.rng ^ 0x5bd1e995) >>> 0, best: Action = { kind: "guard" }, top = -Infinity;
-  for (const a of legalActions(b)) {
+  const all = legalActions(b), fresh = all.find((a) => a.kind === "bring"); if (fresh) return fresh; // R-362
+  for (const a of all) {
     if (a.kind === "retreat" || a.kind === "wait") continue;
     const [r, next] = roll(seed);
     seed = next;

@@ -1,11 +1,11 @@
-import { COMMANDS, EDGE, SKILLS, STEP, WAY, unitOf, folkOf, type Folk, type TypeId } from "../data/units";
+import { COMMANDS, EDGE, SKILLS, STEP, UNITS, WAY, unitOf, folkOf, type Folk, type Gift, type TypeId } from "../data/units";
 import { roll } from "./random";
 
 export type Side = "player" | "enemy";
 export type Row = 0 | 1; // 0 front, 1 back
 export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
-  id: string; type: TypeId; /** R-266: whose people they are. */ folk?: Folk; /** R-277: townsfolk. */ town?: boolean; /** Still to make their first rush. */ rush?: boolean; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
+  id: string; /** The company's own number in the campaign. Below zero for townsfolk. */ cid?: number; type: TypeId; /** R-266: whose people they are. */ folk?: Folk; /** R-277: townsfolk. */ town?: boolean; /** R-343: one of a realm's own companies, which looks to a general. */ soldier?: boolean; /** R-347, R-349 */ rank?: number; /** R-349: companies it has finished off. */ felled?: number; /** Still to make their first rush. */ rush?: boolean; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
   guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number; shot?: number };
   gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number; waited?: boolean; dragged?: boolean;
   /** R-136: who is taking the blows meant for this company. */
@@ -14,16 +14,19 @@ export type Unit = {
   kept?: { guard: boolean; brace: boolean; walled: string[]; warded: string[] };
 };
 export type Field = { ford: boolean; rain: boolean; snow?: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean; /** Whose people stand on each side. */ folk?: Record<Side, Folk> };
-export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number };
+export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number; /** R-347: stars a general has earned. */ rank?: number };
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
   rng: number; round: number; order: string[]; units: Unit[]; field: Field; outcome: Outcome | null; nightfall: boolean;
   log: string[]; mended?: Record<Side, number>; gaveUp?: boolean;
+  /** R-362: who waits in reserve on each side, and how many may stand on the field at once. */
+  spare?: Record<Side, { size: number; wait: Placement[] }>;
 };
 export type Action =
   | { kind: "attack" | "skill" | "command" | "rally"; target: string }
   | { kind: "guard" | "retreat" | "wait" }
-  | { kind: "swap"; col?: number };
+  | { kind: "swap"; col?: number }
+  | { kind: "bring"; id: number; row: Row; col: number };
 export type Event =
   | { kind: "hit"; from: string; to: string; troops: number; counter: boolean; shared?: true }
   | { kind: "morale" | "heal"; to: string; amount: number }
@@ -74,27 +77,37 @@ export const unit = (b: Battle, id: string) => b.units.find((u) => u.id === id)!
 export const current = (b: Battle) => unit(b, b.order[0]);
 const foe = (s: Side): Side => (s === "player" ? "enemy" : "player");
 const at = (b: Battle, side: Side, row: Row, col: number) => alive(b, side).find((u) => u.row === row && u.col === col);
-const leads = (b: Battle, side: Side, ...ids: TypeId[]) => alive(b, side).some((u) => ids.includes(u.type));
+const leads = (b: Battle, side: Side, gift: Gift) => alive(b, side).some((u) => UNITS[u.type].general?.gift === gift);
+/** R-343: soldiers in the campaign with no general of theirs left on the field. Townsfolk never had one. */
+export const adrift = (b: Battle, u: Unit) => !!u.soldier && !alive(b, u.side).some((x) => typeOf(x).general);
+/** R-347: what each star adds to every blow of a general's side. */
+export const STAR = 0.03, /** R-349: and what each of its own stars does for a company. */ DRILL = { hits: 0.03, morale: 0.06 }, /** R-343 */ LOST = { hits: 0.9, morale: 1.25 };
+const stars = (b: Battle, side: Side) => Math.max(0, ...alive(b, side).map((u) => (typeOf(u).general ? u.rank ?? 0 : 0)));
+const drill = (u: Unit) => (typeOf(u).general ? 0 : u.rank ?? 0);
 export const exposed = (b: Battle, u: Unit) => u.row === 0 || !at(b, u.side, 0, u.col);
 export const wading = (b: Battle, u: Unit) => b.field.ford && b.round <= WADING_ROUNDS && u.side === "player" && u.row === 0;
-export const speed = (b: Battle, u: Unit) => typeOf(u).speed - STEP.speed * u.armour + (leads(b, u.side, "wymond", "cadell") ? 1 : 0);
+export const speed = (b: Battle, u: Unit) => typeOf(u).speed - STEP.speed * u.armour + (leads(b, u.side, "swift") ? 1 : 0);
 
-export function createBattle(player: Placement[], enemy: Placement[], field: Field, seed: number): Battle {
+/** A company as it takes its place on the field. */
+const stand = (field: Field, side: Side, p: Placement, id: string): Unit => ({
+  id, ...(p.id !== undefined ? { cid: p.id } : {}), type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: unitOf(p.type, folkOf(p, field.folk?.[side])).morale, ...(folkOf(p, field.folk?.[side]) === "town" ? { town: true } : {}), ...(field.folk ? { folk: field.folk[side], rush: field.folk[side] === "scotland" } : {}),
+  guard: false, wall: null, brace: false, fury: false, ready: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
+  ...(p.rank ? { rank: p.rank } : {}), ...(field.folk && p.id !== undefined && p.id >= 0 ? { soldier: true } : {}),
+  arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0, goneAt: 0,
+});
+
+export function createBattle(player: Placement[], enemy: Placement[], field: Field, seed: number, spare?: Record<Side, Placement[]>): Battle {
   const make = (side: Side, list: Placement[]) => {
     if (!list.length || list.length > 2 * columns(field).length) throw new Error(`A side has 1 to ${2 * columns(field).length} units`);
     const slots = new Set(list.map((p) => `${p.row}${p.col}`));
     if (slots.size !== list.length || list.some((p) => ![0, 1].includes(p.row) || !columns(field).includes(p.col)))
       throw new Error("Each unit needs its own slot in the front or back row");
-    return list.map((p, i): Unit => ({
-      id: `${side[0]}${i + 1}`, type: p.type, row: p.row, col: p.col, side, troops: p.troops ?? 100, max: p.troops ?? 100, morale: unitOf(p.type, folkOf(p, field.folk?.[side])).morale, ...(folkOf(p, field.folk?.[side]) === "town" ? { town: true } : {}), ...(field.folk ? { folk: field.folk[side], rush: field.folk[side] === "scotland" } : {}),
-      guard: false, wall: null, brace: false, fury: false, ready: false, rest: { skill: 0, command: 0, rally: 0 }, gone: null, goneRound: 0,
-      arms: p.arms ?? 0, armour: p.armour ?? 0, struck: 0, goneAt: 0,
-    }));
+    return list.map((p, i) => stand(field, side, p, `${side[0]}${i + 1}`));
   };
   const b: Battle = { rng: seed >>> 0, round: 0, order: [], units: [...make("player", player), ...make("enemy", enemy)],
-    field, outcome: null, nightfall: false, log: [] };
+    field, outcome: null, nightfall: false, log: [], ...(spare && spare.player.length + spare.enemy.length ? { spare: { player: { size: player.length, wait: spare.player }, enemy: { size: enemy.length, wait: spare.enemy } } } : {}) };
   // R-19: a planned line is ready before the first blow lands.
-  for (const u of b.units) if (u.row === 0 && (field.drilled || ["menatarms", "aldith", "spearmen", "cadell"].includes(u.type))) u.guard = true;
+  for (const u of b.units) if (u.row === 0 && (field.drilled || ["shields", "spears"].includes(typeOf(u).kind))) u.guard = true;
   startRound(b);
   beginTurn(b);
   return b;
@@ -106,7 +119,35 @@ function random(b: Battle): number {
   return value;
 }
 
+// ---- Reserves (R-362) ----
+
+export const waiting = (b: Battle, side: Side) => b.spare?.[side].wait ?? [];
+/** How many companies a side counts as, for deciding when it has had enough. */
+const strength = (b: Battle, side: Side) => b.spare?.[side].size ?? b.units.filter((u) => u.side === side).length;
+/** The empty places a reserve may fill: none until somebody has fallen. */
+export const gaps = (b: Battle, side: Side): { row: Row; col: number }[] => (b.outcome || !waiting(b, side).length || alive(b, side).length >= strength(b, side) ? []
+  : ([0, 1] as Row[]).flatMap((row) => columns(b.field).filter((col) => !at(b, side, row, col)).map((col) => ({ row, col }))));
+/** Two generals at most stand on a side. */
+export const newcomers = (b: Battle, side: Side) => { const full = alive(b, side).filter((u) => typeOf(u).general).length >= 2; return waiting(b, side).filter((p) => !full || !UNITS[p.type].general); };
+/** Whom the captains would send in, and where: fighters to the front, ahead of somebody if they can, and bows behind. */
+export function bestBring(b: Battle, side: Side): Action | undefined {
+  const free = gaps(b, side), able = newcomers(b, side); if (!free.length || !able.length) return undefined;
+  const shoots = (p: Placement) => UNITS[p.type].reach === "ranged" || p.type === "chaplain", worth = (p: Placement) => (p.troops ?? 100) * (UNITS[p.type].armour + 10);
+  const l = [...able].sort((x, y) => worth(y) - worth(x)), front = free.filter((g) => !g.row).sort((x, y) => +!!at(b, side, 1, y.col) - +!!at(b, side, 1, x.col)), back = free.filter((g) => g.row).sort((x, y) => +!!at(b, side, 0, y.col) - +!!at(b, side, 0, x.col));
+  const foot = l.find((p) => !shoots(p)), bow = l.find(shoots);
+  const [p, g] = front.length && foot ? [foot, front[0]] : bow && back.length ? [bow, back[0]] : [l[0], free[0]];
+  return { kind: "bring", id: p.id!, ...g };
+}
+function enter(b: Battle, side: Side, a: Action & { kind: "bring" }): Unit {
+  const s = b.spare![side], p = s.wait.find((k) => k.id === a.id)!, u = stand(b.field, side, { ...p, row: a.row, col: a.col }, `${side[0]}${b.units.filter((k) => k.side === side).length + 1}`);
+  s.wait = s.wait.filter((k) => k !== p); u.guard = u.row === 0 && ["shields", "spears"].includes(typeOf(u).kind); b.units.push(u);
+  b.log.push(`${named(b, u)} ${one(u) ? "comes" : "come"} in from the reserve.`);
+  return u;
+}
+
 function startRound(b: Battle) {
+  // Nobody is left to give the order, so the reserve comes in on its own.
+  for (const side of ["player", "enemy"] as const) if (!alive(b, side).length) for (let a; (a = bestBring(b, side));) enter(b, side, a as Action & { kind: "bring" });
   b.round++;
   for (const u of b.units) u.waited = false;
   const keyed = alive(b).map((u) => ({ id: u.id, key: speed(b, u) + random(b) * 4 }));
@@ -157,6 +198,7 @@ export function targets(b: Battle, kind: "attack" | "skill" | "command" | "rally
     if (t.general.command === "hold") return alive(b, u.side).some((a) => a.row === 0) ? [u] : [];
     if (t.general.command === "cry") return [u];
     if (t.general.command === "relight") return alive(b, u.side).some((x) => x !== u && reloading(x)) ? [u] : [];
+    if (t.general.command === "ride") return alive(b, foe(u.side)).filter((f) => exposed(b, f)); // R-133
     return alive(b, foe(u.side));
   }
   if (!t.skill || u.rest.skill || (u.dragged && (t.skill === "wall" || t.skill === "brace" || t.skill === "ward"))) return [];
@@ -195,6 +237,7 @@ export function legalActions(b: Battle): Action[] {
   if (!u.dragged || !out.length) out.push({ kind: "guard" });
   out.push(...(canSwap(b, u) ? [{ kind: "swap" } as Action] : []), ...openings(b, u).map((col): Action => ({ kind: "swap", col })));
   if (canWait(b) && out.some((a) => a.kind !== "guard")) out.push({ kind: "wait" });
+  const fresh = bestBring(b, u.side); if (fresh) out.push(fresh);
   if (u.side === "player") out.push({ kind: "retreat" });
   return out;
 }
@@ -203,6 +246,7 @@ const isLegal = (b: Battle, a: Action) => {
   if (b.outcome) return false;
   if (a.kind === "swap" && a.col !== undefined) return openings(b, current(b)).includes(a.col);
   if (a.kind === "wait") return canWait(b);
+  if (a.kind === "bring") return newcomers(b, current(b).side).some((p) => p.id === a.id) && gaps(b, current(b).side).some((g) => g.row === a.row && g.col === a.col);
   if (a.kind === "swap") return canSwap(b, current(b));
   if (a.kind === "guard" && current(b).dragged) return legalActions(b).some((x) => x.kind === "guard");
   if (!("target" in a)) return a.kind !== "retreat" || current(b).side === "player";
@@ -221,7 +265,7 @@ function strikes(b: Battle, a: Action): Strike[] {
   const sweeps = (a.kind === "attack" && t.fixed) || (a.kind === "skill" && ["cleave", "volley", "hail"].includes(t.skill!));
   const standing = (id?: string | null) => (id ? b.units.find((x) => x.id === id && !x.gone) : undefined);
   return aim(b, a).flatMap((s) => {
-    const ward = sweeps ? undefined : standing(s.to.ward), wall = s.aimed ? undefined : standing(s.to.wall), by = ward ?? wall;
+    const ward = sweeps ? undefined : standing(s.to.ward), far = s.aimed ? undefined : standing(s.to.wall), wall = far && (typeOf(s.from).reach === "ranged" || exposed(b, far)) ? far : undefined /* only arrows reach past a standing company */, by = ward ?? wall;
     if (!by || by === s.to) return [s];
     const part = ward ? SHARE.ward : SHARE.wall;
     return [{ ...s, power: s.power * (1 - part) }, { ...s, to: by, power: s.power * part, hook: false, meant: s.to, answers: !!ward && !s.hook }];
@@ -237,7 +281,7 @@ function aim(b: Battle, a: Action): Strike[] {
   if (a.kind === "command") {
     const to = unit(b, a.target);
     const c = typeOf(u).general!.command;
-    if (c === "ride") return [{ from: u, to, power: 1.33 }];
+    if (c === "ride") return [{ from: u, to, power: 1.5 }];
     if (c === "loose") return alive(b, u.side).filter((x) => typeOf(x).reach === "ranged" && !reloading(x)).map((from) => ({ from, to, power: 0.6 }));
     return [];
   }
@@ -265,15 +309,17 @@ export function damage(b: Battle, s: Strike): number {
   if (s.charge && b.field.ford) power *= 0.7;
   n *= power;
   if (b.round === 1) n *= CLOSING;
-  if (A.gun && leads(b, s.from.side, "maud")) n *= 1.1;
+  if (A.gun && leads(b, s.from.side, "guns")) n *= 1.1;
   if (A.beats.includes(D.kind)) n *= 1 + EDGE; // R-130
   if (A.id === "spearmen") n *= s.from.row === 0 ? 1.2 : 0.85;
   if (A.reach === "ranged") {
     if (b.field.rain) n *= 0.7;
     if (s.to.row === 1 && A.id !== "longbowmen") n *= 0.8;
-    if (leads(b, s.from.side, "hild")) n *= 1.1;
+    if (leads(b, s.from.side, "bows")) n *= 1.1;
   }
-  if (A.id === "axemen" && leads(b, s.from.side, "duncan")) n *= 1.15;
+  if (A.id === "axemen" && leads(b, s.from.side, "axes")) n *= 1.15;
+  n *= (1 + STAR * stars(b, s.from.side)) * (1 + DRILL.hits * drill(s.from));
+  if (adrift(b, s.from)) n *= LOST.hits;
   if (s.from.morale < WAVER) n *= 0.8;
   if (s.from.fury) n *= 1.2;
   if (s.from.ready && !s.counter) n *= 1 + READY;
@@ -336,7 +382,7 @@ export function forecast(b: Battle, a: Action): Forecast[] {
 
 function shake(b: Battle, u: Unit, amount: number, ev: Event[]) {
   if (u.gone) return;
-  const loss = Math.round(amount * (leads(b, u.side, "aldith", "voss", "mabel") ? 0.75 : 1) * (u.folk === "free" ? WAY.home : 1));
+  const loss = Math.round(amount * (leads(b, u.side, "steady") ? 0.75 : 1) * (adrift(b, u) ? LOST.morale : 1) * (1 - DRILL.morale * drill(u)) * (u.folk === "free" ? WAY.home : 1));
   if (loss <= 0) return;
   u.morale = Math.max(0, u.morale - loss);
   ev.push({ kind: "morale", to: u.id, amount: -loss });
@@ -382,6 +428,7 @@ function hit(b: Battle, s: Strike, ev: Event[], counter = false) {
   if (s.to.troops <= 0) leave(b, s.to, "fallen", ev);
   else if (s.to.troops <= BROKEN) leave(b, s.to, "fled", ev);
   else shake(b, s.to, jolt(s, n), ev);
+  if (unit(b, s.to.id).gone) s.from.felled = (s.from.felled ?? 0) + 1;
 }
 
 export function perform(before: Battle, a: Action): { battle: Battle; events: Event[] } {
@@ -396,6 +443,10 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
   if (a.kind === "retreat") {
     b.log.push("You sound the retreat.");
     b.outcome = "retreat";
+    return { battle: b, events: ev };
+  }
+  if (a.kind === "bring") { // it costs nobody's turn, and they act from the next round
+    ev.push({ kind: "word", from: enter(b, u.side, a).id, text: "Comes in" });
     return { battle: b, events: ev };
   }
   if (a.kind === "wait") {
@@ -451,8 +502,8 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
     say(COMMANDS[c].name);
     if (c === "hold") for (const x of alive(b, u.side)) if (x.row === 0) { if (!x.dragged) x.guard = true; lift(x, 12, ev); }
     if (c === "whisper" || c === "cry") {
-      const n = Math.round((c === "cry" ? 12 : 24) * (leads(b, foe(u.side), "aldith", "voss", "mabel") ? 0.75 : 1));
-      const steady = alive(b, foe(u.side)).find((x) => x.type === "aldith" || x.type === "voss");
+      const n = Math.round((c === "cry" ? 12 : 24) * (leads(b, foe(u.side), "steady") ? 0.75 : 1));
+      const steady = alive(b, foe(u.side)).find((x) => typeOf(x).general?.gift === "steady");
       b.log.push(`${c === "cry" ? "Every company facing them" : named(b, unit(b, a.target))} ${c === "cry" || one(unit(b, a.target)) ? "loses" : "lose"} ${n} morale${steady && (c === "cry" || steady !== unit(b, a.target)) ? `; ${typeOf(steady).name} steadies them` : ""}.`);
     }
     if (c === "relight") for (const x of alive(b, u.side)) if (x !== u) x.rest.shot = 0; // R-119
@@ -495,11 +546,11 @@ export const mends = (b: Battle, id: string) => given(current(b), unit(b, id), f
 /** R-33: the beaten side still has somebody on the field, but no hope. */
 export const yielded = (b: Battle) => !!b.gaveUp || !b.nightfall && (b.outcome === "win" ? alive(b, "enemy") : b.outcome === "loss" ? alive(b, "player") : []).length > 0;
 const troops = (b: Battle, side: Side) => alive(b, side).filter((u) => u.type !== "chaplain").reduce((n, u) => n + u.troops, 0);
-const helpless = (b: Battle, side: Side) => alive(b, side).every((u) => u.type === "chaplain")
-  || (alive(b, side).length <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 || alive(b, side).length === 1 ? 2 : 4)); // R-107
+const helpless = (b: Battle, side: Side) => !waiting(b, side).length && (alive(b, side).every((u) => u.type === "chaplain")
+  || (alive(b, side).length <= strength(b, side) * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 || alive(b, side).length === 1 ? 2 : 4))); // R-107
 
 /** R-273: one more company lost, and the rest may give up. */
-export const brink = (b: Battle, side: Side) => { const n = alive(b, side).length - 1; return n > 0 && n <= b.units.filter((u) => u.side === side).length * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 ? 1.5 : 3); };
+export const brink = (b: Battle, side: Side) => { const n = alive(b, side).length - 1; return !waiting(b, side).length && n > 0 && n <= strength(b, side) * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 ? 1.5 : 3); };
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"
