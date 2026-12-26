@@ -106,3 +106,32 @@ export const turnAt = (season: "summer" | "winter", year: number) => (year - STA
 /** "summer 1141", or "winter 1140–41", which runs into the next year. */
 export const named = (turn: number) => { const y = START_YEAR + Math.floor(turn / 2); return turn % 2 ? `winter ${y}–${String(y + 1).slice(2)}` : `summer ${y}`; };
 export const realRulers = (turn: number) => { const who = (l: Reign[]) => l.filter(([s, y]) => turnAt(s, y) <= turn).at(-1)![2]; return `In the real ${named(turn)}. England: ${who(REIGNS.England)}. Scotland: ${who(REIGNS.Scotland)}.`; };
+
+/** R-310: one good for each province. What it does is for the whole realm that has it. */
+export type Good = { name: string; text: string };
+export const GOODS: Record<ProvinceId, Good> = {
+  alba: { name: "Cattle", text: "Refilling companies costs 25% less." },
+  lothian: { name: "Herring", text: "Your cities grow half as fast again." },
+  cumbria: { name: "Silver ore", text: "+15 silver a turn." },
+  northumbria: { name: "Lead", text: "Walls and castles cost 25% less." },
+  york: { name: "Wool", text: "Your cities pay 6% more." },
+  mercia: { name: "Salt", text: "Armies lose a third fewer men to winter and sieges." },
+  gwynedd: { name: "Oak", text: "Buildings cost 20% less." },
+  severn: { name: "Iron", text: "Arms and armour cost 25% less, and less to keep." },
+  wessex: { name: "Grain", text: "Unrest −2 a turn in all your cities." },
+  devon: { name: "Tin", text: "Crafts cost 25% less." },
+  london: { name: "Wine", text: "Feasts cost a third less." },
+};
+/** R-330: what a realm's envoy says when you talk. Invented, like the envoys. */
+export const ENVOYS: Record<RealmId, { friend: string; open: string; cold: string; sworn: string }> = {
+  england: { friend: "Your wagons are on time. The king has remarked on it.", open: "The king would rather count your silver than your spears.", cold: "The king is busy. He'll be busy for some time.", sworn: "We'll hold our end. The king has said so in front of witnesses." },
+  scotland: { friend: "Good roads, fair weights. My king has nothing to complain of, and has tried.", open: "It's a long way to come and say no. So ask.", cold: "You've had a long ride for nothing. The soup is hot, at least.", sworn: "Your fight's our fight. Until it's finished, mind." },
+  anjou: { friend: "The Empress calls you useful. She doesn't say that to many.", open: "The Empress will hear you. Stand up straight.", cold: "The Empress remembers. It's what she does best.", sworn: "She has chosen her friends for this one. Try to deserve it." } };
+/** R-315, R-317: provinces that make a realm too big to trade with. */
+export const BIG = 6;
+/** Silver for each good that comes from a trade partner, and how long a broken word is remembered. */
+export const TOLL = 10, FAITHLESS = 8, /** Unrest in every city of whoever does it. */ ANGER = 10;
+/** Seasons a rival keeps a new agreement at least, and seasons before two realms that parted openly will trade again. */
+export const KEPT = 2, PARTED = 4;
+/** R-317: while a league stands, its cities turn out this many more companies of townsfolk, and the big realm's pay this much less. */
+export const LEAGUE = { help: 1, embargo: 1 / 3 };

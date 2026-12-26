@@ -292,6 +292,31 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-301** The result of a battle SHALL show both sides' losses side by side, as figures and a list.
 - **R-302** WHEN the turn is about to end with something undone, each city named SHALL come with a button that goes to it, and each idle city SHALL open on its work.
 
+## Goods, trade and treaties
+(The owner: "Each province should have unique resources that can flow from trade partners, but the game should still center around map control. This will help balance bigger factions snowballing".)
+
+- **R-310** Each province SHALL have one good found nowhere else, and each good SHALL have one plain effect on the whole realm that has it.
+- **R-311** A realm SHALL have the good of every city it holds, unless that city is besieged or in riot.
+- **R-312** An independent city SHALL sell its good to every realm that holds two provinces next to it, unless it is besieged.
+- **R-313** WHILE two realms trade, each SHALL have the other's own goods wherever a road runs from the good's city to its own capital through lands that belong to the two of them or to nobody. A third realm's land, a siege or a riot on the way SHALL cut the road. Each good that arrives SHALL also bring silver.
+- **R-314** Goods bought from an independent city SHALL NOT be passed on, and having a good twice SHALL count once.
+- **R-315** Nobody SHALL trade with a realm that holds 6 provinces or more, and a trade agreement SHALL end when either side reaches that.
+- **R-316** Marching on or besieging a trade partner SHALL end the agreement, raise unrest by 10 in every city of whoever did it, and for 8 seasons nobody SHALL trade with them or sell them a truce. Ending an agreement openly SHALL cost no trust, and SHALL keep the peace until the next season; the two SHALL NOT trade again for 4 seasons.
+- **R-317** WHILE a realm holds 6 provinces or more, the other two SHALL be able to swear a league against it: they trade, can't attack each other, rivals in it go for the big realm first, from the season after it is sworn, and each of their cities turns out one more company of townsfolk. It SHALL end when that realm is smaller again, when a member grows as big or falls, with two seasons of peace after it. News of a league that began and ended in the same season SHALL be told once.
+- **R-324** A rival SHALL NOT attack a trade partner without ending the trade first, and SHALL keep a new agreement for 2 seasons at least. The news SHALL tell the player while there is still a turn to prepare.
+- **R-318** Rivals SHALL trade, offer agreements and join leagues by the same rules, and an offer to the player SHALL come in the news with a button to accept it. Nothing SHALL be signed for the player.
+- **R-319** The screen SHALL show each city's good on the map and its effect on the city page, which goods the player has and why, and for each other realm what trade would bring to both sides before it is signed.
+- **R-320** Roads that carry the player's trade SHALL be marked on the map. A cut road SHALL be said to be cut, and by whom or at which city. Goods that stop or start coming while the others move SHALL be news, with the reason and the silver.
+- **R-321** The attack page SHALL say which new good winning the city would bring.
+- **R-322** With trade and treaties, computer campaigns SHALL end closer than without them: fewer realms at 8 provinces, and a smaller gap between first and second.
+- **R-323** A campaign saved before there was trade SHALL go on.
+- **R-325** WHILE a realm holds 6 provinces or more and has a rival left, its cities SHALL pay a third less, whether or not there is a league.
+- **R-326** Each realm SHALL have one trade partner at a time. Two realms SHALL NOT sign while either besieges the other, nor for 4 seasons after either takes a city from the other. Whatever stands in the way SHALL be said, with the date it ends where there is one.
+- **R-327** The attack page SHALL say, first and in figures, which goods and how much silver the attack or the siege would cost.
+- **R-328** A truce SHALL cost double while the other side is camped outside one of the buyer's cities, and SHALL NOT be sold by realms sworn against the buyer.
+- **R-329** Rivals SHALL want clearly better odds before they attack a realm that holds two provinces or fewer.
+- **R-330** The Talk page SHALL offer only what can be agreed, with the likeliest choice along the bottom, and SHALL give each realm's envoy a line that fits how things stand.
+
 ## Sound
 
 - **R-303** Battles SHALL be silent until the player turns sound on with a button on the battle screen, and the choice SHALL be remembered. Tapping it SHALL NOT disturb the turn on screen.

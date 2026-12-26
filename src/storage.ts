@@ -64,8 +64,10 @@ export function loadCampaign(store: Store | null): CampaignSave | null {
   try {
     const s = JSON.parse(store?.getItem(`${KEY}-campaign`) ?? "null") as CampaignSave | null, c = s?.campaign;
     if (c) older(c);
+    // R-323: begun before there was trade.
+    if (c) { c.trade ??= []; c.dealt ??= {}; c.league ??= null; c.broke ??= {}; c.offers ??= []; c.askedYou ??= {}; }
     if (!s || !c || c.version !== 4 || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
-    if (![c.armies, c.news, c.todo].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
+    if (![c.armies, c.news, c.todo, c.trade, c.offers].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
     if (!c.armies.every((a) => Object.hasOwn(PROVINCES, a.at) && Array.isArray(a.companies) && a.companies.every((u) => Object.hasOwn(UNITS, u.type)))) return null;
     return { campaign: c, battle: s.battle?.custom && c.fight ? s.battle : null };
   } catch { return null; }

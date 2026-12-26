@@ -84,8 +84,8 @@ export function startAt(seed: number, index = 0, narrow = false): Journey {
 // ---- Camp ----
 export const company = (j: Journey, id: number | undefined) => j.army.find((c) => c.id === id);
 /** R-83: what it costs to bring a company back to strength, or as near as the silver goes. */
-export function refillCost(c: Company, silver = Infinity): { men: number; cost: number } {
-  const each = UNITS[c.type].price * 0.5 / FULL, men = Math.min(FULL - c.men, Math.floor(silver / each));
+export function refillCost(c: Company, silver = Infinity, share = 1): { men: number; cost: number } {
+  const each = UNITS[c.type].price * 0.5 * share / FULL, men = Math.min(FULL - c.men, Math.floor(silver / each));
   return { men, cost: Math.ceil(men * each) };
 }
 export const kitCost = (c: Company, kit: Kit, j?: { index: number }): number | null => (j && j.index >= LATER ? LATE_KIT_COST : KIT_COST)[c[kit]] ?? null;

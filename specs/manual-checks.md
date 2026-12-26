@@ -22,3 +22,5 @@
 - [ ] R-292 In a battle of twelve or more companies the battlefield stays still as the attack order gets shorter.
 - [ ] R-299 On the iPad, both ways up, the bar with the main choice stays at the bottom of the panel while the rest scrolls, on the city, work, raising, attack and end-of-turn pages.
 - [ ] R-304 With sound on, on the iPad: blows and shots are heard as they land, at both speeds, and a long battle isn't tiring to listen to.
+- [x] R-322 Run `scripts/simulate-snowball.ts` against the version before trade (figures in `02-design.md`).
+- [ ] R-319 On the iPad, the goods on the map can be told apart at arm's length, and a trade road is easy to follow.

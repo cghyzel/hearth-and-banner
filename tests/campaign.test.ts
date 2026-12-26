@@ -60,7 +60,7 @@ describe("campaign", () => {
     const d = start(), a = led(d, "aldith"), u = a.companies[1]; u.men = 60; d.silver.england = 500;
     refillOne(d, "england", a.id, u.id); expect(u.men).toBe(100); expect(d.silver.england).toBeLessThan(500);
     expect(() => equip(d, "england", a.id, u.id, "armour")).toThrow(/smithy/);
-    d.cities.northumbria.buildings.push("smithy"); const n = d.silver.england, cost = equipCost(d, u, "armour")!; equip(d, "england", a.id, u.id, "armour"); expect(u.armour).toBe(1); expect(d.silver.england).toBe(n - cost);
+    d.cities.northumbria.buildings.push("smithy"); const n = d.silver.england, cost = equipCost(d, "england", u, "armour")!; equip(d, "england", a.id, u.id, "armour"); expect(u.armour).toBe(1); expect(d.silver.england).toBe(n - cost);
     march(d, "england", led(d, "hild").id, "mercia"); const j = autoBattle(begin(fightJourney(d))), men = led(d, "hild").companies.reduce((x, k) => x + k.men, 0); finish(d, j);
     expect(d.armies.filter((x) => x.companies.some((k) => k.type === "hild")).reduce((x, k) => x + k.companies.reduce((y, z) => y + z.men, 0), 0)).toBeLessThan(men);
   });
@@ -102,7 +102,7 @@ describe("cities", () => {
     const pays = income(d, "york"); d.crafts.england.push("clerks"); expect(income(d, "york")).toBeGreaterThan(pays);
   });
   it("R-254: winter costs an army men on the way to an attack, and more outside a besieged city", () => {
-    const lost = (turn: number, siege: boolean) => { const d = start(), a = led(d, "hild"); d.turn = turn; if (siege) besiege(d, "england", a.id, "mercia"); else march(d, "england", a.id, "mercia"); return 100 - a.companies[1].men; };
+    const lost = (turn: number, siege: boolean) => { const d = start(), a = led(d, "aldith"); d.cities.mercia.owner = "anjou"; d.turn = turn; if (siege) besiege(d, "england", a.id, "lothian"); else march(d, "england", a.id, "lothian"); return 100 - a.companies[1].men; };
     expect(lost(0, false)).toBe(0); expect(lost(1, false)).toBe(8); expect(lost(0, true)).toBe(7); expect(lost(1, true)).toBe(14);
     const d = start(), a = led(d, "hild"); d.turn = 1; march(d, "england", a.id, "northumbria"); expect(a.companies[1].men).toBe(100);
   });
@@ -120,7 +120,7 @@ describe("knowing in time", () => {
     const all = d.news.map((n) => n.title); expect(all).toContain("Durham is besieged"); expect(all).toContain("London is defiant");
   });
   it("R-245: a stormed fortress is breached until repaired, and a feast calms a city once a turn", () => {
-    const d = start(); calm(d); d.cities.london.breach = true; expect(walls(d, "london")).toBe(0); d.silver.england = 400; expect(jobs(d, "london").find((j) => j.kind === "fortify")!.cost).toBe(50);
+    const d = start(); calm(d); d.cities.london.breach = true; expect(walls(d, "london")).toBe(0); d.silver.england = 400; expect(jobs(d, "london").find((j) => j.kind === "fortify")!.cost).toBe(40);
     startWork(d, "england", "london", "fortify"); d.cities.york.unrest = 60; feast(d, "england", "york"); expect(d.cities.york.unrest).toBe(45); expect(() => feast(d, "england", "york")).toThrow(/One feast/);
     turn(d); expect(d.cities.london).toMatchObject({ breach: false, fort: 2 }); expect(d.cities.york.feast).toBe(false);
   });
@@ -130,7 +130,7 @@ describe("sieges and storms", () => {
   it("R-246: a siege ends with its army, or with a truce", () => {
     const camp = () => { const d = start(); const a = led(d, "wymond"); d.cities.northumbria.siege = { army: a.id, turns: 1, on: 0 }; return { d, a }; };
     const m = camp(); march(m.d, "scotland", m.a.id, "alba"); expect(m.d.cities.northumbria.siege).toBeNull();
-    const t = camp(); buyTruce(t.d, "england", "scotland"); expect(t.d.cities.northumbria.siege).toBeNull();
+    const t = camp(); t.d.silver.england = 900; buyTruce(t.d, "england", "scotland"); expect(t.d.cities.northumbria.siege).toBeNull();
     const s = camp(); expect(() => besiege(s.d, "england", led(s.d, "aldith").id, "lothian")).toThrow(/shut in/);
     const price = trucePrice(t.d, "england", "anjou"); expect(trucePrice(t.d, "england", "scotland")).toBeGreaterThan(price);
   });
@@ -208,7 +208,7 @@ describe("round three", () => {
     const d = start(); calm(d); const a = led(d, "hild"), storm = (to: "mercia" | "gwynedd") => { a.acted = false; d.cities[to].fort = 0; for (const u of a.companies) Object.assign(u, { men: 100, arms: 2, armour: 2 }); march(d, "england", a.id, to); d.armies = d.armies.filter((x) => x.owner !== "free"); autoFight(d); expect(d.cities[to].owner).toBe("england"); };
     d.silver.england = 2000; for (let i = 0; i < 2; i++) { d.cities.york.raised = 0; for (const t of ["spearmen", "archers"] as const) raise(d, "england", a.id, t); }
     storm("mercia"); expect(fame(d, "hild")).toEqual([]); storm("gwynedd"); expect(fame(d, "hild")).toEqual(["Taker of Bangor"]); expect(d.news.some((n) => /Taker of Bangor/.test(n.title))).toBe(true);
-    d.turn = 1; expect(marchLoss(d, a)).toBe(0); expect(marchLoss(d, led(d, "aldith"))).toBeCloseTo(0.08);
+    d.turn = 1; expect(marchLoss(d, a)).toBe(0); expect(marchLoss(d, led(d, "aldith"))).toBeCloseTo(0.08 * 2 / 3);
     d.lords.hild.kept = "york"; expect(unrestCauses(d, "gwynedd").find(([w]) => /held a city/.test(w))![1]).toBe(-5);
   });
   it("R-261: the words on the attack page come from fighting it out, and leave the dice alone", () => {

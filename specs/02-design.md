@@ -71,9 +71,12 @@ larger or smaller, and say so at the muster.
 | `src/data/realm.ts` | Provinces, realms, buildings, crafts, houses, events. Every campaign number that isn't a rule |
 | `src/core/campaign.ts` | Pure, seeded rules: orders, turns, unrest, income, battles in and out |
 | `src/core/rivals.ts` | What the other realms do |
+| `src/core/trade.ts` | Goods, the roads they travel, trade, and leagues |
+| `src/art/goods.ts` | A picture for each province's good |
 | `src/ui/campaign.ts` | Title, map and city screens |
 | `src/art/map.ts` | The map, drawn in code |
 | `scripts/simulate-campaign.ts` | Whole campaigns played by the computer |
+| `scripts/simulate-snowball.ts` | Whether whoever gets ahead stays ahead |
 
 A campaign battle is a `Journey` with a `custom` scenario, so the battle screen, tests and Auto are the ones already in use.
 One turn is a season. Summer is for marching: in winter an army loses 8% on its way to an attack and 14% outside a besieged city, not 7%. Cities grow and build faster than real ones did.
@@ -96,3 +99,19 @@ The Angevins: paid soldiers and Welsh troops, who fought for Robert of Glouceste
 Bangor's keep is assumed. Generals' nicknames are invented. Losses of 8% and 14% are game figures. "Men-at-arms" is a later term, used here only in the set battles.
 Hired men served every side in this war, and Stephen's Flemings were the best known; making them the Angevins' rule is a game choice. Gerald of Wales described the bows of Gwent about 1190, so theirs are read backwards to 1138. Burgh crossbows, Lothian riders and Hill archers are invented labels, and we found no record of crossbows in Scotland this early. Red hair and bare legs are shorthand.
 The story of the Empress chased from her dinner comes from a chronicler on Stephen's side; William of Malmesbury, on hers, says she withdrew in good order. Heirs who inherit a general's nickname are a game choice.
+
+**Goods, trade and treaties (R-310 to R-323).** Everything hangs on the map. A good belongs to a province, and travels by road through the two partners' lands and independent ones, so a third realm, a siege or a riot can cut it. Chester sits on nearly every road.
+A small partner gets more from a big one than it gives. At 6 provinces nobody trades with a realm, and the other two can swear a league: peace, trade, one more company of townsfolk in each of their cities, and a third off what the big realm's cities pay. Peace from ending a trade lasts until the next season; from a league's end, two seasons.
+
+**Balance with trade.** The computer played all three realms to 1170, 200 campaigns before and 200 after. A realm reached 8 provinces at some point in 30%, down from 54%. A realm was wiped out in 30%, down from 59%. The final gap between first and second fell from 5.3 provinces to 3.4. The first realm to hold 5 finished first in 38%, down from 49%. Battles: 20 a campaign, from 22. The most provinces at the end: Scotland 58, England 52, the Angevins 52, level 38.
+A careful player with captains fighting, 90 campaigns before and 144 after: outright wins 22%, from 24%; ahead at the end 47%, from 56%; wiped out 9%, from 18%.
+Tried and dropped: leagues from 5 provinces, and leagues that only attack harder, which made for more swings and no fewer runaways; and rivals that broke a trade without warning, which was as well balanced but felt like a cheat the first time it was played. Rivals now give a season's notice. When they were too loyal, battles fell by two thirds, so they end a trade when a siege looks promising and don't sign again for 8 seasons.
+
+**Liberties taken with goods.** Carlisle's silver, Weardale's lead, Cheshire's salt, the Forest of Dean's iron, Devon's tin, Yorkshire's wool and London's wine were all real trades of the time or close to it. Cattle for Perth, herring for Edinburgh, grain for Winchester and oak for Bangor are the game's choices. One good each is a simplification, as is trade between realms at war. The league and the embargo are invented.
+
+**What eleven playtesters changed (December 2026).** Signing was always the right answer, so each realm now has one partner and the first turn is a choice. Destroying the weaker rival switched the league off just as somebody ran away with the game, so the lost third of city pay no longer depends on a league. Signing in the middle of a siege sent the besiegers home for nothing. Breaking a word was shorter-lived than parting honestly (6 seasons against 8), so the numbers changed places in effect: 8 and 4.
+One partner each made leaders run away more often, because trade had been keeping the peace: a realm reached 8 provinces in 53% of 100 campaigns. Stronger penalties didn't help. Rivals that hesitate before finishing a realm with two provinces or fewer (R-329) did.
+**Balance after the changes**, on fresh seeds. 204 computer campaigns: a realm reached 8 provinces in 38%, was wiped out in 22%; the final gap was 3.1 provinces; the first to hold 5 finished first in 30%; 27 battles each. Ends: Scotland 65, England 63, the Angevins 49, level 27. A careful player, 288 campaigns: outright wins 17%, ahead 50%, wiped out 6%. On Hard, 48 campaigns: outright 8%, ahead 40%.
+The min-maxer's scripts, 80 campaigns each: attacking partners at will wins outright 20% (35% before), ending trades openly 15% (18% before). Waiting at 5 provinces until clearly stronger is still the best plan found, ahead in 64%; most of those are decided in 1170, not by conquest.
+
+**Checked by the history reader.** Carlisle's silver, Weardale's lead, Dean's iron, Devon's tin and London's wine (landed there, not made) are well attested. Salt, wool, cattle, herring and grain are defensible. Oak for Bangor is the weakest: hardly anything is known of what Wales sold then. Most bulk trade really went by sea; roads keep it on the map. The embargo has a cousin in Gerald of Wales, who in the 1190s advised cutting off corn, cloth and salt from the Welsh. Tolls on goods were real. The league and the envoys are invented.
