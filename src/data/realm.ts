@@ -55,7 +55,7 @@ export const TALENTS: Record<Talent, { name: string; text: string }> = {
   keeper: { name: "Keeper", text: "Hunger doesn't weaken a besieged city while they are in it." },
   raider: { name: "Raider", text: "60 silver for every city they take." },
 };
-export type HouseOf = { short: string; realm: Owner | null; age: number; talent: Talent; oath: string; heirs: Heir[] };
+export type HouseOf = { short: string; realm: Owner | null; age: number; talent: Talent; oath: string; /** Whom they serve, when it is none of the realms. */ serves?: string; heirs: Heir[] };
 export type Heir = [name: string, short: string, says: string];
 export type Coming = { who: House; /** Told in place of the text when they join this realm. */ said?: { realm: RealmId; text: string }; /** They go wherever this general is. The event itself needs them taken prisoner from the realm they began in. */ husband?: { who: House; of: RealmId }; when: [season: "summer" | "winter", year: number]; /** Whom they come to: a realm, whoever holds a province, or the smallest realm. */ to: RealmId | ProvinceId | "smallest"; /** Whom they go to if nobody holds that place. */ or?: RealmId; title: string; text: string; /** Said when the game has gone another way. */ also?: string };
 /** R-388: what a governor costs a season, how many a realm can have, and what most of them take off unrest. */

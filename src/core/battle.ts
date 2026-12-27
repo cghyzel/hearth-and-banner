@@ -552,7 +552,7 @@ const helpless = (b: Battle, side: Side) => !waiting(b, side).length && (alive(b
   || (alive(b, side).length <= strength(b, side) * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 || alive(b, side).length === 1 ? 2 : 4))); // R-107
 
 /** R-273: one more company lost, and the rest may give up. */
-export const brink = (b: Battle, side: Side) => { const n = alive(b, side).length - 1; return !waiting(b, side).length && n > 0 && n <= strength(b, side) * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 ? 1.5 : 3); };
+export const brink = (b: Battle, side: Side) => { const n = alive(b, side).length - 1; return !waiting(b, side).length && n > 0 && n <= strength(b, side) * 3 / 8 && troops(b, side) < troops(b, foe(side)) / (b.round >= 7 || n === 1 ? 1.5 : 3); };
 
 /** R-24: words are free, blows cost the turn. */
 export const isFree = (b: Battle, a: Action) => a.kind === "rally"

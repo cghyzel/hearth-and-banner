@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { late, joined, joining, GROWN, draws, oathChance, GENTLE, dismiss, keeperIn, garrison, refund, stopWork, room, armyName, drilled, FORGE, hire, join, joinBar, muster, raisePrice, rank, rest, sendHome, split, strays, SUPPLY, toNextStar, upkeep, wagesOf, WAGES, SIEGED, campAt, relieve, relievers, armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
+import { takers, late, joined, joining, GROWN, draws, oathChance, GENTLE, dismiss, keeperIn, garrison, refund, stopWork, room, armyName, drilled, FORGE, hire, join, joinBar, muster, raisePrice, rank, rest, sendHome, split, strays, SUPPLY, toNextStar, upkeep, wagesOf, WAGES, SIEGED, campAt, relieve, relievers, armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
   run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, penned, leaving, prospects, shutIn, raising, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
@@ -565,7 +565,9 @@ describe("generals and armies", () => {
   it("R-344: real people arrive by real events, wait three seasons, and then go elsewhere", () => {
     const d = start("england", prompt("matilda")); calm(d); expect(d.lords.matilda.state).toBe("away"); turn(d); expect(d.turn).toBe(1); expect(d.callers.map((k) => k.who)).toEqual(["matilda"]); expect(d.news.some((n) => n.title === "The queen takes Dover")).toBe(true);
     const e = structuredClone(d); e.silver.england = 500; hire(e, "england", "matilda", "london"); expect(e.silver.england).toBe(500 - UNITS.matilda.price); expect(led(e, "matilda")).toMatchObject({ owner: "england", at: "london" }); expect(e.callers).toEqual([]); expect(() => hire(e, "england", "ypres", "london")).toThrow(/waiting/);
-    for (let i = 0; i < 3 && !d.over; i++) { calm(d); turn(d); } expect(d.lords.matilda.owner).not.toBe("england"); expect(d.callers.some((k) => k.who === "matilda")).toBe(false);
+    d.callers.push({ who: "ypres", until: d.turn + 3 }); for (let i = 0; i < 3 && !d.over; i++) { calm(d); turn(d); } expect(d.lords.ypres.owner).not.toBe("england"); expect(d.lords.ypres.owner).not.toBe("free"); expect(d.callers.some((k) => k.who === "ypres")).toBe(false);
+    // R-420
+    expect(d.callers.some((k) => k.who === "matilda")).toBe(true); expect(takers(d, "matilda")).toEqual(["england"]); d.lords.gloucester.owner = "scotland"; expect(takers(d, "mabel")).toEqual(["scotland"]);
   });
   it("R-345: generals are paid, rest for nothing at court, and the dearest leaves after two seasons unpaid", () => {
     const d = start(), a = led(d, "aumale"), before = wagesOf(d, "england"); rest(d, "england", a.id, "aumale"); expect(before - wagesOf(d, "england")).toBe(UNITS.aumale.general!.wage); expect(d.lords.aumale.state).toBe("court"); expect(d.armies).toContain(a);

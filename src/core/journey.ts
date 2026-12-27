@@ -310,7 +310,7 @@ export function whyLost(j: Journey): string {
   else if (first.goneRound === 1) {
     if (began.row === 1 && first.row === 0) reasons.push(`${name} came forward in round 1 and went down there. Let the first blows land on shields before you send anyone up.`);
     else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies close by, beside, behind or in front, is harder to bring down.`);
-    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
+    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. ${steady ? `Next time, ${steady} in that slot instead.${j.custom ? "" : " “Arrange for me” will do it."}` : "Start them in the back row, and have them step forward after round 1."}`);
     else reasons.push(`${name} went down in round 1. ${first.struck > 1 ? `They took ${first.struck} blows. ` : ""}Guard first, or beat one of theirs before it acts.`);
   }
   const thin = [...new Set(j.line.filter((p) => (p.id ?? 0) >= 0 && (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${unitOf(p.type, folkOf(p, ours(j))).name} with ${company(j, p.id)!.men} men`))];

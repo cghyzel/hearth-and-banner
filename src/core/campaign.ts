@@ -6,13 +6,15 @@ import { arrange, refillCost, type Company, type Journey, type Kit } from "./jou
 import { roll } from "./random";
 import { rival } from "./rivals";
 import { autoResolve } from "./tactics";
-import { betray, brokeUntil, cheaper, worth, holdings, missing, peace, review, shunBy, siegeBetween, tolls, trading } from "./trade";
+import { betray, brokeUntil, cheaper, leagueBar, tradeBar, worth, holdings, missing, peace, review, shunBy, siegeBetween, tolls, trading } from "./trade";
 
 export type Work = { kind: "develop" | "fortify" | "build" | "study"; what?: BuildingId | CraftId; left: number; /** R-358: silver paid, and whether a season has gone into it. */ paid?: number; begun?: boolean };
 export type City = { owner: Owner; pop: number; dev: number; unrest: number; fort: number; /** Stormed, and not yet repaired. */ breach: boolean; /** R-363: buildings burned in a storm, cheaper to repair than to build. */ burned?: BuildingId[]; /** Silver was spent on a feast this turn. */ feast: boolean; /** Feasts still remembered here. Each makes the next one dearer. */ fed?: number; /** Turns of siege still felt this turn, after a storm was beaten off. */ weary?: number; /** The last season of a siege that ended this turn, to tell who went hungry. */ camped?: number; /** The share of the townsfolk lost beating off a storm, until they recover. */ worn?: number; /** Realms that ruled here long enough to be remembered. */ knew?: RealmId[]; buildings: BuildingId[]; work: Work | null; tax: 0 | 1 | 2;
-  /** Turns since it last changed hands. */ held: number; /** Companies raised this turn. */ raised: number; siege: { army: number; turns: number; on: number } | null };
-export type Army = { id: number; owner: Owner; at: ProvinceId; companies: Company[]; acted: boolean; /** R-271: they fought or camped this turn, and can't be refilled. */ spent?: boolean; /** The turn they last marched into one of their own cities. */ came?: number; /** R-334: the season they were driven out of their camp, and can't attack again. */ beat?: number; /** R-342: where they were raised, to name them by while nobody leads them. */ from?: ProvinceId; /** R-352: camped in somebody else's province, and the city they go home to. */ base?: ProvinceId };
-export type Lord = { /** Cities stormed, and the last of them. */ stormed?: number; took?: ProvinceId; /** The first city they held against a storm. */ kept?: ProvinceId; /** Which of the family earned each name. */ tookBy?: number; keptBy?: number; gen: number; age: number; owner: Owner; state: "army" | "court" | "captive" | "away"; holder?: RealmId; askedOn: number; /** The turn they were taken. */ since?: number; /** R-347: battles won. */ wins?: number; /** R-345: went without pay last turn. */ unpaid?: boolean; /** R-373: the season they last went to court, and can't be sent out again. */ rested?: number; /** R-387: said no to whoever holds them. */ refused?: boolean; /** R-388: the city they look after while at court. */ governs?: ProvinceId };
+  /** Turns since it last changed hands. */ held: number; /** Companies raised this turn. */ raised: number; siege: { army: number; /** Seasons that have worn the city down: three at most. */ turns: number; on: number; /** R-414: seasons since the camp was pitched. */ all?: number } | null };
+/** R-414 */
+export const camping = (s: NonNullable<City["siege"]>) => s.all ?? s.turns;
+export type Army = { id: number; owner: Owner; at: ProvinceId; companies: Company[]; acted: boolean; /** R-271: they fought or camped this turn, and can't be refilled. */ spent?: boolean; /** R-419: the player has been told there are few of them left. */ thin?: boolean; /** The turn they last marched into one of their own cities. */ came?: number; /** R-334: the season they were driven out of their camp, and can't attack again. */ beat?: number; /** R-342: where they were raised, to name them by while nobody leads them. */ from?: ProvinceId; /** R-352: camped in somebody else's province, and the city they go home to. */ base?: ProvinceId };
+export type Lord = { /** Cities stormed, and the last of them. */ stormed?: number; took?: ProvinceId; /** The first city they held against a storm. */ kept?: ProvinceId; /** Which of the family earned each name. */ tookBy?: number; keptBy?: number; /** The turn they earned it. */ keptOn?: number; gen: number; age: number; owner: Owner; state: "army" | "court" | "captive" | "away"; holder?: RealmId; askedOn: number; /** The turn they were taken. */ since?: number; /** R-347: battles won. */ wins?: number; /** R-345: went without pay last turn. */ unpaid?: boolean; /** R-373: the season they last went to court, and can't be sent out again. */ rested?: number; /** R-387: said no to whoever holds them. */ refused?: boolean; /** R-388: the city they look after while at court. */ governs?: ProvinceId };
 /** `side` is where the player stands, or null when two rivals fight. */
 export type Fight = { at: ProvinceId; from: ProvinceId; army: number; side: "att" | "def" | null; seed: number; rain: boolean; /** R-334: the besieging army attacked in its camp outside `at`, which belongs to the attacker. */ camp?: number };
 export type News = { title: string; text: string; /** When it happened. */ turn?: number; /** It is in the journal already. */ kept?: boolean; /** How the battle went, for the journal. */ tale?: string; who?: House; at?: ProvinceId; /** A realm to talk to about it. */ with?: RealmId; big?: boolean; /** Said one under another, each with what it is about. */ points?: [what: string, text: string][] };
@@ -400,6 +402,7 @@ export function askOath(d: Campaign, r: RealmId, h: House): boolean {
   if (l.refused) no("They have refused you, and won't be asked again.");
   const yes = random(d) < oathChance(d, h, r);
   l.askedOn = d.turn;
+  /* R-417 */ if (yes && l.owner === d.you && r !== d.you) tell(d, `${lordName(d, h)} now serves ${REALMS[r].name.replace(/^The /, "the ")}`, "", { who: h, big: true });
   if (yes) Object.assign(l, { owner: r, state: "court", holder: undefined }); if (yes && r === d.you) jot(d, `${lordName(d, h)} swears to you`, "", h); if (!yes && !loyal(d, h, r)) l.refused = true;
   return yes;
 }
@@ -438,10 +441,12 @@ function carryOn(d: Campaign) {
   }
 }
 function encamp(d: Campaign, a: Army, x: City, lost: number) {
-  x.siege = { army: a.id, turns: Math.min(3, (x.siege?.turns ?? 0) + 1), on: d.turn };
+  x.siege = { army: a.id, turns: Math.min(3, (x.siege?.turns ?? 0) + 1), on: d.turn, all: (x.siege ? camping(x.siege) : 0) + 1 };
   for (const u of a.companies) u.men = Math.max(5, Math.round(u.men * (1 - lost)));
   a.acted = a.spent = true;
 }
+/** R-416: the share of its men an army would lose in the second season outside this city: by then it is another time of year, and the siege may have cut off their salt. */
+export const campLoss = (c: Campaign, a: Army, p: ProvinceId) => { const x = c.cities[p], o = x.owner, d = { ...c, turn: c.turn + 1, trade: a.owner !== "free" && o !== "free" && c.trade.includes(pair(a.owner, o)) ? c.trade.filter((k) => !k.split("+").includes(a.owner)) : c.trade, cities: { ...c.cities, [p]: { ...x, siege: x.siege ?? { army: a.id, turns: 1, on: c.turn } } } }; return siegeLoss(d, a); };
 export function besiege(d: Campaign, r: RealmId, id: number, to: ProvinceId) {
   const a = ready(d, r, id, to), x = d.cities[to];
   if (!defenders(d, to).length) no("Nobody is defending it. March in.");
@@ -495,9 +500,9 @@ export function militia(c: Campaign, p: ProvinceId): Company[] {
 /** R-256: cities of yours that will riot when this turn ends, if nothing is done. */
 export const brewing = (c: Campaign) => citiesOf(c, c.you).filter((p) => c.cities[p].unrest < RIOT && c.cities[p].unrest + unrestChange(c, p) >= RIOT);
 /** Where a led army goes when the city it is in is lost. */
-export const fleeTo = (c: Campaign, p: ProvinceId, r: RealmId): ProvinceId | undefined => PROVINCES[p].near.filter((q) => c.cities[q].owner === r).sort((a, b) => c.cities[b].fort - c.cities[a].fort)[0];
+export const fleeTo = (c: Campaign, p: ProvinceId, r: RealmId): ProvinceId | undefined => PROVINCES[p].near.filter((q) => c.cities[q].owner === r).sort((a, b) => +!!c.cities[a].siege - +!!c.cities[b].siege || c.cities[b].fort - c.cities[a].fort)[0];
 /** R-250: your cities with no army in them, and an enemy army next door. */
-export const exposed = (c: Campaign) => citiesOf(c, c.you).filter((p) => !armiesAt(c, p, c.you).length && c.armies.some((a) => a.owner !== c.you && a.owner !== "free" && PROVINCES[p].near.includes(a.at) && !peace(c, c.you, a.owner)));
+export const exposed = (c: Campaign) => citiesOf(c, c.you).filter((p) => !armiesAt(c, p, c.you).length && c.armies.some((a) => a.owner !== c.you && a.owner !== "free" && PROVINCES[p].near.includes(a.at) && !peace(c, c.you, a.owner) && !trading(c, c.you, a.owner)));
 /** Everybody who would defend a province: at most eight, and two generals. */
 /** R-361: how many wait behind the line. */
 export const RESERVE = 2;
@@ -575,7 +580,7 @@ export function fightJourney(c: Campaign): Journey {
     custom: { name: tents ? `The camp outside ${city}` : `${f.side === "att" ? "The storming of" : "The defence of"} ${city}`, place: `${PROVINCES[f.at].name}, ${whenOf(c)}${f.side === "def" ? ` · ${`${ownerName(foe)} ${many(foe) ? "attack" : "attacks"}`}${tents ? " your camp" : you.some((u) => u.id >= 0) ? "" : ", and only the townsfolk are here"}` : ""}`, prize: 0, wits: 0.8, late: false, ...(w && !tents ? { walls: w } : {}), attacking: f.side === "att", leaderless: !who, sides: [folkIn(c.you), folkIn(foe)], ...(tents ? { camp: true } : {}), cornered: !tents && PROVINCES[f.at].near.every((p) => c.cities[p].owner !== c.cities[f.at].owner),
       field: { ford: f.side === "att" && fordAt(f), rain: f.rain, snow: isWinter(c), folk: { player: folkIn(c.you), enemy: folkIn(foe) } }, enemy: line(c, them), spare: spares(c, f.side === "att" ? pool(c, f) : attackers(c, f), line(c, them)), narrow: [], forHire: [],
       intro: tents ? [...(against ? [{ who: against as TypeId, text: f.side === "att" ? TENTS[f.seed % TENTS.length] : "You've sat outside our walls long enough. Pack up, or be packed up." }] : []), ...(who ? [{ who: who as TypeId, text: f.side === "att" ? `They've no walls out here, only tents. ${sally ? "Open the gate, and all of us at once." : `Beat them, and ${city} can breathe again.`}` : `They've come to break the siege${sally ? " from inside the walls" : ""}. Hold the camp, and the siege goes on.` }] : [])] : [...(against ? [{ who: against as TypeId, text: f.side === "att" ? REPLIES[(f.seed >> 3) % REPLIES.length] : DEMANDS[f.seed % DEMANDS.length] }] : []),
-        ...(who ? [{ who: who as TypeId, text: f.side === "att" ? (fordAt(f) && !w ? "There's a river to cross, and they're on the dry side of it. Keep the front row together." : w ? `They have walls, so every company of theirs is better protected${w >= 2 ? ". Much better" : ""}.` : x.fort > 1 ? GAPS[f.seed % GAPS.length] : OPEN[f.seed % OPEN.length]) : `${foe === "free" ? "They've" : `${REALMS[foe].name} ${many(foe) ? "have" : "has"}`} come for ${PROVINCES[f.at].city}. ${walls(c, f.at) ? "We have the walls." : x.fort ? "The walls are broken. We'll have to do." : "We have no walls. We'll have to do."}` }] : [])] } };
+        ...(who ? [{ who: who as TypeId, text: f.side === "att" ? (fordAt(f) && !w ? "There's a river to cross, and they're on the dry side of it. Keep the front row together." : w ? `They have walls, so every company of theirs is better protected${w >= 2 ? ". Much better" : ""}.` : x.fort > 1 ? GAPS[f.seed % GAPS.length] : OPEN[f.seed % OPEN.length]) : `${foe === "free" ? "They've" : `${REALMS[foe].name} ${many(foe) ? "have" : "has"}`} come for ${PROVINCES[f.at].city}. ${w ? "We have the walls." : walls(c, f.at) ? "They know a way past our walls. We'll have to do." : x.fort ? "The walls are broken. We'll have to do." : "We have no walls. We'll have to do."}` }] : [])] } };
 }
 /** Takes the finished battle back to the map, and carries on with the turn. */
 export function finish(d: Campaign, j: Journey) {
@@ -629,6 +634,7 @@ function tale(d: Campaign, b: Battle, attackerIs: "player" | "enemy", mine: Army
   if (!mine.length) return `${them} men came against ${us} townsfolk.`;
   return `${attacking ? `${who ? `${who} led ${us} men` : `${us} men went`} against ${them}, and ${cost}.` : `${them} men came against ${who ? `${who} and ${us} men` : `${us}`}. You ${cost}.`}${taken.length ? ` ${taken.map((k) => lordName(d, k)).join(" and ")} ${taken.length > 1 ? "were" : "was"} taken prisoner.` : ""}`;
 }
+const heads = (l: Company[]) => l.reduce((n, u) => n + u.men, 0);
 const headcount = (l: Army[]) => l.reduce((n, a) => n + a.companies.reduce((m, u) => m + u.men, 0), 0);
 /** R-347: every battle an army wins is remembered to its generals. */
 function won(d: Campaign, l: Army[]) { for (const a of l) for (const h of generals(a.companies)) { const was = rank(d, h); d.lords[h].wins = (d.lords[h].wins ?? 0) + 1; const n = rank(d, h); if (n > was && d.lords[h].owner === d.you) tell(d, `${lordName(d, h)} earns ${n === 1 ? "a star" : `star ${n}`} ${"★".repeat(n)}`, `${d.lords[h].wins} battles won. Their side hits ${Math.round(n * STAR * 100)}% harder.`, { who: h }); } }
@@ -652,6 +658,8 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
   if (d.fight!.camp !== undefined) return settleCamp(d, b, lines, attackerIs);
   const f = d.fight!, a = armyOf(d, f.army)!, x = d.cities[f.at], loser = x.owner, stormed = !b || (b.outcome === "win") === (attackerIs === "player");
   const by = a.owner, defending = armiesAt(d, f.at, loser), taken: House[] = [], ours = by === d.you ? [a] : defending, before = headcount(ours);
+  // As the city page had it, before anything burns.
+  const paid = loser === d.you ? income(d, f.at) : 0;
   if (b) { survivors(d, b, lines.att, attackerIs === "player" ? "p" : "e", [a], stormed, taken); survivors(d, b, lines.def, attackerIs === "player" ? "e" : "p", defending, !stormed, taken, stormed ? undefined : HELD.back); }
   const joined = b && !stormed ? captives(b, lines, attackerIs === "player" ? "e" : "p", a, defending) : 0;
   if (!stormed) { x.weary = hunger(d, x); x.camped = x.siege?.on; }
@@ -661,9 +669,9 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
   d.fight = null; breakCamp(d, a.id); for (const k of defending) breakCamp(d, k.id);
   const you = d.you, yours = by === you || loser === you;
   if (yours && b) (by === you) === stormed ? d.won++ : d.lost++;
-  const city = PROVINCES[f.at].city, caught = (more = "") => (taken.length ? ` ${taken.map((h) => lordName(d, h)).join(" and ")} ${taken.length > 1 ? "are" : "is"} taken prisoner${more}.` : ""), SEE = ". Your realm page says what can be done about it";
-  const named = (h: House, what: "took" | "kept") => { const l = d.lords[h], before = fame(d, h).length; if (what === "took") { l.stormed = (l.stormed ?? 0) + 1; if (l.stormed <= 2) { l.took = f.at; l.tookBy = l.gen; } } else if (!l.kept) { l.kept = f.at; l.keptBy = l.gen; }
-    if (fame(d, h).length > before && l.owner === you) tell(d, `${lordName(d, h)}, ${fame(d, h).at(what === "took" ? 0 : -1)}`, what === "took" ? "Their army loses nobody to the winter march, and half as many to sieges." : "Wherever they stay, unrest falls by 5 more a turn.", { who: h, big: true }); };
+  const city = PROVINCES[f.at].city, caught = () => (taken.length ? ` ${taken.map((h) => lordName(d, h)).join(" and ")} ${taken.length > 1 ? "are" : "is"} taken prisoner.` : "");
+  const named = (h: House, what: "took" | "kept") => { const l = d.lords[h], before = fame(d, h).length; if (what === "took") { l.stormed = (l.stormed ?? 0) + 1; if (l.stormed <= 2) { l.took = f.at; l.tookBy = l.gen; } } else if (!l.kept) { l.kept = f.at; l.keptBy = l.gen; l.keptOn = d.turn; }
+    if (fame(d, h).length > before && l.owner === you) tell(d, `${lordName(d, h)}, ${fame(d, h).at(what === "took" ? 0 : -1)}`, what === "took" ? d.news.some((n) => /^Their army loses nobody/.test(n.text)) ? "" : "Their army loses nobody to the winter march, and half as many to sieges." : "Wherever they stay, unrest falls by 5 more a turn.", { who: h, big: true }); };
   const siegeWas = x.siege && armyOf(d, x.siege.army)?.owner === you && by !== you;
   if (!stormed) {
     if (b) { const side = attackerIs === "player" ? "e" : "p", folk = b.units.filter((u) => u.side[0] === side && (u.cid ?? lines.def[Number(u.id.slice(1)) - 1]?.id ?? 0) < 0), rest = waiting(b, side === "e" ? "enemy" : "player").filter((p) => p.id! < 0).reduce((n, p) => n + p.troops!, 0);
@@ -672,7 +680,7 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
     if (b) won(d, defending);
     for (const h of taken) if (loser !== "free") capture(d, h, loser); else d.lords[h].state = "court";
     disband(d, a, true); for (const k of defending) disband(d, k); strays(d);
-    if (yours) tell(d, by === you ? `${city} holds out` : `${city} is saved`, `${by === you ? d.armies.includes(a) ? "Your army falls back to where it started." : taken.length ? "Your army is gone." : "Nobody was there to lead your men home, and the army is gone." : `${ownerName(by)} ${many(by) ? "fall" : "falls"} back.`}${joined ? ` ${joined} of ${by === you ? "your" : "their"} men were taken, and have joined ${by === you ? "the defenders" : "your companies"}.` : ""}${caught(loser === you ? SEE : "")}`, { at: f.at, big: true, who: taken[0], tale: held });
+    if (yours) tell(d, by === you ? `${city} holds out` : `${city} is saved`, `${by === you ? d.armies.includes(a) ? "Your army falls back to where it started." : taken.length ? "Your army is gone." : "Nobody was there to lead your men home, and the army is gone." : `${ownerName(by)} ${many(by) ? "fall" : "falls"} back.`}${joined ? ` ${joined} of ${by === you ? "your" : "their"} men were taken, and have joined ${by === you ? "the defenders" : "your companies"}.` : ""}${caught()}`, { at: f.at, big: true, who: taken[0], tale: held });
     return;
   }
   if (b) won(d, [a]);
@@ -691,13 +699,16 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
   if (burnt) { x.buildings = x.buildings.filter((k) => k !== burnt); x.burned = [...(x.burned ?? []), burnt]; }
   if (low) x.dev--;
   const harm = [burnt && `The ${BUILDINGS[burnt].name.toLowerCase()} burned, and can be repaired for half the price`, low && `development fell to ${x.dev}`].filter(Boolean).join(", and ");
-  const paid = loser === you ? income(d, f.at) : 0, earlier = loser === you && d.news.find((n) => n.title === `${city} is saved`);
+  const earlier = loser === you ? d.news.filter((n) => n.title === `${city} is saved`) : [];
   // R-375: two storms in one season are told as one story, in order.
-  if (earlier) d.news = d.news.filter((n) => n !== earlier);
+  if (earlier.length) d.news = d.news.filter((n) => !earlier.includes(n));
+  // R-418: nobody is remembered for holding a city that fell the same season.
+  for (const h of HOUSE_IDS) { const l = d.lords[h]; if (l.kept !== f.at || l.keptOn !== d.turn) continue; const t = `${lordName(d, h)}, ${fame(d, h).at(-1)}`; d.news = d.news.filter((n) => n.title !== t); delete l.kept; delete l.keptBy; delete l.keptOn; }
   Object.assign(x, { owner: by, held: 0, worn: 0, unrest: Math.min(70, Math.max(35, x.unrest + 15)), pop: b ? Math.max(5, Math.round(x.pop * (1 - TOLL_OF_WAR.storm))) : x.pop, breach: b ? x.fort > 0 : x.breach, work: null, tax: 1, raised: 0, siege: null });
-  tell(d, `${city} falls to ${by === you ? "you" : ownerName(by).replace(/^The /, "the ")}`, `${earlier ? "The first attack was beaten off, and the second took it. " : ""}${caught(by === you ? SEE : "").trim()} ${loser === you ? `You have lost the city${paid ? `, and ${paid} silver a turn` : ""}.` : by === you ? "The city is yours, and not happy about it." : siegeWas ? "Your siege had weakened it, and they got there first." : ""}${harm && yours ? ` ${CAP(harm)}.` : ""}`.trim(), { at: f.at, big: yours, who: taken[0], tale: tell1() });
+  tell(d, `${city} falls to ${by === you ? "you" : ownerName(by).replace(/^The /, "the ")}`, `${earlier.length ? `${earlier.length > 1 ? `${COUNT[earlier.length] ?? earlier.length} attacks were` : "The first attack was"} beaten off, and the ${NTH[earlier.length + 1] ?? "last"} took it. ` : ""}${caught().trim()} ${loser === you ? `You have lost the city${paid ? `, and ${paid} silver a turn` : ""}.` : by === you ? "The city is yours, and not happy about it." : siegeWas ? "Your siege had weakened it, and they got there first." : ""}${harm && yours ? ` ${CAP(harm)}.` : ""}`.trim(), { at: f.at, big: yours, who: taken[0], tale: tell1() });
   if (b) for (const h of generals(a.companies)) named(h, "took");
   if (by === you) sixth(d);
+  d.offers = d.offers.filter((o) => !(o.kind === "league" ? leagueBar : tradeBar)(d, d.you, o.from));
   // R-326: a city taken is a quarrel. They won't trade for a while.
   if (loser !== "free" && by !== "free") d.dealt[pair(loser, by)] = d.turn;
   if (loser !== "free" && !citiesOf(d, loser).length) { fallen(d, loser, by as RealmId); review(d); }
@@ -707,11 +718,12 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
 export const RAID = 60;
 /** An army of nobody is no army, and a beaten one with no general scatters (R-343). */
 function disband(d: Campaign, a: Army, beaten = false) { if (!a.companies.length || (beaten && !generals(a.companies).length)) d.armies = d.armies.filter((x) => x !== a); }
-function fallen(d: Campaign, r: RealmId, by: RealmId) {
+/** `by` is whoever took the last city, or null when its own people did (R-415). */
+function fallen(d: Campaign, r: RealmId, by: RealmId | null) {
   d.armies = d.armies.filter((a) => a.owner !== r);
   // Somebody else's prisoner stays theirs.
-  for (const h of HOUSE_IDS) { const l = d.lords[h]; if (l.owner === r && !(l.state === "captive" && l.holder && l.holder !== r)) capture(d, h, by); }
-  for (const h of HOUSE_IDS) if (d.lords[h].holder === r) Object.assign(d.lords[h], { refused: undefined, state: d.lords[h].owner === "free" ? "captive" : "court", holder: d.lords[h].owner === "free" ? by : undefined });
+  for (const h of HOUSE_IDS) { const l = d.lords[h]; if (l.owner === r && !(l.state === "captive" && l.holder && l.holder !== r)) if (by) capture(d, h, by); else { l.state = "court"; delete l.holder; delete l.governs; } }
+  for (const h of HOUSE_IDS) if (d.lords[h].holder === r) Object.assign(d.lords[h], { refused: undefined, state: d.lords[h].owner === "free" && by ? "captive" : "court", holder: d.lords[h].owner === "free" && by ? by : undefined });
   const lots = many(r), yours = HOUSE_IDS.filter((h) => d.lords[h].owner === r && d.lords[h].state === "captive" && d.lords[h].holder === d.you);
   tell(d, `${REALMS[r].name} ${lots ? "are" : "is"} finished`, `${REALMS[r].name} ${lots ? "have" : "has"} no city left.${yours.length ? ` You hold ${yours.map((h) => lordName(d, h)).join(" and ")}.` : ""}`, { big: true });
 }
@@ -826,7 +838,7 @@ function close(d: Campaign) {
     x.pop = Math.max(4, Math.round((x.pop + grow) * 10) / 10);
     if (r !== "free" && x.unrest >= 100) {
       if (armiesAt(d, p, r).length) x.unrest = 95;
-      else { const g = vacate(d, p); Object.assign(x, { owner: "free", unrest: 30, held: 0, work: null, siege: null }); tell(d, `${PROVINCES[p].city} throws you out`.replace("you", r === you ? "you" : ownerName(r)), `No army was there to stop it.${g && r === you ? ` ${lordName(d, g)} is back at your court.` : ""}`, { at: p, big: r === you }); if (!citiesOf(d, r).length) for (const h of HOUSE_IDS) if (d.lords[h].owner === r) d.lords[h].state = "court"; continue; }
+      else { const g = vacate(d, p); Object.assign(x, { owner: "free", unrest: 30, held: 0, work: null, siege: null }); tell(d, `${PROVINCES[p].city} throws you out`.replace("you", r === you ? "you" : ownerName(r)), `No army was there to stop it.${g && r === you ? ` ${lordName(d, g)} is back at your court.` : ""}`, { at: p, big: r === you }); if (!citiesOf(d, r).length) { fallen(d, r, null); lift(d); } continue; }
     } else if (r === you && x.unrest >= 50 && x.unrest < RIOT && before < 50) tell(d, `${PROVINCES[p].city} is defiant`, `Unrest is ${Math.round(x.unrest)}${unrestChange(d, p) > 0 ? " and still rising" : ", but settling"}. At ${RIOT} the city riots, and stops paying.`, { at: p });
     else if (r === you && x.unrest >= RIOT) riots.push(p);
     // R-332: nothing gets built while there is an army outside.
@@ -850,7 +862,7 @@ function close(d: Campaign) {
     for (const p of PROVINCE_IDS) { const x = d.cities[p]; if ((e.at && e.at !== p) || (e.realm && e.realm !== x.owner)) continue; if (e.pop) x.pop = Math.max(4, Math.round(x.pop * (1 + e.pop))); if (e.unrest && x.owner !== "free") x.unrest = Math.max(0, Math.min(95, x.unrest + e.unrest)); }
     // Told as game news: what changed, and why. The story behind it is the chronicle's.
     const free = !!e.at && d.cities[e.at].owner === "free", felt = [e.pop ? `people −${Math.round(-e.pop * 100)}%` : "", e.unrest && !free ? `unrest ${e.unrest > 0 ? "+" : "−"}${Math.abs(e.unrest)}` : ""].filter(Boolean).join(", ");
-    if (felt) tell(d, `${e.at ? PROVINCES[e.at].city : e.realm ? `Every city of ${REALMS[e.realm].name.replace(/^The /, "the ")}` : "Every city"}: ${felt}`, `See “${e.title}”.`, { big: true, at: e.at });
+    if (felt) tell(d, `${e.at ? PROVINCES[e.at].city : e.realm ? `Every city of ${REALMS[e.realm].name.replace(/^The /, "the ")}` : "Every city"}: ${felt}`, `${e.title}.`, { big: e.at ? d.cities[e.at].owner === you : !e.realm || e.realm === you, at: e.at });
   }
   // The year's events can stir a city after its unrest was reported, so the report is brought up to date.
   for (const p of citiesOf(d, you)) { const x = d.cities[p], city = PROVINCES[p].city, n = d.news.find((k) => k.title === `${city} is defiant`); if (n && x.unrest < 50) d.news = d.news.filter((k) => k !== n); else if (n) Object.assign(n, x.unrest >= RIOT ? { title: `${city} is in riot`, text: `Unrest is ${Math.round(x.unrest)}. It pays nothing until it is calm again.`, big: true } : { text: n.text.replace(/^Unrest is \d+/, `Unrest is ${Math.round(x.unrest)}`) }); }
@@ -864,8 +876,8 @@ function close(d: Campaign) {
   d.hold = held.length < TO_WIN || angry.length ? 0 : Math.max(was + 1, whole ? Math.min(HOLD, ...held.map((p) => d.cities[p].held)) : 0);
   if (!d.crowned && !d.hold && was) tell(d, "The count is broken", held.length < TO_WIN ? `You hold ${held.length} provinces, and need ${TO_WIN}.` : `${angry.join(" and ")} ${angry.length > 1 ? "are" : "is"} in riot. Calm them, and the count begins again.`, { big: true });
   else if (!d.crowned && d.hold && d.hold < HOLD) tell(d, MAP.words.nearly, `Hold ${whole ? "them all" : `${TO_WIN} provinces with none in riot`} for ${seasons(HOLD - d.hold).replace(" ", " more ")}.`, { big: true });
-  for (const a of d.armies) if (a.owner === you && a.companies.reduce((n, u) => n + u.men, 0) < 50 * a.companies.length) tell(d, `${armyName(d, a).led ? `${armyName(d, a).the} is` : `${CAP(armyName(d, a).the)} are`} thin`, `Fewer than half its men are left. Refill it in one of your own cities, for ${a.companies.reduce((n, u) => n + refillPrice(d, you, u).cost, 0)} silver.`, { at: a.at, who: generals(a.companies)[0] });
-  for (const p of PROVINCE_IDS) { const s = d.cities[p].siege, a = s && armyOf(d, s.army); if (a?.owner === you) tell(d, `You are besieging ${PROVINCES[p].city}`, `${seasons(s!.turns)} so far.${s!.turns < 3 ? "" : " It won't get any weaker."}`, { at: p }); }
+  for (const a of d.armies) if (a.owner !== you || a.companies.reduce((n, u) => n + u.men, 0) >= 50 * a.companies.length) delete a.thin; else if (!a.thin) { a.thin = true; tell(d, `${armyName(d, a).led ? `${armyName(d, a).the} is` : `${CAP(armyName(d, a).the)} are`} thin`, `Fewer than half its men are left. Refill it in one of your own cities, for ${a.companies.reduce((n, u) => n + refillPrice(d, you, u).cost, 0)} silver.`, { at: a.at, who: generals(a.companies)[0] }); }
+  for (const p of PROVINCE_IDS) { const s = d.cities[p].siege, a = s && armyOf(d, s.army); if (a?.owner === you) tell(d, `You are besieging ${PROVINCES[p].city}`, `${heads(garrison(d, p))} of theirs left, ${heads(a.companies)} of yours.${s!.turns < 3 ? "" : " It won't get any weaker."}`, { at: p }); }
   strays(d); verdict(d, d.turn >= END_TURN);
 }
 const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -908,15 +920,18 @@ export const offerOf = (c: Campaign, h: House) => { const e = COMING.find((k) =>
 /** R-376: news travels slowly, and never quite the same way twice: up to two seasons late, by the campaign's own seed. */
 export const late = (c: Campaign, h: House) => Math.floor(roll((c.seed + 7919 * (HOUSE_IDS.indexOf(h) + 1)) >>> 0)[0] * 3);
 /** R-344: real events bring generals, one a turn at most. A realm past four provinces has favourites enough, so they try the smallest instead. Whoever turns one away may meet them again. */
+/** R-420: the realms a general would serve at all. A wife won't fight against her husband, nor Stephen's queen against Stephen. */
+export const takers = (c: Campaign, h: House): RealmId[] => { const w = COMING.find((k) => k.who === h)?.husband, his = w && c.lords[w.who].owner, l = REALM_IDS.filter((r) => citiesOf(c, r).length && !loyal(c, h, r)); return his && his !== "free" ? l.filter((r) => r === his) : l; };
+/** An offer from somebody with nowhere else to go never runs out. */
+export const Infinite = 999;
 function arrivals(d: Campaign) {
   const joins = (h: House, r: RealmId, why: string) => { Object.assign(d.lords[h], { owner: r, state: "court" }); tell(d, `${lordName(d, h)} joins ${REALMS[r].name.replace(/^The /, "the ")}`, why, { who: h }); };
-  for (const k of d.callers.filter((x) => x.until <= d.turn)) { d.callers = d.callers.filter((x) => x !== k); const r = smallest(d, d.you); if (r) joins(k.who, r, "They were tired of waiting for you."); }
-  const e = COMING.find((k) => d.lords[k.who].state === "away" && turnAt(...k.when) + late(d, k.who) <= d.turn && !d.callers.some((x) => x.who === k.who)); if (!e) return;
-  // A wife goes wherever her husband is.
-  const robert = e.husband ? d.lords[e.husband.who] : null, text = offerOf(d, e.who);
-  const holds = robert && robert.owner !== "free" ? robert.owner : e.to === "smallest" ? "free" : e.to in REALMS ? e.to : d.cities[e.to as ProvinceId].owner === "free" ? e.or ?? "free" : d.cities[e.to as ProvinceId].owner, r = holds !== "free" && citiesOf(d, holds).length && citiesOf(d, holds).length <= REACH ? holds : smallest(d); if (!r) return;
+  for (const k of d.callers.filter((x) => x.until <= d.turn || !takers(d, x.who).includes(d.you))) { d.callers = d.callers.filter((x) => x !== k); const r = takers(d, k.who).filter((x) => x !== d.you).sort((a, b) => citiesOf(d, a).length - citiesOf(d, b).length)[0]; if (r) joins(k.who, r, "Tired of waiting for you."); }
+  const e = COMING.find((k) => d.lords[k.who].state === "away" && turnAt(...k.when) + late(d, k.who) <= d.turn && !d.callers.some((x) => x.who === k.who) && takers(d, k.who).length); if (!e) return;
+  const text = offerOf(d, e.who), open = takers(d, e.who);
+  const holds = open.length === 1 ? open[0] : e.to === "smallest" ? "free" : e.to in REALMS ? e.to : d.cities[e.to as ProvinceId].owner === "free" ? e.or ?? "free" : d.cities[e.to as ProvinceId].owner, r = holds !== "free" && citiesOf(d, holds).length && (open.length === 1 || citiesOf(d, holds).length <= REACH) ? holds : smallest(d); if (!r) return;
   if (r !== d.you) return joins(e.who, r, e.said?.realm === r ? e.said.text : text);
-  d.callers.push({ who: e.who, until: d.turn + PATIENCE });
+  d.callers.push({ who: e.who, until: open.length === 1 ? Infinite : d.turn + PATIENCE });
   tell(d, e.title, text, { who: e.who, big: true });
 }
 /** R-220: a season passes for a general. */

@@ -87,7 +87,7 @@ const sword = (c: string) => arm(limb([7.8, -8.2, 11, -1, 18.5, -6], c) + held("
 const spearArm = (c: string, k = 1) => arm(limb([7.8, -8.2, 11.5, -1, 17.5, -7.5], c) + held("spear", 17.5, -7.5, 17, k) + hand(17.5, -7.5), "thrust") + near(c);
 /** A plain ash lance with a small leaf head and a pennon; later ones have a hand guard. */
 /** Couched under the arm in front when there is no shield, and behind the body when there is. */
-const lance = (d: Dye) => L("M-17 7L43-20", C.wood, era ? 2.2 : 1.6) + S("M30-16.6L37-19.4 36-10 31.6-11.4 27-6.4z", d.trim, 1.3) + `<g transform="translate(42 -19.6) rotate(66)">${S("M-1.2 1L-1-2Q-3-4.6 0-11 3-4.6 1-2L1.2 1z", BRIGHT, 1.2)}</g>` + (era ? `<g transform="translate(5.5 -3.1) rotate(-24) scale(.75)">${S("M-2-5.6Q2-3.8 5.4-1.6V1.6Q2 3.8-2 5.6z", C.steel, 1.3)}</g>` : "");
+const lance = (d: Dye) => L("M-17 7L43-20", "#ead9b0", era ? 2.2 : 1.6) + S("M30-16.6L37-19.4 36-10 31.6-11.4 27-6.4z", d.trim, 1.3) + `<g transform="translate(42 -19.6) rotate(66)">${S("M-1.2 1L-1-2Q-3-4.6 0-11 3-4.6 1-2L1.2 1z", BRIGHT, 1.2)}</g>` + (era ? `<g transform="translate(5.5 -3.1) rotate(-24) scale(.75)">${S("M-2-5.6Q2-3.8 5.4-1.6V1.6Q2 3.8-2 5.6z", C.steel, 1.3)}</g>` : "");
 
 /** Hips, thigh, knee, calf and ankle, with the weight on the back leg. Feet stand at 21.5, which `tall` brings to the ground. */
 const legs = (c = C.hose) => S("M-6 3Q-9 8-8.2 12.4-10.6 15.6-9.4 19.6H-5.6Q-4.6 15.6-4 12.6-1 8.6 .6 4z", c) + shade("M-6 3Q-9 8-8.2 12.4-10.6 15.6-9.4 19.6H-7.8Q-7.4 14-5.8 11-4.4 7-3.6 3.6z") + ink("M-7.6 12.8q1.6 1 3.2 0", 0.9)

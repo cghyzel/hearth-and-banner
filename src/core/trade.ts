@@ -179,9 +179,11 @@ export function missing(d: Campaign, was: ReturnType<typeof holdings>) {
   const now = holdings(d), you = d.you, gone = was.goods.filter((p) => !now.goods.includes(p)), won = now.goods.filter((p) => !was.goods.includes(p)), names = (l: ProvinceId[]) => and(l.map((p) => GOODS[p].name.toLowerCase()));
   // A besieged city of the player's own is news already, so its good goes in the same piece.
   const lost = gone.filter((p) => { const n = d.cities[p].owner === you && d.news.find((k) => k.title === `${PROVINCES[p].city} is besieged`); if (n) n.text = n.text.replace(/\.(?= |$)/, `, so no ${GOODS[p].name.toLowerCase()} gets out.`); return !n; });
-  const why = (p: ProvinceId) => { const x = d.cities[p], o = x.owner, city = PROVINCES[p].city; return x.siege ? `${city} is besieged` : o === you ? `${city} is in riot` : o === "free" ? `you need two provinces next to ${city} to buy there` : trading(d, you, o) ? cutBy(d, p, you, o) : `${the(o)} ${many(o) ? "hold" : "holds"} ${city}`; };
+  const why = (p: ProvinceId) => { const x = d.cities[p], o = x.owner, city = PROVINCES[p].city; return x.siege ? `${city} is besieged` : o === you ? `${city} is in riot` : o === "free" ? `you need two provinces next to ${city} to buy there` : trading(d, you, o) ? cutBy(d, p, you, o) : ""; };
+  // One realm is named once, with all it holds.
+  const whys = [...new Set(lost.map(why).filter(Boolean)), ...REALM_IDS.flatMap((o) => { const l = lost.filter((p) => !why(p) && d.cities[p].owner === o).map((p) => PROVINCES[p].city); return l.length ? [`${the(o)} ${many(o) ? "hold" : "holds"} ${and(l)}`] : []; })];
   const less = was.silver - now.silver, back = won.length ? ` ${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now.` : "";
-  if (lost.length) tell(d, `No more ${names(lost)}`, `${cap(and([...new Set(lost.map(why))]))}.${less > 0 ? ` −${less} silver a turn.` : ""}${back}`, { big: true });
+  if (lost.length) tell(d, `No more ${names(lost)}`, `${cap(and(whys))}.${less > 0 ? ` −${less} silver a turn.` : ""}${back}`, { big: true });
   else if (won.length) tell(d, `${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now`, less < 0 ? `+${-less} silver a turn.` : "");
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1), and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l.join(""));

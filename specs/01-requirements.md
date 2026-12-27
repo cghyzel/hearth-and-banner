@@ -425,3 +425,13 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-411** The map SHALL follow the true coast of Britain: every city inside its own province, and every province meeting its neighbours along shared corners.
 - **R-413** Roads SHALL wind between cities, never running straight, and SHALL keep to the land of the provinces they join. Goods SHALL follow the road that is drawn.
 - **R-412** Every effect a company can show SHALL have a picture of its own, unlike any other.
+- **R-414** The game SHALL say how many seasons a siege has really lasted, and each season's news of it how many men are left on each side.
+- **R-415** WHEN a realm's own people throw it out of its last city, its armies SHALL be gone, its generals SHALL stay with whoever holds them, and the news SHALL say the realm is finished.
+- **R-416** The attack page SHALL say what a siege costs this season and the next, what unrest the city would start with, which armies are next door to it, and how long its realm would not trade.
+- **R-417** WHEN one of the player's generals held by a rival swears to that rival, the news SHALL say so.
+- **R-418** No general SHALL be named for holding a city that falls in the same season. Any number of attacks on one city in a season SHALL be told once.
+- **R-419** The news that an army is thin SHALL be told once, until it has been refilled.
+- **R-420** A general SHALL never join a realm they would not swear to, nor fight against their husband. WHERE only one realm is left to them, their offer SHALL wait.
+- **R-421** The journal's count of provinces SHALL be how the year ended, or how things stand now.
+- **R-422** WHILE an army is chosen, provinces in reach SHALL keep their owner's colour inside a lit border, and trade roads SHALL be drawn as plain ones.
+- **R-423** WHEN the iPad is upright, effects on companies in battle SHALL be pictures only, so that they don't cover the soldiers.

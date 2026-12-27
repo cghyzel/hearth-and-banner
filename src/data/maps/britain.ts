@@ -62,7 +62,7 @@ export const britain: World = {
     miles: { short: "Miles", realm: null, age: 41, talent: "raider", oath: "I've changed sides once. It gets no easier. Lead on.", heirs: [["Roger of Hereford", "Roger", "It was a hunting arrow, they say. I'll be careful of friends."], ["Walter of Hereford", "Walter", "My brother's gone to the monks. You have me."]] },
     mabel: { short: "Mabel", realm: null, age: 43, talent: "steward", oath: "I've had a king in my cellar. You don't frighten me.", heirs: [["Maud of Gloucester", "Maud", "She left me the keys, and a list of who mustn't have them."]] },
     ranulf: { short: "Ranulf", realm: null, age: 41, talent: "siege", oath: "Of course I'll swear. I'm very good at it.", heirs: [["Hugh of Chester", "Hugh", "Father swore to everybody. I've had to write them all letters."]] },
-    cadwaladr: { short: "Cadwaladr", realm: "free", age: 38, talent: "hardy", oath: "My brother has the most land. Help me look at him from higher up.", heirs: [["Cadfan ap Cadwaladr", "Cadfan", "I know the passes, and which cousin is waiting in each."]] },
+    cadwaladr: { short: "Cadwaladr", realm: "free", serves: "Gwynedd", age: 38, talent: "hardy", oath: "My brother has the most land. Help me look at him from higher up.", heirs: [["Cadfan ap Cadwaladr", "Cadfan", "I know the passes, and which cousin is waiting in each."]] },
     strongbow: { short: "Strongbow", realm: null, age: 37, talent: "raider", oath: "The king won't have me, and Ireland can wait. I'm yours.", heirs: [] },
   },
   /** R-374: Stephen's queen serves nobody else, and Robert nobody while his sister has a city left. */
@@ -74,7 +74,7 @@ export const britain: World = {
     { who: "miles", when: ["winter", 1139], to: "anjou", title: "Gloucester opens its gates", text: "The Empress has landed, and Miles, who keeps Gloucester castle for Stephen, has gone over to her." },
     { who: "somerled", when: ["summer", 1140], to: "scotland", title: "Ships from Argyll", text: "Somerled has married the King of the Isles' daughter, and has more ships than he has work for." },
     { who: "ranulf", said: { realm: "england", text: "Ranulf of Chester got into Lincoln castle by a trick. Stephen made terms with him before Christmas. They didn't last." }, when: ["winter", 1140], to: "mercia", or: "anjou", title: "Lincoln taken by a trick", text: "Ranulf of Chester's wife went to call on the ladies at Lincoln castle. He came to fetch her home, and kept the castle." },
-    { who: "ypres", when: ["summer", 1141], to: "england", title: "The queen's Flemings", text: "Stephen is a prisoner, and most of his friends have gone home. William of Ypres and his Flemings have not." },
+    { who: "ypres", when: ["summer", 1141], to: "england", title: "The queen's Flemings", text: "When Stephen was taken at Lincoln, most of his friends went home. William of Ypres and his Flemings didn't." },
     { who: "mabel", husband: { who: "gloucester", of: "anjou" }, when: ["winter", 1141], to: "anjou", title: "A king for an earl", text: "Robert of Gloucester has been captured. His countess, Mabel, had charge of King Stephen, and the two wives arranged the exchange.", also: "Robert of Gloucester's countess has held castles and guarded a king's ransom. She'd sooner have an army of her own than wait for news." },
     { who: "strongbow", when: ["winter", 1166], to: "smallest", title: "An exiled king at Bristol", text: "Diarmait of Leinster is looking for soldiers, and Richard de Clare is looking for a fortune. He might be had for less than a kingdom." },
   ],
@@ -129,7 +129,7 @@ export const britain: World = {
     e("summer", 1146, "August 1146", "The earl asks a favour", "Ranulf, Earl of Chester, asks Stephen for help against the Welsh. Stephen has him put in chains until he gives his castles back."),
     e("winter", 1146, "Early 1147", "Trouble at York", "The Pope removes William, the Archbishop of York. William's friends have burned Fountains Abbey, which didn't help his case."),
     e("summer", 1147, "May 1147", "The fleet at Dartmouth", "Crusaders from England, Flanders and the Rhine sail for the Holy Land. They stop on the way to help the King of Portugal take Lisbon, and many of them stay."),
-    e("summer", 1147, "1147", "A loan from the enemy", "Matilda's son Henry, now fourteen, invades England with a few hired men and can't pay them. His family won't help. King Stephen settles the bill, and Henry goes home."),
+    e("summer", 1147, "1147", "A gift from the enemy", "Matilda's son Henry, now fourteen, invades England with a few hired men and can't pay them. His family won't help. King Stephen settles the bill, and Henry goes home."),
     e("winter", 1147, "31 October 1147", "Earl Robert dies", "Robert of Gloucester dies at Bristol, in bed. Hardly anybody has managed that lately."),
     e("winter", 1147, "Early 1148", "The Empress goes home", "After more than eight years, Matilda sails for Normandy. She never comes back. The claim is her son's now."),
     e("summer", 1148, "1148", "An abbey for a family", "Stephen and his queen found an abbey at Faversham in Kent. They mean kings of their line to be buried there."),
@@ -196,13 +196,13 @@ export const britain: World = {
     past: [
       { date: "25 November 1120", title: "The White Ship", text: "King Henry's only lawful son drowns when the White Ship hits a rock off Normandy. Henry's nephew Stephen had been aboard. He felt ill, and got off." },
       { date: "January 1127", title: "The oath", text: "Henry makes his lords swear to accept his daughter Matilda after him. Stephen swears with the rest. England has never been ruled by a queen." },
-      { date: "22 December 1135", title: "The quick cousin", text: "Henry dies in Normandy. Stephen races to London and is crowned within the month. Most of the lords forget their oath." },
+      { date: "December 1135", title: "The quick cousin", text: "Henry dies in Normandy. Stephen races to London and is crowned within the month. Most of the lords forget their oath." },
       { date: "1136 to 1138", title: "The north", text: "King David of Scotland marches over the border for his niece Matilda, and for himself. He gets Carlisle, and comes back for more." },
     ],
     sides: {
       england: { who: "King Stephen", text: "William the Conqueror's grandson. Brave, generous and well liked. He has the crown, and has to keep it." },
       scotland: { who: "King David", text: "He grew up at the English court, and rules Scotland with what he learned there. He is Matilda's uncle, and Stephen's wife's uncle too." },
-      anjou: { who: "The Empress Matilda", text: "King Henry's daughter, married to Geoffrey of Anjou. Her half-brother Robert leads her side in England: the Angevins." },
+      anjou: { who: "The Empress Matilda", text: "King Henry's daughter and an emperor's widow, now married to Geoffrey of Anjou. Her half-brother Robert leads her side in England: the Angevins." },
     },
   },
   words: {
