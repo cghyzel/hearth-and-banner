@@ -7,13 +7,18 @@ type P = [number, number];
 const mix = (hex: string, to: string, by: number) => "#" + [1, 3, 5].map((i) => { const n = (h: string) => parseInt(h.slice(i, i + 2), 16); return Math.round(n(hex) + (n(to) - n(hex)) * by).toString(16).padStart(2, "0"); }).join("");
 const TINT: Record<string, [string, string]> = { "#c8382c": ["#f4a396", "#f6c9c0"], "#2b6cb5": ["#9ec9ef", "#c6e0f5"], "#7b3f98": ["#cfa9e2", "#e0cbec"] };
 const land = (o: Owner, winter: boolean) => (o === "free" ? ["#e9ddb6", "#f1ecdc"] : TINT[REALMS[o].colour] ?? [mix(REALMS[o].colour, "#ffffff", 0.55), mix(REALMS[o].colour, "#ffffff", 0.75)])[+winter];
-/** A straight edge made a little ragged: hardly at all on a coast, which is already the true shape. It depends only on the two ends, so neighbours get the same line. */
-function ragged(a: P, b: P, coast: boolean): P[] {
-  const flip = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]), [p, q] = flip ? [b, a] : [a, b], dx = q[0] - p[0], dy = q[1] - p[1], far = Math.hypot(dx, dy), n = coast && far < 30 ? 1 : Math.max(1, Math.round(far / 15));
-  const l = Array.from({ length: n - 1 }, (_, i): P => { const t = (i + 1) / n, h = Math.sin(p[0] * 12.9 + p[1] * 78.2 + q[0] * 3.7 + i * 47.1) * 43758.5, off = ((h - Math.floor(h)) - 0.5) * (coast ? 4 : 6); return [Math.round(p[0] + dx * t - (dy / far) * off), Math.round(p[1] + dy * t + (dx / far) * off)]; });
+/** A border made a little ragged. It depends only on the two ends, so neighbours get the same line. */
+function ragged(a: P, b: P): P[] {
+  const flip = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]), [p, q] = flip ? [b, a] : [a, b], dx = q[0] - p[0], dy = q[1] - p[1], far = Math.hypot(dx, dy), n = Math.max(1, Math.round(far / 15));
+  const l = Array.from({ length: n - 1 }, (_, i): P => { const t = (i + 1) / n, h = Math.sin(p[0] * 12.9 + p[1] * 78.2 + q[0] * 3.7 + i * 47.1) * 43758.5, off = ((h - Math.floor(h)) - 0.5) * 6; return [Math.round(p[0] + dx * t - (dy / far) * off), Math.round(p[1] + dy * t + (dx / far) * off)]; });
   return flip ? l.reverse() : l;
 }
-const path = (l: P[], coast: (a: P, b: P) => boolean) => `M${l.flatMap((p, i) => { const q = l[(i + 1) % l.length]; return [p, ...ragged(p, q, coast(p, q))]; }).map((p) => p.join(" ")).join("L")}z`;
+/** A coast is a curve through its points. Where it meets a border it stops curving, so the shared corners stay put. */
+const path = (l: P[], coast: (a: P, b: P) => boolean) => `M${l[0].join(" ")}${l.map((p, i) => {
+  const n = l.length, q = l[(i + 1) % n]; if (!coast(p, q)) return [...ragged(p, q), q].map((k) => `L${k.join(" ")}`).join("");
+  const before = l[(i + n - 1) % n], after = l[(i + 2) % n], o = coast(before, p) ? before : p, r = coast(q, after) ? after : q, most = 0.3 * Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const lean = (a: P, b: P) => { const x = (b[0] - a[0]) / 6, y = (b[1] - a[1]) / 6, k = Math.min(1, most / (Math.hypot(x, y) || 1)); return [x * k, y * k]; }, [u, v] = lean(o, q), [s, t] = lean(p, r);
+  return `C${[p[0] + u, p[1] + v, q[0] - s, q[1] - t].map((k) => k.toFixed(1)).join(" ")} ${q.join(" ")}`; }).join("")}z`;
 /** The coast of the map in play, worked out once for each. An edge that two provinces share is a border; any other is coast. */
 const SHAPES: Record<string, Record<ProvinceId, string>> = {};
 const shapes = () => (SHAPES[MAP.id] ??= (() => {
@@ -51,7 +56,7 @@ export function map(v: MapView): string {
   const road = (l: ProvinceId[]) => l.map((p, i) => { const b = i ? bends[[l[i - 1], p].sort().join("-")] : undefined; return `${i ? "" : "M"}${i ? (b ? `Q${b.join(" ")} ` : "L") : ""}${AT[p].join(" ")}`; }).join("");
   const roads = PROVINCE_IDS.flatMap((p) => PROVINCES[p].near.filter((q) => p < q).map((q) => `<path d="${road([p, q])}"/>`)).join("");
   const wave = waves.map(([x, y]) => `<path d="M${x} ${y}q9-9 18 0t18 0t18 0"/>`).join("");
-  const isle = isles.map((k) => ({ d: `M${k.shape.map((q) => q.join(" ")).join("L")}z`, fill: k.of ? land(v.cities[k.of].owner, W) : W ? "#ebe9e1" : "#d8d2bd" })), all = [...PROVINCE_IDS.map((p) => SHAPE[p]), ...isle.map((k) => k.d)].join("");
+  const isle = isles.map((k) => ({ d: path(k.shape, () => true), fill: k.of ? land(v.cities[k.of].owner, W) : W ? "#ebe9e1" : "#d8d2bd" })), all = [...PROVINCE_IDS.map((p) => SHAPE[p]), ...isle.map((k) => k.d)].join("");
   const hill = `<path d="M-9 5Q-3-7 1-6Q5-5 9 5"/><path d="M1-6Q0-1 3 2"/>`, peaks = hills.map(([x, y]) => `<g transform="translate(${x} ${y})">${W ? `<path d="M-5-1.500Q-2-6.500 1-6Q4-5.500 6-1L3-2.500 1 0-1.500-2.500z" fill="#fff" stroke="none"/>` : ""}${hill}<g transform="translate(-14 7) scale(.8)">${hill}</g><g transform="translate(13 8) scale(.7)">${hill}</g></g>`).join("");
   const wood = woods.map(([x, y]) => [[-9, 2], [9, 3], [0, -4]].map(([a, b]) => `<path d="M${x + a} ${y + b + 4}v5"/><circle cx="${x + a}" cy="${y + b}" r="5.500" fill="${W ? "#dfe8dc" : "#8fb95a"}"/>`).join("")).join("");
   const order = [...PROVINCE_IDS].sort((a, b) => +v.reach.includes(a) - +v.reach.includes(b) || +(v.chosen === a) - +(v.chosen === b));
@@ -62,7 +67,7 @@ export function map(v: MapView): string {
     <path d="${all}" fill="${INK}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>
     <g pointer-events="none">${isle.map((k) => `<path d="${k.d}" fill="${k.fill}"/>`).join("")}</g>
     ${order.map((p) => { const c = v.cities[p], can = v.reach.includes(p); return `<g class="land${can ? " can" : ""}${v.chosen === p ? " on" : ""}" data-at="${p}" role="button" tabindex="0" aria-label="${PROVINCES[p].city}, ${c.owner === "free" ? "independent" : REALMS[c.owner].name}, ${c.mood}${c.siege ? `, besieged by ${c.siege === "free" ? "nobody" : REALMS[c.siege].name}` : ""}${can ? ", in reach" : ""}"><path d="${SHAPE[p]}" fill="${land(c.owner, W)}"/><path class="edge-line" d="${SHAPE[p]}" fill="none"/></g>`; }).join("")}
-    <g class="scenery" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><g stroke="${W ? "#8dbbd6" : "#6fbbe6"}" stroke-width="3">${rivers.map((l) => `<path d="M${l.map((q) => q.join(" ")).join("L")}"/>`).join("")}</g><g stroke="${INK}" stroke-width="2" opacity=".45">${peaks}</g><g stroke="${INK}" stroke-width="1.6" opacity=".7">${wood}</g></g>
+    <g class="scenery" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><g stroke="${W ? "#8dbbd6" : "#6fbbe6"}" stroke-width="3.5">${rivers.map((l) => `<path d="${l}"/>`).join("")}</g><g stroke="${INK}" stroke-width="2" opacity=".45">${peaks}</g><g stroke="${INK}" stroke-width="1.6" opacity=".7">${wood}</g></g>
     <g pointer-events="none">${ships.map((s) => ship(...s)).join("")}${seas.map(([x, y, name]) => `<text x="${x}" y="${y}" class="sea">${name}</text>`).join("")}</g>
     <g class="roads" fill="none" stroke="${W ? "#7d93a8" : "#7a6a48"}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" pointer-events="none">${roads}</g>
     <g class="wagons" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${v.trade.map((l) => `<path d="${road(l)}" stroke="${INK}" stroke-width="9"/>`).join("")}${v.trade.map((l) => `<path d="${road(l)}" stroke="#f2b632" stroke-width="5"/>`).join("")}</g>

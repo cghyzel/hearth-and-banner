@@ -280,7 +280,7 @@ describe("jobs", () => {
   it("R-409: every soldier and general has two whole arms, of one length", () => {
     for (const battle of [0, 3, 4]) { setEra(battle); for (const people of battle ? [null] : [null, "england", "scotland", "anjou", "free"]) for (const u of Object.values(UNITS)) {
       const one = company(u.id, "player", 1, 100, !!u.general, 1, people), upper = [...one.matchAll(/<path d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L[-\d. ]+" fill="none" stroke="#[0-9a-f]+" stroke-width="4.3"/g)].map((m) => m.slice(1).map(Number));
-      expect(upper, `${people} ${u.id}`).toHaveLength(one.includes('class="raised"') ? 6 : 2); for (const [a, b, x, y] of upper) { const long = Math.hypot(x - a, y - b); expect(long).toBeGreaterThan(5.5); expect(long).toBeLessThan(10); expect(Math.abs(a)).toBeGreaterThan(6.5); }
+      expect(upper, `${people} ${u.id}`).toHaveLength(one.includes('class="raised"') ? 6 : /M-7.8-8.2L-12-12.6"[^>]+"4.2"/.test(one) ? 1 : 2); for (const [a, b, x, y] of upper) { const long = Math.hypot(x - a, y - b); expect(long).toBeGreaterThan(5.5); expect(long).toBeLessThan(10); expect(Math.abs(a)).toBeGreaterThan(6.5); }
     } } setEra(0);
   });
   it("R-412: every effect has a picture of its own", () => {
