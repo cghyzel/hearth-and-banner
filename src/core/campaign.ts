@@ -70,7 +70,7 @@ export const gifted = (l: { type: TypeId }[], t: Talent) => generals(l).some((h)
 export const governorOf = (c: Campaign, p: ProvinceId) => HOUSE_IDS.find((h) => { const l = c.lords[h]; return l.state === "court" && l.governs === p && l.owner === c.cities[p].owner; });
 export const governors = (c: Campaign, r: RealmId) => citiesOf(c, r).filter((p) => governorOf(c, p)).length;
 /** What a governor does for a city, in a few words. */
-export const governing = (h: House) => { const t = HOUSES[h].talent; return t === "calm" ? "Unrest −4 a turn" : t === "steward" ? "This city pays 25% more" : `Unrest −${GOVERNOR.calm} a turn${t === "keeper" ? ", and hunger doesn't weaken it in a siege" : ""}`; };
+export const governing = (h: House) => { const t = HOUSES[h].talent; return t === "calm" ? "Unrest −4 a turn" : t === "steward" ? "This city pays 25% more" : `Unrest −${GOVERNOR.calm} a turn${t === "keeper" ? ", and hunger weakens it half as much in a siege" : ""}`; };
 /** R-390: whether an answer still holds in this city or realm. */
 const law = (c: Campaign, o: Owner, id: AnswerId) => o === c.you && !!c.laws?.includes(id);
 const resident = (c: Campaign, p: ProvinceId, t: Talent) => { const g = governorOf(c, p); return (!!g && HOUSES[g].talent === t) || armiesAt(c, p, c.cities[p].owner).some((a) => gifted(a.companies, t)); };
@@ -471,15 +471,19 @@ export const reinforceBar = (c: Campaign, r: Owner, id: number, p: ProvinceId): 
   if (!a || !k || a === k || a.owner !== r || k.owner !== r || c.cities[p].owner === r || !PROVINCES[a.at].near.includes(p)) return "You have no camp there.";
   return a.acted ? "They have marched already this turn." : a.base ? "They're camped outside another city." : a.beat === c.turn ? "They've just been driven out of their camp." : penned(c, a) ? "They're shut in themselves." : newIn(c, a).length ? "The new companies can't march until next season." : joinBar(a, k);
 };
+/** R-428: the two as one army. */
+export const together = (c: Campaign, id: number, p: ProvinceId): Army => { const k = armyOf(c, c.cities[p].siege!.army)!; return { ...k, companies: [...k.companies, ...armyOf(c, id)!.companies] }; };
+/** R-427: companies this camp needs, when it hasn't enough to go on with the siege. */
+export const tooFew = (c: Campaign, a: Army): number | null => { const s = PROVINCE_IDS.map((p) => c.cities[p].siege).find((x) => x?.army === a.id), need = s?.ring ?? OLD_RING; return s && s.on < c.turn && a.companies.length < need ? need : null; };
 /** R-428: marches into the camp of another army of the same realm, and becomes part of it. This season's losses are shared by all. */
 export function reinforce(d: Campaign, r: RealmId, id: number, p: ProvinceId) {
   const bar = reinforceBar(d, r, id, p); if (bar) no(bar);
-  const a = armyOf(d, id)!, x = d.cities[p], s = x.siege!, k = armyOf(d, s.army)!, worn = s.on === d.turn;
+  const a = armyOf(d, id)!, x = d.cities[p], s = x.siege!, k = armyOf(d, s.army)!, worn = s.on === d.turn, lost = siegeLoss(d, together(d, id, p));
   if (r === d.you) jot(d, `${CAP(armyName(d, a).the)} ${armyName(d, a).led ? "joins" : "join"} the siege of ${PROVINCES[p].city}`);
   // The camp has paid for this season already, so only those who have just come do.
-  if (worn) { const lost = siegeLoss(d, k); for (const u of a.companies) u.men = Math.max(5, Math.round(u.men * (1 - lost))); }
+  if (worn) for (const u of a.companies) u.men = Math.max(5, Math.round(u.men * (1 - lost)));
   k.companies.push(...a.companies); d.armies = d.armies.filter((z) => z !== a);
-  if (!worn) encamp(d, k, x, siegeLoss(d, k));
+  if (!worn) encamp(d, k, x, lost);
 }
 function ready(d: Campaign, r: Owner, id: number, to: ProvinceId): Army {
   const a = armyOf(d, id);
