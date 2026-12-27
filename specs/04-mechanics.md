@@ -56,7 +56,7 @@ Win by holding 8 of 11 provinces for 3 seasons, or be the largest realm in 1170.
 - **Choices:** where armies stand, tax, feasts, and how fast to expand.
 
 ### 7. Sieges and storming
-- Storm now, or besiege: 5 companies at least, one of them a general. A second army next door can join, up to 8 companies. Each season outside weakens defenders by 15% and walls by a step, up to 3 seasons, and costs the besieger 7% in summer or 14% in winter.
+- Storm now, or besiege: 5 companies of 40 men or more, one of them a general. A second army next door can join, up to 8 companies. Each season outside weakens defenders by 15% and walls by a step, up to 3 seasons, and costs the besieger 7% in summer or 14% in winter. The townsfolk make good no losses meanwhile.
 - Defenders are the armies inside and the townsfolk: 8 in the line, 2 in reserve. Relief from outside or inside is a battle without walls. Riders get round nobody while walls stand.
 - A stormed city loses 15% of its people and its newest building, not everything.
 - **Choices:** storm or starve, relieve or let go, yield or fight.

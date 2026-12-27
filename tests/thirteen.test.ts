@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { armyOf, autoFight, besiege, campAt, citiesOf, endTurn, exposed, fleeTo, relieve, relievers, fightJourney, garrison, hunger, march, newCampaign, order, refillOne, reinforce, reinforceBar, run, shutIn, siegeLoss, starved, walls, type Army, type Campaign } from "../src/core/campaign";
+import { armyOf, autoFight, besiege, campAt, citiesOf, dismiss, endTurn, exposed, fleeTo, relieve, relievers, fightJourney, garrison, hunger, march, newCampaign, order, refillOne, reinforce, reinforceBar, run, shutIn, siegeLoss, starved, walls, type Army, type Campaign } from "../src/core/campaign";
 import { createBattle, current, legalActions, perform, reachable, targets, unit, type Battle, type Placement } from "../src/core/battle";
 import { road, sign } from "../src/core/trade";
 import { map as drawn, winding } from "../src/art/map";
@@ -108,11 +108,24 @@ describe("the eight rules on screen", () => {
     tap("[data-go=realm]"); tap(`[data-army="${a.id}"]`); expect(root.querySelector(".land.can[data-at=london]")).toBeTruthy(); tap(".land[data-at=london]"); tap(".land[data-at=london]"); expect(side()).toMatch(/London/); expect(root.querySelector(".land.can")).toBeNull();
   });
   it("R-427, R-428: a camp too small says so before it ends, and joining shows what it will really cost", () => {
-    const d = start(), a = fill(d, led(d, "aumale"), 5); besiege(d, "england", a.id, "mercia"); d.turn++; a.companies.length = 4; a.acted = a.spent = false; open(d); tap("[data-go=realm]"); tap(`[data-army="${a.id}"]`); expect(side()).toMatch(/4 companies: the siege ends this season\. It takes 5\./); tap("[data-do=end]"); expect(side()).toMatch(/The siege of Chester will end/);
+    const d = start(), a = fill(d, led(d, "aumale"), 5); besiege(d, "england", a.id, "mercia"); d.turn++; a.companies.length = 4; a.acted = a.spent = false; open(d); tap("[data-go=realm]"); tap(`[data-army="${a.id}"]`); expect(side()).toMatch(/4 companies of 40 men or more: the siege ends this season\. It takes 5\./); tap("[data-do=end]"); expect(side()).toMatch(/The siege of Chester will end/);
     const e = start(), k = fill(e, led(e, "aumale"), 5), b = led(e, "espec"); besiege(e, "england", k.id, "mercia"); b.at = "york"; b.companies[0].type = "somerled"; b.companies.length = 3; for (const u of b.companies) u.men = 100; open(e); tap("[data-go=realm]"); tap(`[data-army="${b.id}"]`); tap(".land[data-at=mercia]"); const says = Number(side().match(/in one camp, \d+ men, you (\d+)%/)![1]); expect(Math.abs(armyOf(order(e, (x) => reinforce(x, "england", b.id, "mercia")), k.id)!.companies.at(-1)!.men - (100 - says))).toBeLessThanOrEqual(1);
   });
   it("R-270: the turn can end when a city is about to riot and the army next door has a new company", () => {
     const d = start(), a = led(d, "aumale"); d.turn = 3; a.at = "mercia"; d.cities.mercia.owner = "england"; Object.assign(d.cities.london, { unrest: 73, tax: 2, held: 0 }); a.companies.push({ id: d.nextId++, type: "spearmen", men: 80, arms: 0, armour: 0, raised: 3 }); open(d); tap("[data-go=realm]"); tap("[data-do=end]"); expect(side()).toMatch(/London will riot/); expect(side()).not.toMatch(/Aumale's army from Chester/);
+  });
+  it("R-433: only companies of 40 men or more count towards a siege", () => {
+    const d = start(), a = fill(d, led(d, "aumale"), 5); a.companies[4].men = 39; expect(() => besiege(d, "england", a.id, "mercia")).toThrow(/40 men or more/);
+    open(d); tap("[data-go=realm]"); tap(`[data-army="${a.id}"]`); tap(".land[data-at=mercia]"); expect(side()).toMatch(/it takes 5 companies of 40 men or more/); expect((root.querySelector("[data-do=besiege]") as HTMLButtonElement).disabled).toBe(true);
+    a.companies[4].men = 40; besiege(d, "england", a.id, "mercia"); expect(a.companies[4].men).toBeLessThan(40); d.armies = [a]; d.silver.england = 9999; const two = (x: Campaign) => { endTurn(x); expect(x.cities.mercia.siege).toBeTruthy(); endTurn(x); return x.cities.mercia.siege; }; const e = structuredClone(d); expect(two(e)).toBeNull(); expect(e.news.some((n) => n.title === "The siege of Chester is over")).toBe(true);
+    const old = structuredClone(d); delete old.cities.mercia.siege!.ring; expect(two(old)?.army).toBe(a.id);
+  });
+  it("R-433: a thin company can be sent home from a siege, one that counts can't", () => {
+    const d = start(), a = fill(d, led(d, "aumale"), 6); besiege(d, "england", a.id, "mercia"); a.companies[5].men = 20; expect(() => dismiss(structuredClone(d), "england", a.id, a.companies[4].id)).toThrow(/Not during a siege/); dismiss(d, "england", a.id, a.companies[5].id); expect(a.companies).toHaveLength(5);
+  });
+  it("R-434: townsfolk don't make good their losses during a siege", () => {
+    const after = (siege: boolean) => { const d = start(), a = fill(d, led(d, "aumale"), 5); d.armies = [a]; d.cities.mercia.worn = 0.5; if (siege) besiege(d, "england", a.id, "mercia"); endTurn(d); return d.cities.mercia.worn!; };
+    expect(after(true)).toBe(0.5); expect(after(false)).toBeLessThan(0.5);
   });
   it("R-389: a title two generals share is shown once for their army", () => {
     const d = start(), a = led(d, "aumale"); a.companies.push(...led(d, "espec").companies.splice(0, 1)); for (const h of ["aumale", "espec"] as const) d.lords[h].kept = "london"; open(d); tap("[data-go=realm]"); expect(side().match(/Shield of London/g)).toHaveLength(1);

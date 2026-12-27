@@ -30,7 +30,7 @@ export type Campaign = {
   over: Ending | null; nextId: number; won: number; lost: number;
 };
 
-export const FULL = 100, MOST = 8, WAGES = 7, KEEP = 3, RAISE_MEN = 80, MAX_RAISE = 2, RIOT = 75, GENERAL_MEN = 70, RANSOM = 120, MILITIA = 4, MILITIA_MEN = 60, /** R-213: cities one ruler can hold before it starts to tell. */ REACH = 4, TRUCE = 90, FEAST = 15, /** R-344: turns an offer stands. */ PATIENCE = 3, TRUCE_TURNS = 4, /** R-333: unrest a siege adds in its first season, and how much more in each of the next two. */ SIEGED = 6, WORSE = 3, /** R-427: companies it takes to surround a city, and what it took before. */ RING = 5, OLD_RING = 3, /** R-425: quiet seasons before a rival marches. */ LULL = 2, /** R-337: the share of its men an army loses when it is chased off its camp. */ CHASED = 0.15;
+export const FULL = 100, MOST = 8, WAGES = 7, KEEP = 3, RAISE_MEN = 80, MAX_RAISE = 2, RIOT = 75, GENERAL_MEN = 70, RANSOM = 120, MILITIA = 4, MILITIA_MEN = 60, /** R-213: cities one ruler can hold before it starts to tell. */ REACH = 4, TRUCE = 90, FEAST = 15, /** R-344: turns an offer stands. */ PATIENCE = 3, TRUCE_TURNS = 4, /** R-333: unrest a siege adds in its first season, and how much more in each of the next two. */ SIEGED = 6, WORSE = 3, /** R-427: companies it takes to surround a city, and what it took before. */ RING = 5, OLD_RING = 3, /** R-433: men a company needs to count towards them. */ WHOLE = 40, /** R-425: quiet seasons before a rival marches. */ LULL = 2, /** R-337: the share of its men an army loses when it is chased off its camp. */ CHASED = 0.15;
 /** R-333 */
 export const siegeUnrest = (x: City) => (x.siege ? SIEGED + WORSE * Math.max(0, Math.min(2, x.siege.turns - 1)) : 0);
 const unitOf = (t: TypeId, o: Owner) => kindOf(t, folkIn(o));
@@ -258,10 +258,12 @@ export function equip(d: Campaign, r: RealmId, id: number, company: number, kit:
   pay(d, r, cost); u[kit]++;
 }
 /** Moves a company to another of your armies in the same place. */
+/** R-433: companies with men enough to hold part of a siege. One begun by the older rule counts them all. */
+export const ringers = (l: Company[], s?: City["siege"]) => (s && !s.ring ? l.length : l.filter((k) => k.men >= WHOLE).length);
 /** R-364: a siege needs its general and enough companies. */
 function keepRing(d: Campaign, a: Army, going: Company) {
   const s = PROVINCE_IDS.map((p) => d.cities[p].siege).find((x) => x?.army === a.id); if (!s) return; const need = s.ring ?? OLD_RING, left = a.companies.filter((k) => k !== going);
-  if (!generals(left).length) no("Not during a siege: only a general can lead it."); if (left.length < need) no(`Not during a siege: it takes ${need} companies.`);
+  if (!generals(left).length) no("Not during a siege: only a general can lead it."); if (ringers(left, s) < need && ringers(left, s) < ringers(a.companies, s)) no(`Not during a siege: it takes ${need} companies.`);
 }
 export function transfer(d: Campaign, r: RealmId, from: number, company: number, to: number) {
   const a = own(d, r, from), b = own(d, r, to), i = a.companies.findIndex((k) => k.id === company);
@@ -439,7 +441,7 @@ const breakCamp = (d: Campaign, id: number, but?: ProvinceId) => { const by = ar
 function carryOn(d: Campaign) {
   for (const p of PROVINCE_IDS) {
     const s = d.cities[p].siege, a = s && armyOf(d, s.army); if (!s || !a || a.owner !== d.you || a.acted || s.on >= d.turn || a.at !== p) continue;
-    if (!generals(a.companies).length || a.companies.length < (s.ring ?? OLD_RING) || peace(d, a.owner, d.cities[p].owner)) continue;
+    if (!generals(a.companies).length || ringers(a.companies, s) < (s.ring ?? OLD_RING) || peace(d, a.owner, d.cities[p].owner)) continue;
     encamp(d, a, d.cities[p], siegeLoss(d, a));
   }
 }
@@ -457,7 +459,7 @@ export function besiege(d: Campaign, r: RealmId, id: number, to: ProvinceId) {
   if ((x.siege?.turns ?? 0) >= 3) no("They have nothing left to starve. Storm it."); if (x.siege && x.siege.army !== id) no("Another army is camped there.");
   if (a.at !== to && d.cities[a.at].siege) no("They're shut in themselves. Attack the army outside first.");
   if (!generals(a.companies).length) no("Only a general can keep men outside a city all season.");
-  if (a.companies.length < (x.siege ? x.siege.ring ?? OLD_RING : RING)) no(`It takes ${RING} companies to surround a city.`);
+  if (ringers(a.companies, x.siege) < (x.siege ? x.siege.ring ?? OLD_RING : RING)) no(`It takes ${RING} companies of ${WHOLE} men or more to surround a city.`);
   // Reckoned before the camp is pitched, as the attack page does: a siege can cut off the besiegers' own goods.
   const lost = siegeLoss(d, a);
   breakCamp(d, id, to); betray(d, r, x.owner);
@@ -474,7 +476,7 @@ export const reinforceBar = (c: Campaign, r: Owner, id: number, p: ProvinceId): 
 /** R-428: the two as one army. */
 export const together = (c: Campaign, id: number, p: ProvinceId): Army => { const k = armyOf(c, c.cities[p].siege!.army)!; return { ...k, companies: [...k.companies, ...armyOf(c, id)!.companies] }; };
 /** R-427: companies this camp needs, when it hasn't enough to go on with the siege. */
-export const tooFew = (c: Campaign, a: Army): number | null => { const s = PROVINCE_IDS.map((p) => c.cities[p].siege).find((x) => x?.army === a.id), need = s?.ring ?? OLD_RING; return s && s.on < c.turn && a.companies.length < need ? need : null; };
+export const tooFew = (c: Campaign, a: Army): number | null => { const s = PROVINCE_IDS.map((p) => c.cities[p].siege).find((x) => x?.army === a.id), need = s?.ring ?? OLD_RING; return s && s.on < c.turn && ringers(a.companies, s) < need ? need : null; };
 /** R-428: marches into the camp of another army of the same realm, and becomes part of it. This season's losses are shared by all. */
 export function reinforce(d: Campaign, r: RealmId, id: number, p: ProvinceId) {
   const bar = reinforceBar(d, r, id, p); if (bar) no(bar);
@@ -865,7 +867,7 @@ function close(d: Campaign) {
     const x = d.cities[p], r = x.owner, change = moves[p], before = x.unrest;
     x.weary = 0; delete x.camped;
     if (r !== "free") d.silver[r] += Math.round(pays[p] * (r === you ? 1 : d.hard ? HARD.income : GENTLE));
-    x.unrest = Math.max(0, Math.min(100, x.unrest + change)); x.held++; x.raised = 0; x.worn = (x.worn ?? 0) > 0.1 ? x.worn! * HELD.felt : 0; if (!x.feast) x.fed = Math.max(0, (x.fed ?? 0) - 0.25); x.feast = false;
+    x.unrest = Math.max(0, Math.min(100, x.unrest + change)); x.held++; x.raised = 0; /* R-434: nobody makes good their losses with an army at the gates. */ if (!x.siege) x.worn = (x.worn ?? 0) > 0.1 ? x.worn! * HELD.felt : 0; if (!x.feast) x.fed = Math.max(0, (x.fed ?? 0) - 0.25); x.feast = false;
     const grow = x.siege ? -x.pop * TOLL_OF_WAR.siege : x.pop * 0.09 * (r !== "free" ? 1 + fish[r] : 1) * (1 - x.pop / room(x)) * (x.unrest >= 50 ? 0.4 : 1) + (x.pop < 6 ? 0.5 : 0);
     x.pop = Math.max(4, Math.round((x.pop + grow) * 10) / 10);
     if (r !== "free" && x.unrest >= 100) {

@@ -444,3 +444,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-430** WHILE walls stand, riders on either side SHALL reach only whom foot could reach, and "Round the flank" SHALL reach the front row. The attack page and a rider's page SHALL say so.
 - **R-431** A road SHALL join York and London, along the Great North Road, through land of their own: Lincolnshire belongs to York. Armies, sieges, trade, goods and the beaten SHALL use it both ways like any other road.
 - **R-432** Every island SHALL have the colour of whoever holds the nearest province, and change with it.
+- **R-433** Only companies of 40 men or more SHALL count towards the 5 a siege takes, for every realm. A siege begun under the older rule SHALL count them all.
+- **R-434** WHILE a city is besieged, its townsfolk SHALL NOT make good their losses.

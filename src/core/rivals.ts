@@ -1,6 +1,6 @@
 import { BIG, folkIn, HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, unitOf, type TypeId } from "../data/units";
-import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, court, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, RING, LULL, reinforce, reinforceBar, join, joinBar, breakers, random, ransom, loyal, refillOne, setTax,
+import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, court, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, RING, ringers, LULL, reinforce, reinforceBar, join, joinBar, breakers, random, ransom, loyal, refillOne, setTax,
   startWork, transfer, unrestChange, watch, tell, lordName, isWinter, type Army, type Campaign } from "./campaign";
 import { deal, giveNotice, peace, trading, wares } from "./trade";
 
@@ -141,7 +141,7 @@ function command(d: Campaign, r: RealmId, a: Army) {
   const best = targets.filter((t) => t.odds > sure - push + t.bar + risk - (starved(t.p) ? 0.3 : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
   if (best && a.companies.length >= 3) { attempt(() => march(d, r, a.id, best.p)); return; }
   const siege = targets.filter((t) => t.odds > SIEGE - push + t.bar + risk + (isWinter(d) ? SNOW : 0) && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
-  if (siege && a.companies.length >= RING && attempt(() => besiege(d, r, a.id, siege.p))) return;
+  if (siege && ringers(a.companies) >= RING && attempt(() => besiege(d, r, a.id, siege.p))) return;
   // R-428: a camp of its own next door that isn't strong enough yet.
   const help = risky || a.base ? undefined : near.find((p) => !reinforceBar(d, r, a.id, p) && might(armyOf(d, d.cities[p].siege!.army)!.companies) < SURE * holds(d, p));
   if (help && attempt(() => reinforce(d, r, a.id, help))) return;
