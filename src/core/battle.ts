@@ -562,7 +562,7 @@ function settleOutcome(b: Battle) {
   if (!b.outcome || !yielded(b)) return;
   b.gaveUp = true;
   const lost = b.outcome === "win" ? "enemy" : "player", all = b.units.filter((u) => u.side === lost);
-  b.log.push(`What is left of ${lost === "enemy" ? "their" : "your"} side yields: ${all.filter((u) => u.gone).length} of ${all.length} companies are gone, and the rest have had enough.`);
+  b.log.push(`What is left of ${lost === "enemy" ? "their" : "your"} side yields: ${all.filter((u) => u.gone).length} of ${all.length} companies are gone.`);
   // R-98
   for (const u of b.outcome === "win" ? alive(b, "enemy") : []) {
     if (!typeOf(u).general) continue;

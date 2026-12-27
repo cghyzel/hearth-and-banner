@@ -1,12 +1,13 @@
 /** Whole campaigns, with the computer playing all three realms. npx vite-node scripts/simulate-campaign.ts -- <first seed> <how many> */
 import { autoFight, citiesOf, endTurn, newCampaign, run, yearOf, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
-import { REALM_IDS, PROVINCE_IDS, TO_WIN } from "../src/data/realm";
+import { MAP, REALM_IDS, PROVINCE_IDS, TO_WIN, useMap } from "../src/data/realm";
+if (process.env.MAP) useMap(process.env.MAP);
 const [first, many] = process.argv.slice(-2).map(Number), wins: Record<string, number> = {}, years: number[] = [];
 let revolts = 0, fights = 0, turns = 0, crafts = 0, stuck = 0;
 const began = Date.now();
 for (let s = first; s < first + many; s++) {
-  const d: Campaign = newCampaign(s, REALM_IDS[s % 3], process.env.HARD === "1"), you = d.you;
+  const d: Campaign = newCampaign(s, REALM_IDS[s % 3], process.env.HARD === "1", MAP.id), you = d.you;
   const track: string[] = [];
   const lead = () => REALM_IDS.find((r) => citiesOf(d, r).length >= TO_WIN);
   while (!d.over && !lead() && d.turn < 70) {

@@ -321,7 +321,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-332** WHILE a city is besieged, its work SHALL stand still and no new work SHALL be started there. It SHALL go on from where it stopped once the siege is over.
 - **R-333** A siege SHALL add unrest to the city every season, named among the causes: 6, then 9, then 12.
 - **R-334** An army inside a besieged city, or in a friendly city next door, SHALL be able to attack the besiegers in their camp: a battle without walls or townsfolk. A win SHALL end the siege, and the beaten army SHALL NOT attack again that season. A loss SHALL leave the siege standing. Rivals SHALL do the same to the player's camps, sooner once the city has starved for two seasons, and the player MAY lift the siege instead of fighting, at the cost of 15% of the besiegers.
-- **R-335** The more remote a province is, the stronger its good SHALL be, in three steps, and the screen SHALL say which provinces those are, and that this is the game's rule and not history's.
+- **R-335** The more remote a province is, the stronger its good SHALL be, in three steps. The screen SHALL show what each good does, and leave the reason unsaid. (The owner's choice.)
 - **R-336** Tin SHALL also bring in 10 silver a turn, so that it is worth having once every craft is known.
 - **R-337** It SHALL take 3 companies to besiege a city, and a besieged city SHALL pay a quarter less.
 - **R-338** Men too hungry to fight SHALL still be there after the battle, and an army that breaks a siege from outside SHALL NOT count as starved.
@@ -407,6 +407,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 ### The journal
 
-- **R-396** The game SHALL keep a journal of the campaign, a season at a time: the news worth remembering, and what the player did about it. It SHALL leave out advice, warnings that mean nothing a season later, and a siege told already. Each year SHALL show how many provinces each realm held, and what really happened. A campaign already under way SHALL begin its journal where it is, and say so.
+- **R-396** The game SHALL keep a journal of the campaign, a season at a time: the news worth remembering, and what the player did about it, in the order it happened. Each battle of the player's SHALL be told in a sentence: who led, how many stood on each side, the men lost and the prisoners taken. A city given up SHALL say so. It SHALL leave out advice, finished building work, warnings that mean nothing a season later, and a siege told already. Each year SHALL show how many provinces each realm held, and years with nothing to tell SHALL share a line. The last page SHALL say how it ended. A campaign already under way SHALL begin its journal where it is, and say so.
 - **R-397** The player SHALL be able to write lines of their own, up to 280 letters each. They SHALL be shown exactly as written, and never as anything but words.
 - **R-398** The journal SHALL open from the news, once there is any, and from the realm page, newest year first, and at the end of the campaign as the whole story from the beginning. Undo SHALL take back what it wrote.
+- **R-399** WHILE an army of the player's besieges a city, the siege SHALL go on each season without being ordered again, at the same cost in men, until the army storms the city, marches away or can't hold the siege. After three seasons the city SHALL get no weaker, and SHALL NOT recover while the army is there.

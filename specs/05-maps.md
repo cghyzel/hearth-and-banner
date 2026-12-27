@@ -4,8 +4,8 @@ A map is one file in `src/data/maps/`, holding one `World` (the type is at the e
 
 1. Write the file. Give the map an `id` of its own: saves use it, so it can't change later.
 2. Add it to `MAPS` in `src/data/realm.ts`. With two maps there, the choosing screen offers both.
-3. Add it to the test for R-395, which runs `checkMap` and lists anything missing in plain words.
-4. Run `scripts/simulate-campaign.ts` on it for balance. It plays Britain unless the map is passed to `newCampaign`.
+3. Run `npx vitest run tests/maps.test.ts`. It runs `checkMap` on every map in the game and lists anything missing in plain words.
+4. Check the balance: `MAP=<id> npx vite-node scripts/simulate-campaign.ts -- 1 12`. Without `MAP` it plays Britain.
 
 | Part | What it holds |
 |---|---|

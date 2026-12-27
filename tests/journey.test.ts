@@ -116,7 +116,7 @@ describe("endings", () => {
     b.units.filter((u) => u.side === "player").forEach((u, i) => { u.gone = "fallen"; u.goneRound = i ? 5 : 1; });
     b.round = 6;
     const j = { ...newJourney(1), silver: 0, index: 2, battle: b, line: LINES.spears };
-    expect(whyLost(j)).toMatch(/right company for it/); // spears were already there
+    expect(whyLost(j)).toMatch(/Guard first, or beat one/); // spears were already there
     const knights = LINES.spears.map((p, i) => (i ? p : { ...p, type: "knights" as const }));
     b.units[0].type = "knights";
     expect(whyLost({ ...j, silver: 20, line: knights })).toMatch(/hire Spearmen and start them in that slot/); // 20 and the farms' 60 will buy them

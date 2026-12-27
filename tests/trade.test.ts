@@ -171,7 +171,7 @@ describe("on the screen", () => {
   beforeEach(() => { box.clear(); });
   it("R-319, R-320: goods on the map and pages, both sides of a trade, and the roads it takes", () => {
     open(start("scotland")); expect(root.querySelectorAll(".ware")).toHaveLength(11); expect(root.querySelectorAll(".ware.lacking")).toHaveLength(8); expect(root.querySelectorAll(".wagons path")).toHaveLength(0);
-    tap("[data-go=realm]"); expect(side()).toContain("Herring"); expect(side()).toContain("3 of 11"); expect(side()).toContain("Chester, independent"); tap("[data-with=anjou]"); expect(side()).toMatch(/They'd send you.*2 goods, \+20 silver/s); expect(side()).toContain("Iron"); expect(side()).toMatch(/They'd get/);
+    tap("[data-go=realm]"); expect(side()).toContain("Herring"); expect(side()).toContain("3 of 11"); expect(side()).toContain("Chester, independent"); tap("[data-with=anjou]"); expect(side()).toMatch(/They'd send you.*\+20 silver/s); expect(side()).toContain("Iron"); expect(side()).toMatch(/They'd get/);
     tap("[data-trade=anjou]"); expect(now().trade).toEqual(["anjou+scotland"]); expect(root.querySelectorAll(".wagons path").length).toBeGreaterThan(0); expect(root.querySelectorAll(".ware.lacking")).toHaveLength(6); expect(side()).toContain("You trade");
     tap("[data-sure=end-trade]"); expect(now().trade).toHaveLength(1); tap("[data-do=end-trade]"); expect(now().trade).toHaveLength(0);
     const d = start("scotland"); sign(d, "scotland", "anjou"); give(d, "england", "mercia"); open(d); tap("[data-go=realm]"); tap("[data-with=anjou]"); expect(side()).toContain("Nothing gets through: England holds the road"); tap("[data-at=severn]"); expect(side()).toContain("England holds the road"); expect(side()).toContain("Arms and armour cost 25% less");

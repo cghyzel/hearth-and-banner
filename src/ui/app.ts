@@ -144,9 +144,9 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     if (!mine() || u.side === "player" || t.reach === "ranged" || targets(B, "attack").some((x) => x.id === u.id)) return "";
     return effect(false, "Out of reach", !exposed(B, u) ? `${t.name} can't get past the company in front.` : me.row === 1 && t.reach === "melee" ? `${t.name} can't strike from the back row.` : `too far along the line for ${t.name}. Only riders and bows reach that far.`); };
   const TIPS = [
-    "Tap an enemy to see what the blow would do. Tap it again to strike. Gold means this company beats that kind, for 35% more.",
-    "New this round: each company's own skill, and moving between rows. The lower bar is morale. Under 40 a company wavers; at nothing it runs.",
-    "New this round: Wait, and generals' orders. Bows hit either row, and riders can reach anyone with nobody in front of them.",
+    "Tap an enemy to see what the blow would do. Tap it again to strike. Gold means 35% more.",
+    "The lower bar is morale. Under 40 a company wavers; at nothing it runs.",
+    "Riders can reach anyone with nobody in front of them.",
   ];
 
   function panel(): string {
@@ -154,7 +154,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     // R-291
     const wet = (x: UnitType) => (B.field.rain && x.reach === "ranged" ? effect(false, "Rain", "shots 30% weaker, all battle.") : "");
     if (confirmLeave === "auto") return `<h2>Let your captains fight?</h2>
-      <p>They fight by the same rules, and you can take over again whenever you like.${j.index === 1 && B.units.some((u) => u.type === "duncan" && !u.gone) ? " They won't go out of their way to take Duncan." : ""}</p>
+      <p>You can take over again.${j.index === 1 && B.units.some((u) => u.type === "duncan" && !u.gone) ? " They won't go out of their way to take Duncan." : ""}</p>
       <button class="big" data-do="auto-yes">Watch them fight</button><button data-do="auto-skip">Skip to the result</button><button data-do="leave-no">Keep fighting</button>`;
     if (confirmLeave) return `<h2>Sound the retreat?</h2><p>${!away ? "This counts as a defeat. You can muster and try again." : j.custom!.attacking ? "The attack is over, and the army goes back to where it started." : j.custom!.camp ? "The siege is over, and the army goes home with the men it has left." : "The city falls. The army inside gets away with the men it has left."}</p>
       <button class="big" data-do="retreat-yes">Retreat</button><button data-do="leave-no">Keep fighting</button>`;
@@ -179,8 +179,8 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       const off = !targets(B, m).length;
       return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${fresh(m)}${rest ? `<small>ready in ${rest}</small>` : !off && (m === "rally" || (m === "command" && FREE.includes(t.general!.command))) ? "<small>free, then act</small>" : off ? `<small>${reloading(u) && t.gun && m !== "rally" && m !== "command" ? "reloading" : m === "command" && t.general?.command === "relight" ? "guns are loaded" : "no target"}</small>` : ""}</button>`;
     };
-    const text = mode === "attack" ? reach(t) + (u.rush && u.folk === "scotland" && t.reach !== "ranged" ? " <b>First rush: this blow hits 25% harder.</b>" : "")
-      : mode === "skill" ? SKILLS[t.skill!].text + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20. Doesn't use the turn.${again(3)}`;
+    const text = mode === "attack" ? reach(t)
+      : mode === "skill" ? SKILLS[t.skill!].text + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20.${again(3)}`;
     const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
     const chosen = target ?? (self ? u.id : null);
     const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];
@@ -306,10 +306,10 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
         <div class="row player r0">${cols.map((c) => slot(0, c)).join("")}</div><div class="row player r1">${cols.map((c) => slot(1, c)).join("")}</div></section>
       <aside>${askLeave ? `<h2>${host.leaving}?</h2><p>${host.sure}</p><button class="big" data-do="leave-yes">${host.leaving}</button><button data-do="leave-stay">Stay and fight</button>` : askRestart ? `<h2>Start somewhere else?</h2><p>This army and everything it has won will be gone.</p><button data-do="restart-no">Keep this army</button>${host.leave ? `<button data-do="leave">Back to the title page<small>this army will wait for you</small></button>` : ""}
           <button data-start="0">Start from the first battle<small>1138: shields, bows and horse</small></button><button data-start="3">Sorley Moor<small>1432: bills, longbows and the first guns</small></button><button data-start="4">The Guns at Thornbeck<small>1464: cannon on both sides</small></button>
-          <p>How wide should the lines be?</p><div class="orders"><button data-wide="4" aria-pressed="${!narrow}">4 wide<small>up to 8 companies</small></button><button data-wide="3" aria-pressed="${narrow}">3 wide<small>up to 6 companies</small></button></div>` : picked ? sheet() : `${j.custom?.hope !== undefined ? `<p class="hope"><b>${j.custom.hope >= 0.7 ? "Your captains expect to hold." : j.custom.hope >= 0.4 ? "Your captains think it could go either way." : j.custom.hope >= 0.1 ? "Your captains don't expect to hold." : "Your captains see no way to hold this."}</b></p>` : ""}${s.intro.map(speech).join("")}${s.field.rain ? `<p><b>It's raining.</b> Bows and everything else that shoots are 30% weaker all battle, on both sides.</p>` : ""}<p>${s.field.ford ? "Charges are 30% weaker all battle. Wading makes your front row 20% weaker for two rounds." : away ? "Tap a company, then a slot, to move it." : "Tap a company to improve or move it. Tap one below to hire it. You won't often fill every slot."}</p>
-          ${out.length && j.custom?.sides ? `<p><b>${out.length} in reserve.</b> They fill gaps when somebody falls.</p>` : ""}${j.custom?.spare?.length ? `<p><b>They have ${j.custom.spare.length} more in reserve.</b></p>` : ""}
+          <p>How wide should the lines be?</p><div class="orders"><button data-wide="4" aria-pressed="${!narrow}">4 wide<small>up to 8 companies</small></button><button data-wide="3" aria-pressed="${narrow}">3 wide<small>up to 6 companies</small></button></div>` : picked ? sheet() : `${j.custom?.hope !== undefined ? `<p class="hope"><b>${j.custom.hope >= 0.7 ? "Your captains expect to hold." : j.custom.hope >= 0.4 ? "Your captains think it could go either way." : j.custom.hope >= 0.1 ? "Your captains don't expect to hold." : "Your captains see no way to hold this."}</b></p>` : ""}${s.intro.map(speech).join("")}${s.field.rain ? `<p><b>It's raining.</b> Shots are 30% weaker.</p>` : ""}<p>${s.field.ford ? "Charges are 30% weaker all battle. Wading makes your front row 20% weaker for two rounds." : away ? "Tap a company, then a slot, to move it." : "Tap a company to improve or move it. Tap one below to hire it."}</p>
+          ${out.length && j.custom?.sides ? `<p><b>${out.length} in reserve.</b></p>` : ""}${j.custom?.spare?.length ? `<p><b>They have ${j.custom.spare.length} more in reserve.</b></p>` : ""}
           ${ways()}
-          ${idle(j.line, ours(j)).length ? `<p>${idle(j.line, ours(j)).join(" and ")} can't strike from the back row, but can step up into a gap.</p>` : ""}
+          ${idle(j.line, ours(j)).length ? `<p>${idle(j.line, ours(j)).join(" and ")} can't strike from the back row.</p>` : ""}
           ${fragile(j.line, ours(j)).length ? `<p>${fragile(j.line, ours(j)).join(" and ")}: lightly armoured for the front row, with sturdier men behind.</p>` : ""}
           ${bare(j.line, ours(j)).length ? `<p>${bare(j.line, ours(j)).join(" and ")} will stand exposed, behind an empty front slot.</p>` : ""}
           ${(j.custom?.sides ? [] : waiting(j)).map((w) => `<p>${w}.</p>`).join("")}

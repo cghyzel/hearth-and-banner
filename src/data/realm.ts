@@ -25,7 +25,7 @@ export const BUILDINGS: Record<BuildingId, { name: string; cost: number; turns: 
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 /** R-222: things a city can learn, for the whole realm. */
 export const CRAFTS: Record<CraftId, { name: string; cost: number; turns: number; needs: BuildingId; dev: number; text: string }> = {
-  engines: { name: "Siege engines", cost: 200, turns: 2, needs: "smithy", dev: 2, text: "Whenever you attack, walls protect the defenders one step less." },
+  engines: { name: "Siege engines", cost: 200, turns: 2, needs: "smithy", dev: 2, text: "Enemy walls protect one step less." },
   masons: { name: "Building in stone", cost: 90, turns: 2, needs: "church", dev: 2, text: "Your cities can build strong castles and curtain walls." },
   mail: { name: "Master smiths", cost: 260, turns: 2, needs: "smithy", dev: 3, text: "Your smithies can make the best arms and armour." },
   clerks: { name: "Clerks and tallies", cost: 220, turns: 2, needs: "church", dev: 3, text: "Every city pays 10% more." },
@@ -50,7 +50,7 @@ export const TALENTS: Record<Talent, { name: string; text: string }> = {
   calm: { name: "Peacemaker", text: "Unrest −4 a turn in the city where they stay." },
   steward: { name: "Steward", text: "The city where they stay pays 25% more." },
   recruiter: { name: "Recruiter", text: "New companies and fresh men cost their army 25% less." },
-  siege: { name: "Castle-breaker", text: "When they attack, walls protect the enemy one step less." },
+  siege: { name: "Castle-breaker", text: "Enemy walls protect one step less." },
   hardy: { name: "Hardy", text: "Their army loses nobody to winter marches, and half as many to sieges." },
   keeper: { name: "Keeper", text: "Hunger doesn't weaken a besieged city while they are in it." },
   raider: { name: "Raider", text: "60 silver for every city they take." },
@@ -93,7 +93,8 @@ export const remote = (p: ProvinceId): 0 | 1 | 2 => {
   const mean = sum / (PROVINCE_IDS.length - 1); return mean < FAR ? 0 : PROVINCES[p].near.length <= 2 ? 2 : 1;
 };
 /** R-310: one good for each province. What it does is for the whole realm that has it. The more remote the province, the more it does (R-335). */
-export type GoodKind = "cattle" | "herring" | "ore" | "lead" | "wool" | "salt" | "oak" | "iron" | "grain" | "tin" | "wine";
+export const GOOD_KINDS = ["cattle", "herring", "ore", "lead", "wool", "salt", "oak", "iron", "grain", "tin", "wine"] as const;
+export type GoodKind = (typeof GOOD_KINDS)[number];
 export type Good = { /** Which of the game's effects it has. */ kind: GoodKind; name: string; text: string; /** How strong it is, as a share of the price saved or a figure to add. */ by: number; /** Silver a turn besides. */ pays?: number };
 /** Silver for each good that comes from a trade partner, and how long a broken word is remembered. */
 export const TOLL = 10, FAITHLESS = 8, /** Unrest in every city of whoever does it. */ ANGER = 10;

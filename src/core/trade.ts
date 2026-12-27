@@ -7,7 +7,7 @@ const no = (why: string): never => { throw new Error(why); };
 /** A city sends nothing out while it is besieged or in riot. */
 const open = (c: Campaign, p: ProvinceId) => !c.cities[p].siege && (c.cities[p].owner === "free" || c.cities[p].unrest < RIOT);
 const third = (a: RealmId, b: RealmId) => REALM_IDS.find((r) => r !== a && r !== b)!;
-const the = (r: RealmId) => REALMS[r].name.replace("The", "the");
+const the = (r: RealmId) => REALMS[r].name.replace(/^The /, "the ");
 const The = (r: RealmId) => REALMS[r].name;
 export const big = (c: Campaign, r: RealmId) => citiesOf(c, r).length >= BIG;
 /** R-325: merchants stay away from a big realm for as long as it has a rival left, league or no league. */
@@ -103,7 +103,7 @@ export function endTrade(d: Campaign, a: RealmId, b: RealmId) {
 export function giveNotice(d: Campaign, r: RealmId, o: RealmId): boolean {
   if (!d.trade.includes(pair(r, o)) || d.turn - (d.dealt[pair(r, o)] ?? 0) < KEPT) return false;
   endTrade(d, r, o);
-  if (o === d.you) tell(d, `${The(r)} ${many(r) ? "end" : "ends"} the trade`, "They have an army to spare and an eye on one of your cities. They can attack as soon as you end this turn.", { big: true, with: r });
+  if (o === d.you) tell(d, `${The(r)} ${many(r) ? "end" : "ends"} the trade`, "They can attack as soon as you end this turn.", { big: true, with: r });
   return true;
 }
 const calm = (d: Campaign, a: RealmId, b: RealmId, turns: number) => { d.truce[pair(a, b)] = Math.max(d.truce[pair(a, b)] ?? 0, d.turn + turns); };
@@ -112,7 +112,7 @@ export function betray(d: Campaign, by: Owner, on: Owner) {
   if (by === "free" || on === "free" || by === on || !d.trade.includes(pair(by, on))) return;
   d.trade = d.trade.filter((k) => !k.split("+").includes(by)); d.broke[by] = d.turn + FAITHLESS; delete d.dealt[pair(by, on)];
   for (const p of citiesOf(d, by)) d.cities[p].unrest = Math.min(95, d.cities[p].unrest + ANGER);
-  if (on === d.you) tell(d, `${The(by)} ${many(by) ? "break" : "breaks"} the trade agreement`, `They marched on you while your wagons were on the road. Nobody will trade with them for ${FAITHLESS / 2} years.`, { big: true });
+  if (on === d.you) tell(d, `${The(by)} ${many(by) ? "break" : "breaks"} the trade agreement`, `Nobody will trade with them for ${FAITHLESS / 2} years.`, { big: true });
 }
 const SWORN = "They have sworn a league against you";
 /** R-317 */
@@ -128,7 +128,7 @@ export function swear(d: Campaign, a: RealmId, b: RealmId) {
   const bar = leagueBar(d, a, b); if (bar) no(bar);
   d.league = third(a, b); d.swore = d.turn; forget(d, a, b); if (a === d.you) jot(d, `You and ${the(b)} swear a league against ${the(d.league)}`); lift(d, a, b);
   // Whoever has sold the player a truce keeps it.
-  if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${The(a)} and ${the(b)} keep the peace with each other now. ${free.length === 2 ? "Both can come for you as soon as you end this turn." : free.length ? `${The(free[0])} can come for you as soon as you end this turn, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
+  if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${free.length === 2 ? "Both can come for you as soon as you end this turn." : free.length ? `${The(free[0])} can come for you as soon as you end this turn, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
 }
 const lift = (d: Campaign, a: RealmId, b: RealmId) => { for (const p of PROVINCE_IDS) { const x = d.cities[p], by = x.siege && d.armies.find((k) => k.id === x.siege!.army); if (by && [a, b].includes(by.owner as RealmId) && [a, b].includes(x.owner as RealmId)) { x.siege = null; if ([a, b].includes(d.you)) tell(d, `The siege of ${PROVINCES[p].city} is lifted`, "Friends now, for as long as it lasts.", { at: p }); } } strays(d); };
 
@@ -146,8 +146,8 @@ export function review(d: Campaign) {
   if (d.league) {
     const x = d.league, [a, b] = REALM_IDS.filter((r) => r !== x);
     if (!big(d, x) || big(d, a) || big(d, b) || !citiesOf(d, a).length || !citiesOf(d, b).length) {
-      d.league = null; const left = [a, b].filter((r) => citiesOf(d, r).length), fresh = d.news.some((n) => n.title === SWORN); d.news = d.news.filter((n) => n.title !== SWORN); if (citiesOf(d, a).length && citiesOf(d, b).length) calm(d, a, b, 2);
-      tell(d, x === d.you ? "The league against you is over" : `The league against ${the(x)} is over`, x === d.you ? left.length < 2 ? `${left.length ? `${The(left[0])} ${many(left[0]) ? "stand" : "stands"} alone now. ` : ""}${shunned(d, x) ? `Merchants still stay away while you hold ${BIG} provinces.` : ""}`.trim() : `${fresh ? "They swore it and dropped it in one season. " : ""}You hold fewer than ${BIG} provinces, so they have gone back to watching each other.` : [a, b].includes(d.you) ? `Your truce with ${the(a === d.you ? b : a)} lasts two more seasons.` : "They have gone back to watching each other.", { big: true });
+      d.league = null; const left = [a, b].filter((r) => citiesOf(d, r).length); d.news = d.news.filter((n) => n.title !== SWORN); if (citiesOf(d, a).length && citiesOf(d, b).length) calm(d, a, b, 2);
+      tell(d, x === d.you ? "The league against you is over" : `The league against ${the(x)} is over`, x === d.you ? left.length < 2 ? `${left.length ? `${The(left[0])} ${many(left[0]) ? "stand" : "stands"} alone now. ` : ""}${shunned(d, x) ? `Merchants still stay away while you hold ${BIG} provinces.` : ""}`.trim() : `You hold fewer than ${BIG} provinces.` : [a, b].includes(d.you) ? `Your truce with ${the(a === d.you ? b : a)} lasts two more seasons.` : "They have gone back to watching each other.", { big: true });
     }
   }
   for (const k of [...d.trade]) {
@@ -155,7 +155,7 @@ export function review(d: Campaign) {
     if (!grown && !dead) continue;
     d.trade = d.trade.filter((x) => x !== k); delete d.dealt[k];
     if (grown && !dead && [a, b].includes(d.you)) { const o = a === d.you ? b : a;
-      tell(d, `Trade with ${the(o)} ends`, grown === d.you ? `You hold ${citiesOf(d, d.you).length} provinces. Nobody trades with a realm that big: they would only be feeding you.` : `${The(o)} ${many(o) ? "hold" : "holds"} ${citiesOf(d, o).length} provinces now, and ${many(o) ? "want" : "wants"} no equals.`, { big: true }); }
+      tell(d, `Trade with ${the(o)} ends`, grown === d.you ? `You hold ${citiesOf(d, d.you).length} provinces. Nobody trades with a realm that big.` : `${The(o)} ${many(o) ? "hold" : "holds"} ${citiesOf(d, o).length} provinces now.`, { big: true }); }
   }
   d.offers = d.offers.filter((o) => !(o.kind === "league" ? leagueBar : tradeBar)(d, d.you, o.from));
 }
@@ -182,6 +182,6 @@ export function missing(d: Campaign, was: ReturnType<typeof holdings>) {
   const why = (p: ProvinceId) => { const x = d.cities[p], o = x.owner, city = PROVINCES[p].city; return x.siege ? `${city} is besieged` : o === you ? `${city} is in riot` : o === "free" ? `you need two provinces next to ${city} to buy there` : trading(d, you, o) ? cutBy(d, p, you, o) : `${the(o)} ${many(o) ? "hold" : "holds"} ${city}`; };
   const less = was.silver - now.silver, back = won.length ? ` ${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now.` : "";
   if (lost.length) tell(d, `No more ${names(lost)}`, `${cap(and([...new Set(lost.map(why))]))}.${less > 0 ? ` −${less} silver a turn.` : ""}${back}`, { big: true });
-  else if (won.length) tell(d, `${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now`, less < 0 ? `+${-less} silver a turn.` : "The road is open.");
+  else if (won.length) tell(d, `${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now`, less < 0 ? `+${-less} silver a turn.` : "");
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1), and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l.join(""));

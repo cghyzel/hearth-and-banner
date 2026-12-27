@@ -1,4 +1,4 @@
-import type { Campaign } from "./core/campaign";
+import { count, type Campaign, type Entry } from "./core/campaign";
 import type { Journey } from "./core/journey";
 import { BATTLES } from "./data/battles";
 import { END_TURN, FIRST_MAP, MAPS, useMap, HOUSES, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS } from "./data/realm";
@@ -86,6 +86,13 @@ function usable(c: Campaign | undefined): Campaign | null {
     if (c) { c.map ??= FIRST_MAP; if (!Object.hasOwn(MAPS, c.map)) return null; useMap(c.map); older(c); peopled(c); }
     // R-323: begun before there was trade.
     if (c) { c.trade ??= []; c.dealt ??= {}; c.league ??= null; c.broke ??= {}; c.offers ??= []; c.askedYou ??= {}; }
+    if (c) {
+      // R-396: a journal that can't be read is begun again. Whatever isn't words or numbers is left out.
+      const word = (x: unknown) => x === undefined || typeof x === "string", had = c.held && typeof c.held === "object" && !Array.isArray(c.held) ? c.held : {};
+      if (c.journal !== undefined) c.journal = (Array.isArray(c.journal) ? c.journal : []).filter((e: Entry) => e && typeof e.title === "string" && word(e.text) && Number.isInteger(e.turn) && e.turn >= 0 && e.turn <= END_TURN && (e.who === undefined || (Object.hasOwn(UNITS, e.who) && UNITS[e.who].general)));
+      c.held = Object.fromEntries(Object.entries(had).filter(([t, h]) => Number.isInteger(+t) && +t >= 0 && +t <= c.turn && h && REALM_IDS.every((r) => Number.isInteger(h[r]))));
+      if (!Object.keys(c.held).length && c.cities && Number.isInteger(c.turn)) count(c);
+    }
     if (!c || c.version !== 5 || !Array.isArray(c.callers) || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;
     if (![c.armies, c.news, c.todo, c.trade, c.offers].every(Array.isArray) || !PROVINCE_IDS.every((p) => c.cities[p] && Number.isFinite(c.cities[p].pop)) || !HOUSE_IDS.every((h) => c.lords[h])) return null;
     if (!c.armies.every((a) => Object.hasOwn(PROVINCES, a.at) && Array.isArray(a.companies) && a.companies.every((u) => Object.hasOwn(UNITS, u.type)))) return null;

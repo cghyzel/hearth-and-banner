@@ -114,7 +114,7 @@ describe("cities", () => {
     const d = start(), a = led(d, "aumale"); expect(defenders(d, "mercia").every((u) => u.armour >= 1)).toBe(true);
     const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); d.turn++; expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(0); d.turn--;
     expect(walls(d, "lothian")).toBe(2); expect(walls(d, "lothian", 1)).toBe(1);
-    calm(d); turn(d); expect(d.cities.mercia.siege).not.toBeNull(); turn(d); expect(d.cities.mercia.siege).toBeNull();
+    calm(d); turn(d); expect(d.cities.mercia.siege).not.toBeNull(); march(d, "england", a.id, "york"); expect(d.cities.mercia.siege).toBeNull();
   });
 });
 
@@ -347,7 +347,7 @@ describe("round three", () => {
   });
   it("R-276: every siege that ends is told", () => {
     const { d, camp } = shut(); d.todo = ["scotland"]; march(d, "scotland", camp.id, "lothian"); expect(d.news.map((n) => n.title)).toEqual(["The siege of Durham is lifted"]);
-    const m = start(), a = led(m, "aumale"); calm(m); besiege(m, "england", a.id, "mercia"); turn(m); expect(m.news.some((n) => n.title === "You are besieging Chester")).toBe(true); turn(m); expect(m.news.some((n) => n.title === "The siege of Chester is over")).toBe(true);
+    const m = start(), a = led(m, "aumale"); calm(m); besiege(m, "england", a.id, "mercia"); turn(m); expect(m.news.some((n) => n.title === "You are besieging Chester")).toBe(true); a.companies.length = 2; turn(m); expect(m.news.some((n) => n.title === "The siege of Chester is over")).toBe(true);
   });
   it("R-334: rivals go for a camp sooner once the city is starving", () => {
     const goes = (turns: number) => { let n = 0; for (let s = 1; s <= 12; s++) { const { d, camp, in: a, x } = shut("scotland"); d.rng = s; d.turn = 6; x.siege = { army: camp.id, turns, on: 5 }; led(d, "aumale").acted = true; a.came = 5; const k = might(a.companies) / might(camp.companies) / 1.25; for (const u of camp.companies) u.men = Math.min(100, Math.round(u.men * k)); d.todo = ["england"]; run(d); n += +(d.fight?.camp !== undefined); } return n; };

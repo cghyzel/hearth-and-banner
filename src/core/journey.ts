@@ -295,7 +295,7 @@ export function whyLost(j: Journey): string {
   const b = j.battle!;
   const lost = b.units.filter((u) => u.side === "player" && u.gone).sort((x, y) => x.goneRound - y.goneRound || x.goneAt - y.goneAt);
   if (b.outcome === "retreat" && !lost.length) return "Nothing yet: you left before you'd lost a company.";
-  if (b.nightfall) return "Night fell with more of them standing than of yours. Guarding holds a line, but it doesn't win one.";
+  if (b.nightfall) return "Night fell with more of them standing than of yours.";
   const first = lost[0], name = typeOf(first).name;
   const began = j.line[Number(first.id.slice(1)) - 1] ?? first; // where the company stood at the muster
   const beside = j.line.filter((p) => (p.row === began.row && Math.abs(p.col - began.col) === 1) || (p.col === began.col && p.row !== began.row)).length;
@@ -306,17 +306,17 @@ export function whyLost(j: Journey): string {
   const stand = standIn(j);
   const steady = stand && (stand.hired ? `hire ${unitOf(stand.type, ours(j)).name} and start them` : `start ${UNITS[stand.type].general ? "" : "your "}${unitOf(stand.type, ours(j)).name}`);
   const open = began.row === 1 && !j.line.some((p) => p.row === 0 && p.col === began.col);
-  if (first.goneRound <= 2 && open) reasons.push(`${name} stood behind an empty front slot, where anyone could reach them. Put somebody in front of them, or move them behind a company that holds.`);
+  if (first.goneRound <= 2 && open) reasons.push(`${name} stood behind an empty front slot. Put somebody in front of them, or move them behind a company that holds.`);
   else if (first.goneRound === 1) {
     if (began.row === 1 && first.row === 0) reasons.push(`${name} came forward in round 1 and went down there. Let the first blows land on shields before you send anyone up.`);
     else if (typeOf(first).general && beside < 2) reasons.push(`${name} was beaten in round 1. A general with two companies close by, beside, behind or in front, is harder to bring down.`);
-    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. The enemy goes for the easiest kill in front. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
-    else reasons.push(`${name} went down in round 1, though they were the right company for it. ${first.struck > 1 ? `They took ${first.struck} blows.` : ""} Beat one or two of theirs before they've acted, or hold for a turn: it takes 45% off every blow, and your next one lands harder.`);
+    else if (first.row === 0 && typeOf(first).armour < 16 && first.type !== "spearmen") reasons.push(`${name} went down in round 1. ${steady ? `Next time, ${steady} in that slot instead. “Arrange for me” will do it.` : "Start them in the back row, and have them step forward after round 1."}`);
+    else reasons.push(`${name} went down in round 1. ${first.struck > 1 ? `They took ${first.struck} blows. ` : ""}Guard first, or beat one of theirs before it acts.`);
   }
   const thin = [...new Set(j.line.filter((p) => (p.id ?? 0) >= 0 && (company(j, p.id)?.men ?? FULL) < WEAK).map((p) => `${unitOf(p.type, folkOf(p, ours(j))).name} with ${company(j, p.id)!.men} men`))];
   if (thin.length) reasons.unshift(`You sent in ${thin.join(" and ")}. Fewer men hit softer and break sooner${j.custom ? "." : ", so refill them before you buy anything else."}`);
   const total = (side: "player" | "enemy") => b.units.filter((u) => u.side === side).reduce((n, u) => n + u.max, 0);
-  if (j.custom?.sides && total("enemy") > total("player") * 1.2) reasons.unshift(`They had ${total("enemy")} men to your ${total("player")}. That is hard to put right in the field.`);
+  if (j.custom?.sides && total("enemy") > total("player") * 1.2) reasons.unshift(`They had ${total("enemy")} men to your ${total("player")}.`);
   if (j.custom?.sides?.[0] === "scotland" && b.units.some((u) => u.side === "player" && u.rush && typeOf(u).reach !== "ranged" && u.type !== "chaplain") && b.round >= 2) reasons.push("Some of your companies never made their first rush. Scots win early or not at all, so send them in together.");
   const cheapest = Math.min(...j.forHire.map((t) => UNITS[t].price), KIT_COST[0]);
   if (j.silver >= Math.max(30, cheapest)) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);

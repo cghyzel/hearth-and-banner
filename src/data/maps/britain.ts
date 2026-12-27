@@ -96,11 +96,11 @@ export const britain: World = {
     { when: ["summer", 1165], title: "Rain on the Berwyns", unrest: -10, at: "gwynedd" },
   ],
   dilemmas: [
-    { id: "castles", when: ["winter", 1153], title: "What to do with the new castles", real: "Stephen and Henry have agreed that castles built during the war must come down.", asks: "Your own lords built some too. Townspeople hate them.",
+    { id: "castles", when: ["winter", 1153], title: "What to do with the new castles", real: "Stephen and Henry have agreed that castles built during the war must come down.", asks: "Your own lords built some too.",
       answers: [{ id: "razed", name: "Pull them down" }, { id: "kept", name: "Let them stand" }] },
-    { id: "shield", when: ["summer", 1159], title: "Shield money", real: "Henry lets lords pay silver instead of going to war in Toulouse. He hires soldiers with it.", asks: "Your own lords would like to know which you want.",
+    { id: "shield", when: ["summer", 1159], title: "Shield money", real: "Henry lets lords pay silver instead of going to war in Toulouse. He hires soldiers with it.", asks: "",
       answers: [{ id: "paid", name: "Take their silver" }, { id: "served", name: "Call them to serve" }] },
-    { id: "courts", when: ["winter", 1163], title: "Who judges a priest?", real: "At Clarendon, Henry claims a say when a priest breaks the law. Archbishop Becket says only the Church can judge him.", asks: "Your own bishops are watching what you do.",
+    { id: "courts", when: ["winter", 1163], title: "Who judges a priest?", real: "At Clarendon, Henry claims a say when a priest breaks the law. Archbishop Becket says only the Church can judge him.", asks: "",
       answers: [{ id: "crown", name: "The crown" }, { id: "church", name: "The Church" }] },
   ],
   chronicle: [
@@ -196,8 +196,8 @@ export const britain: World = {
     ends: {
       win: ["The island is yours", "Your banner flies from one end of it to the other, and the rest have stopped arguing."],
       loss: ["The last gate opens", "You have no city left. Somebody else will finish the story."],
-      "judged-win": ["They all come to your table", "On 29 December 1170 four knights kill Archbishop Becket in his own cathedral. The kings of Europe talk of nothing else, and this story stops here. Nobody holds more than you do, and everybody knows it."],
-      "judged-loss": ["Somebody else sits at the head", "On 29 December 1170 four knights kill Archbishop Becket in his own cathedral. The kings of Europe talk of nothing else, and this story stops here. Another realm holds more than yours. You still have your own hearth."],
+      "judged-win": ["They all come to your table", "On 29 December 1170 four knights kill Archbishop Becket in his own cathedral, and this story stops here. Nobody holds more than you do, and everybody knows it."],
+      "judged-loss": ["Somebody else sits at the head", "On 29 December 1170 four knights kill Archbishop Becket in his own cathedral, and this story stops here. Another realm holds more than yours. You still have your own hearth."],
     },
   },
   art: {
