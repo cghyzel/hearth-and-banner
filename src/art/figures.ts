@@ -60,6 +60,8 @@ const held = (w: keyof typeof weapons, x: number, y: number, a: number, k = 1) =
 /** The bow at full draw. The string is a part of its own, since it runs behind the head. */
 const LINE = -12;
 const string = (len: number) => { const a = LINE - len / 2, z = LINE + len / 2; return arm(`<g class="drawn">${ink(`M14 ${a}L-2 ${LINE} 14 ${z}`, 0.9)}</g><g class="slack">${ink(`M14 ${a}V${z}`, 0.9)}</g>`, "loose"); };
+/** Hung at the hip, with the feathers showing. */
+const QUIVER = S("M-12.8-1.6l-1-4 1.8-.5 1 4z", "#fff", 0.8) + S("M-10.4-2.2l-1-4 1.8-.5 1 4z", "#fff", 0.8) + S("M-14.4-2l5.4-1.6 2.6 12-5 1.6z", C.leather, 1.4);
 /** The upper arm that draws the bow goes behind the body; the forearm comes back across it. */
 const drawing = (coat: string) => arm(`<g class="let">${L("M-7.8-8.2L-12-12.6", coat, 4.2)}</g>`, "loose");
 const bow = (len: number, coat: string) => { const y = LINE, a = y - len / 2, z = y + len / 2;
@@ -75,8 +77,8 @@ const wield = (w: keyof typeof weapons, c: string, body: string, k = 1, fist = C
   const each = (f: (h: Hold) => string) => `<g class="arm two">${Object.entries(poses).map(([n, h]) => `<g class="${n}">${f(h)}</g>`).join("")}</g>`, fistAt = (j: Joints) => hand(j[4], j[5], fist);
   return each((h) => limb(h.far, c)) + body + each((h) => held(w, ...h.at, k) + limb(h.near, c) + fistAt(h.far) + fistAt(h.near)); };
 /** Stock at the shoulder, seen a little from the front so the bow across it reads as a bow. */
-const crossbow = (coat: string) => arm(`<g transform="translate(4 0)">${L("M11-22Q18.6-19 18.6-12T13-2", C.leather, 2.3)}<g class="drawn">${ink("M4-13.6L13-2", 0.9)}</g><g class="slack">${ink("M11-22L13-2", 0.9)}</g></g>` + limb([7.8, -8.2, 13, -2, 17.5, -9.2], coat) + L("M1-10L-4-5.4", IRON, 1) + S("M-9-14.4L24-13.4V-10.4L10-9.8-9-8.6z", C.wood, 1.4)
-  + `<g transform="translate(4 0)"><g class="drawn">${ink("M11-22L4-13.6", 0.9)}${era ? L("M5-14H14.5", C.bone, 0.8) + S("M13.6-15.8l5 1.8-5 1.8z", C.steel, 1) : L("M5-14H19", C.bone, 0.8) + S("M18-15.8l5 1.8-5 1.8z", C.steel, 1)}</g>${era ? ink("M20-13.6h3.4v3.4H20", 1.6) : ""}</g>` + limb([-7.8, -8.2, -7, -.6, 0, -7.6], coat) + hand(17.5, -9.2) + hand(0, -7.6), "kick");
+const crossbow = (coat: string) => arm(`<g transform="translate(4 0)">${L("M11-22Q18.6-19 18.6-12T13-2", C.leather, 2.3)}<g class="drawn">${ink("M4-13.6L12-3.4", 0.9)}</g><g class="slack">${ink("M11-22L13-2", 0.9)}</g></g>` + limb([7.8, -8.2, 13, -2, 17.5, -9.2], coat) + L("M1-10L-4-5.4", IRON, 1) + S("M-9-14.4L24-13.4V-10.4L10-9.8-9-8.6z", C.wood, 1.4)
+  + `<g transform="translate(4 0)"><g class="drawn">${ink("M11-22L4-13.6", 0.9)}${era ? L("M5-14H14.5", C.bone, 0.8) + S("M13.6-15.8l5 1.8-5 1.8z", C.steel, 1) : L("M5-14H19", C.bone, 0.8) + S("M18-15.8l5 1.8-5 1.8z", C.steel, 1)}</g>${era ? ink("M20-13.6h3.4v3.4H20", 1.6) : ""}</g>` + L("M-7.8-8.2L-7-.6 0-7.6", coat, 4.2) + hand(17.5, -9.2) + hand(0, -7.6), "kick");
 /** A short iron tube strapped to a long stock clamped under the arm; the other hand holds it up, with the match lit at the touch-hole. */
 const handgun = (coat: string) => arm(limb([7.8, -8.2, 9.2, .2, 16, -4.4], coat) + `<g transform="translate(4 2)">` + L("M-17 3L9-7.4", C.wood, 2.8) + `<g transform="translate(7 -7) rotate(-21)">${S("M-1-2.4H10V2.4H-1z", IRON, 1.5)}${S("M9-3.2h3v6.4h-3z", IRON, 1.4)}${shade("M-1 0H11V2.4H-1z", 0.35)}${ink("M3-2.4v4.8", 1.3)}</g></g>` + limb([-7.8, -8.2, -9, 0.3, -1, -0.2], coat) + hand(-1, -0.2) + `${L("M12-7.8q-.6-3.4 2.4-3.6", C.bone, 0.8)}<circle cx="14.6" cy="-11.4" r="1.8" fill="#ff7a2f" stroke="${INK}" stroke-width=".8"/>` + hand(16, -4.4), "kick");
 /** The far arm holds a weapon out; the near one is behind the shield, so only its shoulder shows. */
@@ -151,7 +153,7 @@ function native(type: TypeId, d: Dye, who: string): string | null {
     case "menatarms": return legs("#3a3548") + padded(d.trim) + S("M-9.6-10.8l4-2.2L7 1 5.6 3.2z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + sword(d.trim) + kite({ coat: d.trim, trim: d.coat });
     case "spearmen": return cloak("#4b6b45") + bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), mop(dark)) + spearArm(d.coat) + round("#b9854c", d.trim, 7.8);
     case "axemen": return wield("axe", d.trim, legs("#3a3548") + padded(d.trim) + S("M-9.6-10.8l4-2.2L7 1 5.6 3.2z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)));
-    case "archers": return S("M-14.4-2l5.4-1.6 2.6 12-5 1.6z", C.leather, 1.4) + drawing(d.coat) + bareLegs() + torso(d.coat) + skirt(d.coat) + string(50) + head(face(), mop(dark)) + bow(50, d.coat);
+    case "archers": return QUIVER + drawing(d.coat) + bareLegs() + torso(d.coat) + skirt(d.coat) + string(50) + head(face(), mop(dark)) + bow(50, d.coat);
     case "crossbows": return legs("#3a3548") + padded(d.coat) + head(face(C.skin, true), mailHood, helm) + crossbow(d.coat);
     default: return null;
   }
@@ -177,7 +179,7 @@ function foot(type: TypeId, d: Dye, who = ""): string {
     case "spearmen":
       return era ? wield("spear", d.coat, man + S("M-5.2-10.8H5.2L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle), .96, C.skin) : man + head(face(C.skin, true), helm) + spearArm(d.coat) + `<circle cx="-9" cy="1" r="8.2" fill="${d.trim}" stroke="${INK}" stroke-width="1.9"/><circle cx="-9" cy="1" r="2.8" fill="${C.steel}" stroke="${INK}" stroke-width="1.4"/>` + ink("M-15 3q1 4.6 5.4 5.4", 1.2);
     case "axemen": case "duncan": case "fergus": { const red = type !== "axemen"; return wield("axe", d.coat, (red ? cape("#4f7a4a") : "") + man + (red ? S("M-10-10Q1-18 10-10 2-3-10-4z", "#4f7a4a") + `<circle cx="7.4" cy="-7.4" r="2.2" fill="${C.gold}" stroke="${INK}" stroke-width="1.2"/>` : "") + (red ? head(face(), mop("#e8591c"), beard("#e8591c")) : head(face(), S("M-7-20Q-8-31 1-31t8 11Q1-25-7-20z", C.leather), beard("#6d4326"))), red ? 1.06 : 1); }
-    case "archers": return S("M-14.4-2l5.4-1.6 2.6 12-5 1.6z", C.leather, 1.4) + drawing(d.coat) + man + string(38) + head(face(), hood(d.trim)) + bow(38, d.coat);
+    case "archers": return QUIVER + drawing(d.coat) + man + string(38) + head(face(), hood(d.trim)) + bow(38, d.coat);
     case "hild": return cape(d.coat) + S("M-6-15q-8 6-6 18l4-1q-1-9 5-14z", C.gold, 1.4) + drawing(d.coat) + man + string(42) + head(face("#f7c79c"), mop(C.gold)) + bow(42, d.coat);
     case "billmen": return wield("bill", d.coat, man + S("M-5.2-10.8H5.2L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle), .92);
     case "longbowmen": return drawing(d.coat) + man + S("M-5.2-10.8H5.2L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + string(52) + head(face(), kettle) + bow(52, d.coat);
@@ -189,7 +191,7 @@ function foot(type: TypeId, d: Dye, who = ""): string {
   }
 }
 /** One big wheel on the axle, and a timber trail to the ground. */
-const cannon = (d: Dye) => `<g transform="translate(-27 -5.5)">${legs() + torso(d.coat) + head(face(), kettle) + limb([-7.8, -8.2, -13, -1.5, -6, 2], d.coat) + hand(-6, 2) + arm(limb([7.8, -8.2, 14.5, -3, 13.5, -11], d.coat) + `<g transform="translate(1.5 0)">` + L("M9 4L15-26", C.wood, 1.7) + S("M12.6-31l2.6 5 3.4-4.6-1.6 7h-3.4z", IRON, 1.2) + `<circle cx="17.8" cy="-32" r="1.7" fill="#ff7a2f" stroke="${INK}" stroke-width="1"/>` + "</g>" + hand(13.5, -11))}</g>`
+const cannon = (d: Dye) => `<g transform="translate(-27 -5.5)">${legs() + torso(d.coat) + head(face(), kettle) + limb([-7.8, -8.2, -13, -1.5, -6, 2], d.coat) + hand(-6, 2) + arm(limb([7.8, -8.2, 14.5, -3, 13.5, -11], d.coat) + `<g transform="translate(1.5 0)">` + L("M9 4L15-26", C.wood, 1.7) + S("M12.6-31l2.6 5 3.4-4.6-1.6 7h-3.4z", IRON, 1.2) + `<circle cx="17.8" cy="-32" r="1.7" fill="#ff7a2f" stroke="${INK}" stroke-width="1"/>` + "</g>" + hand(13.5, -11), "light")}</g>`
   + `<g class="arm recoil">${S("M-20 14L8-8l10 4-6 8-28 15z", C.wood)}${shade("M-16 19L12 4l6-8-3-1-9 7-24 14z", 0.28)}${`<g transform="translate(13 -15) rotate(-12)">${S("M-24 3H20V8.4H-24z", C.wood, 1.8)}${S("M-20-3.8H-7V3.8H-20z", IRON, 1.8)}${S("M-8-6H28V6H-8z", IRON, 2)}${shade("M-20 .6H-8V1.4H28V6H-8V3.8H-20z", 0.35)}${S("M27-7.2h3.4v14.4H27z", IRON, 1.7)}${ink("M-1-6V6M6-6V6M13-6V6M20-6V6M-14-3.8V3.8", 1.5)}${L("M-4-6.6V8.6M17-6.6V8.6", "#c9a86a", 1.6)}</g>`}</g>`
   + `<circle cx="13" cy="5" r="13" fill="${C.wood}" stroke="${INK}" stroke-width="2.4"/><circle cx="13" cy="5" r="8.6" fill="#ead9b0" stroke="${INK}" stroke-width="1.6"/>${ink("M13-4v18M4 5h18M6.6-1.4l12.8 12.8M19.4-1.4L6.6 11.4", 2)}<circle cx="13" cy="5" r="3" fill="${C.steel}" stroke="${INK}" stroke-width="1.5"/>`;
 
@@ -314,7 +316,7 @@ export const shot = (t: UnitType): string => t.gun ? `<svg viewBox="-30 -10 40 2
 
 const ICONS: Record<string, string> = { "First rush": "M3 3l7 7-7 7M10 3l7 7-7 7",
   Guarding: "M4 4Q10 1 16 4 16 13 10 18 4 13 4 4z", "Shields locked": "M1 5q4-2 8 0 0 8-4 12-4-4-4-12zM11 5q4-2 8 0 0 8-4 12-4-4-4-12z", "Spears set": "M5 19V9M5 1l2 4-2 4-2-4zM15 19V9M15 1l2 4-2 4-2-4z", "Ready": "M10 1l2 3v8H8V4zM5 13h10M10 13v5", "Fired up": "M10 1q7 6 5 12-1 5-5 5t-5-5q0-4 3-6 0 3 2 4 2-4 0-10z",
-  Wavering: "M10 18l7-8h-4V2H7v8H3z", Exposed: "M3 3l14 14M17 3L3 17", "Dragged out": "M12 2v9q0 6-5 6-4 0-4-5M12 2l4 4M12 2L8 6", "Shielded": "M1.2 3v14M18.8 3v14M10 5l1.5 3 3.2.4-2.4 2.2.7 3.2-3-1.6-3 1.6.7-3.2-2.4-2.2 3.2-.4z", "Defending": "M1 4q5-3 10 0 0 9-5 13-5-4-5-13zM13 10h6M16 7l3 3-3 3", "Defended": "M3 4h2v2H3zM4 11v7M11 6q4-1.5 7.5 0 0 7.5-3.75 11.5-3.75-4-3.75-11.5z",
+  Wavering: "M10 18l7-8h-4V2H7v8H3z", Exposed: "M3 3l14 14M17 3L3 17", "Dragged out": "M12 2v9q0 6-5 6-4 0-4-5M12 2l4 4M12 2L8 6", "Shielded": "M1.2 3v14M18.8 3v14M10 5l1.5 3 3.2.4-2.4 2.2.7 3.2-3-1.6-3 1.6.7-3.2-2.4-2.2 3.2-.4z", "Defending": "M1 4q5-3 10 0 0 9-5 13-5-4-5-13zM13 10h6M16 7l3 3-3 3", "Defended": "M3.2 3.8h1.6v1.6H3.2zM1.5 18v-5q0-2 2.5-2t2.5 2v5zM11 6q4-1.5 7.5 0 0 7.5-3.75 11.5-3.75-4-3.75-11.5z",
   Reloading: "M4 2h12L4 18h12z", "Nearly loaded": "M6 2Q16 10 6 18M6 2L3 10l3 8M3 10h14", Wading: "M1 7q3-4 6 0t6 0 6 0M1 14q3-4 6 0t6 0 6 0", "Spears near": "M4 19V9M4 1l2 4-2 4-2-4zM11 7q4-2 7.5 0 0 7-3.75 11-3.75-4-3.75-11z",
 };
 /** A small picture for each effect; the words are in the side panel. */
