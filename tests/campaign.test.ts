@@ -49,7 +49,7 @@ describe("campaign", () => {
     expect(() => raise(d, "england", b.id, "archers")).toThrow(/full army/);
   });
   it("R-204: entering another's province is a battle, and winning it takes the city", () => {
-    const d = start(), a = led(d, "aumale"); a.companies.forEach((u) => { u.arms = u.armour = 2; }); d.silver.england = 999; raise(d, "england", a.id, "archers"); raise(d, "england", a.id, "spearmen");
+    const d = start(), a = led(d, "aumale"); a.companies.forEach((u) => { u.arms = u.armour = 2; }); d.silver.england = 999; raise(d, "england", a.id, "archers"); raise(d, "england", a.id, "spearmen"); d.turn++;
     march(d, "england", a.id, "mercia"); expect(d.fight?.side).toBe("att"); expect(a.at).toBe("york");
     const j = fightJourney(d); expect(lineProblem(j)).toBeNull(); expect(j.custom!.enemy.length).toBe(defenders(d, "mercia").length);
     const over = autoBattle(begin(j)); expect(over.battle!.outcome).toBe("win");
@@ -210,7 +210,7 @@ describe("round three", () => {
   });
   it("R-259: generals earn names in the field, and the names help", () => {
     const d = start(); calm(d); const a = led(d, "aumale"), storm = (to: "mercia" | "gwynedd") => { a.acted = false; d.cities[to].fort = 0; for (const u of a.companies) Object.assign(u, { men: 100, arms: 2, armour: 2 }); march(d, "england", a.id, to); d.armies = d.armies.filter((x) => x.owner !== "free"); autoFight(d); expect(d.cities[to].owner).toBe("england"); };
-    d.silver.england = 2000; for (let i = 0; i < 2; i++) { d.cities.york.raised = 0; for (const t of ["spearmen", "archers"] as const) raise(d, "england", a.id, t); }
+    d.silver.england = 2000; for (let i = 0; i < 2; i++) { d.cities.york.raised = 0; for (const t of ["spearmen", "archers"] as const) raise(d, "england", a.id, t); } d.turn++;
     storm("mercia"); expect(fame(d, "aumale")).toEqual([]); storm("gwynedd"); expect(fame(d, "aumale")).toEqual(["Taker of Bangor"]); expect(d.news.some((n) => /Taker of Bangor/.test(n.title))).toBe(true);
     d.turn = 1; expect(marchLoss(d, a)).toBe(0); expect(marchLoss(d, led(d, "espec"))).toBeCloseTo(0.08 * 2 / 3);
     d.lords.aumale.kept = "york"; expect(unrestCauses(d, "gwynedd").find(([w]) => /held a city/.test(w))![1]).toBe(-5);

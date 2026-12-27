@@ -6,7 +6,7 @@ import { autoResolve, decide } from "./tactics";
 
 export type Rating = { battle: number; outcome: string; fun?: number; hard?: number; clear?: number; note?: string };
 export type Kit = "arms" | "armour";
-export type Company = { id: number; type: TypeId; men: number; arms: number; armour: number; /** R-347: a general's stars, put here when a battle is set up. */ rank?: number; /** R-349: a point for each battle, and one for each company beaten. */ xp?: number };
+export type Company = { id: number; type: TypeId; men: number; arms: number; armour: number; /** R-347: a general's stars, put here when a battle is set up. */ rank?: number; /** R-349: a point for each battle, and one for each company beaten. */ xp?: number; /** R-401: the season they were raised, in the campaign. */ raised?: number };
 type Purse = { army: Company[]; silver: number; forHire: TypeId[] };
 export type Journey = Purse & {
   version: 5; seed: number; stage: "muster" | "battle" | "result" | "story" | "done"; index: number; tries: number;

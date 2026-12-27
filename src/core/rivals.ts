@@ -41,7 +41,8 @@ export function rival(d: Campaign, r: RealmId): boolean {
   const armies = d.armies.filter((a) => a.owner === r);
   if (!armies.some((a) => a.acted)) manage(d, r);
   const a = d.armies.filter((x) => x.owner === r && !x.acted).sort((x, y) => might(y.companies) - might(x.companies))[0];
-  if (!a) return false;
+  // R-401: new companies can't march, so they are raised once everybody has.
+  if (!a) { if (!d.over) { levies(d, r); works(d, r); } return false; }
   command(d, r, a); a.acted = true;
   return true;
 }
@@ -62,17 +63,25 @@ function manage(d: Campaign, r: RealmId) {
   for (const p of citiesOf(d, r)) { const n = d.cities[p].unrest; if (n > 60 && d.silver[r] > 200) attempt(() => feast(d, r, p)); setTax(d, r, p, n > 45 ? 0 : n < 12 ? 2 : 1); }
   // Unless somebody dangerous is next door, some turns the cities get the silver first.
   const worst = Math.max(0, ...citiesOf(d, r).map((p) => danger(d, r, p) - holds(d, p)));
-  if (worst <= 0 && random(d) < THRIFT) { works(d, r); troops(d, r); } else { troops(d, r); works(d, r); }
+  if (worst <= 0 && random(d) < THRIFT) works(d, r);
+  troops(d, r);
 }
 function troops(d: Campaign, r: RealmId) {
   // R-342: soldiers without a general go to one, and generals without soldiers go to them.
   for (const a of d.armies.filter((x) => x.owner === r)) { const b = armiesAt(d, a.at, r).find((x) => x !== a && !joinBar(a, x) && (!generals(a.companies).length || !generals(x.companies).length)); if (b && d.armies.includes(a)) { const [from, to] = a.companies.length < b.companies.length ? [a, b] : [b, a]; attempt(() => join(d, r, from.id, to.id)); } }
-  for (const p of citiesOf(d, r)) if (!armiesAt(d, p, r).length && danger(d, r, p) && d.silver[r] > GUARDS && balance(d, r) > 3 * WAGES) attempt(() => muster(d, r, p, "spearmen"));
-  for (const a of d.armies.filter((x) => x.owner === r && d.cities[x.at].owner === r).sort((x, y) => danger(d, r, y.at) - danger(d, r, x.at) || y.companies.length - x.companies.length)) {
+  for (const a of atHome(d, r)) {
     // Small armies in the same place become one, as long as two are left.
     for (const b of armiesAt(d, a.at, r)) if (b !== a && d.armies.includes(a) && d.armies.filter((x) => x.owner === r).length > 2 && b.companies.length + a.companies.length <= MOST) for (const u of [...b.companies].sort((x, y) => generals([x]).length - generals([y]).length)) attempt(() => transfer(d, r, b.id, u.id, a.id));
     if (!d.armies.includes(a)) continue;
     for (const u of [...a.companies].sort((x, y) => x.men - y.men)) if (u.men < FULL) attempt(() => refillOne(d, r, a.id, u.id));
+    if (d.cities[a.at].buildings.includes("smithy")) for (const u of a.companies) for (const k of ["armour", "arms"] as const) { const n = equipCost(d, r, u, k); if (n && balance(d, r) > 20 && d.silver[r] > n + (u[k] ? 500 : 160)) attempt(() => equip(d, r, a.id, u.id, k)); }
+  }
+}
+/** Its armies in its own cities, those in most danger first. */
+const atHome = (d: Campaign, r: RealmId) => d.armies.filter((x) => x.owner === r && d.cities[x.at].owner === r).sort((x, y) => danger(d, r, y.at) - danger(d, r, x.at) || y.companies.length - x.companies.length);
+function levies(d: Campaign, r: RealmId) {
+  for (const p of citiesOf(d, r)) if (!armiesAt(d, p, r).length && danger(d, r, p) && d.silver[r] > GUARDS && balance(d, r) > 3 * WAGES) attempt(() => muster(d, r, p, "spearmen"));
+  for (const a of atHome(d, r)) {
     for (let n = 0; n < MAX_RAISE && a.companies.length < MOST; n++) {
       if (d.silver[r] < 90 || balance(d, r) < WAGES + 4) break;
       const have = (f: (t: TypeId) => boolean) => a.companies.filter((u) => f(u.type)).length, front = have((t) => UNITS[t].reach !== "ranged" && t !== "chaplain");
@@ -80,7 +89,6 @@ function troops(d: Campaign, r: RealmId) {
       const pick = list.sort((x, y) => have((t) => t === x) - have((t) => t === y) || UNITS[y].price - UNITS[x].price)[0];
       if (!pick || !attempt(() => raise(d, r, a.id, pick))) break;
     }
-    if (d.cities[a.at].buildings.includes("smithy")) for (const u of a.companies) for (const k of ["armour", "arms"] as const) { const n = equipCost(d, r, u, k); if (n && balance(d, r) > 20 && d.silver[r] > n + (u[k] ? 500 : 160)) attempt(() => equip(d, r, a.id, u.id, k)); }
   }
 }
 function works(d: Campaign, r: RealmId) {

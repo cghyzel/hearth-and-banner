@@ -54,4 +54,5 @@
 | A journal | Written by the game from its own news, with room for the player's own lines (R-396 to R-398) | Owner's request. |
 | Sieges go on by themselves | One order starts a siege, and it lasts until the army storms or leaves (R-399) | Owner's request. |
 | Fit soldiers | Every figure and portrait redrawn with broader shoulders, a waist, a neck and longer legs (R-400) | Owner's request; proportions checked by an art critic with an eye for Greek sculpture. |
+| New companies wait | A company can't march in the season it is raised; an army can leave it behind (R-401). Rivals now raise after they march | Owner's request. |
 | Four reviewers | The journal tells each battle and leaves out building work; damaged saves and faulty maps are caught; about 800 words cut across the game | Reviews by a QA tester, two simplicity critics and a Total War veteran. The owner finds the game over-explained: show what a thing does, not why. |

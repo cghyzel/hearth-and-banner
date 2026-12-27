@@ -221,8 +221,10 @@ const levy = (d: Campaign, r: RealmId, p: ProvinceId, type: TypeId, price: numbe
   if (!raises(d, p).includes(type)) no("This city can't raise them.");
   if (x.raised >= MAX_RAISE) no("Two companies a turn is all a city will give.");
   if (x.pop < 8) no("There aren't enough people left to take.");
-  pay(d, r, price); x.raised++; x.pop -= 1; return fresh(d, type, RAISE_MEN);
+  pay(d, r, price); x.raised++; x.pop -= 1; return { ...fresh(d, type, RAISE_MEN), raised: d.turn };
 };
+/** R-401: companies raised this season stay where they are until the next. */
+export const newIn = (c: Campaign, a: Army) => a.companies.filter((u) => u.raised === c.turn);
 export function raise(d: Campaign, r: RealmId, id: number, type: TypeId) {
   const a = own(d, r, id); home(d, a);
   if (a.companies.length >= MOST) no("Eight companies is a full army.");
@@ -455,6 +457,7 @@ function ready(d: Campaign, r: Owner, id: number, to: ProvinceId): Army {
   if (a.acted) no("They have marched already this turn.");
   if (a.at !== to && penned(d, a)) no("They're shut in themselves. They have to break the siege first.");
   if (a.at !== to && !PROVINCES[a.at].near.includes(to)) no("Too far for one turn.");
+  if (a.at !== to && newIn(d, a).length) no("The new companies can't march until next season.");
   if (a.base && a.at !== to && d.cities[to].owner !== r) no("They're camped in somebody else's land. Bring them home first.");
   if (a.beat === d.turn && d.cities[to].owner !== r) no("They've just been driven out of their camp.");
   if (peace(d, r, d.cities[to].owner)) no(truceLeft(d, r, d.cities[to].owner) ? "There is a truce." : "You are sworn to the same league.");
@@ -517,12 +520,12 @@ export function march(d: Campaign, r: Owner, id: number, to: ProvinceId) {
 /** R-334, R-353: the army camped outside a city, if this realm could attack it there. */
 export const campAt = (c: Campaign, r: Owner, p: ProvinceId) => { const s = c.cities[p].siege, k = s ? armyOf(c, s.army) : undefined; return k && k.owner !== r ? k : undefined; };
 /** Armies that could attack that camp now: from inside the city, or from next door. */
-export const relievers = (c: Campaign, r: Owner, p: ProvinceId) => (campAt(c, r, p) && !peace(c, r, campAt(c, r, p)!.owner) ? c.armies.filter((a) => a.owner === r && !a.acted && a.beat !== c.turn && (a.at === p || PROVINCES[p].near.includes(a.at)) && (a.at === p || !c.cities[a.at].siege || c.cities[a.at].owner !== r)) : []);
+export const relievers = (c: Campaign, r: Owner, p: ProvinceId) => (campAt(c, r, p) && !peace(c, r, campAt(c, r, p)!.owner) ? c.armies.filter((a) => a.owner === r && !a.acted && a.beat !== c.turn && (a.at === p || (PROVINCES[p].near.includes(a.at) && !newIn(c, a).length)) && (a.at === p || !c.cities[a.at].siege || c.cities[a.at].owner !== r)) : []);
 /** R-334: attacks the besiegers in the open. A win ends the siege. */
 export function relieve(d: Campaign, r: Owner, id: number, p: ProvinceId) {
   const camp = campAt(d, r, p) ?? no("Nobody is camped there."), a = armyOf(d, id);
   if (!a || a.owner !== r) return no("That army isn't yours.");
-  if (!relievers(d, r, p).includes(a)) no(a.acted ? "They have marched already this turn." : a.beat === d.turn ? "They've just been driven out of their camp." : a.at !== p && d.cities[a.at].siege && d.cities[a.at].owner === r ? "They're shut in themselves." : "They can't reach the camp this turn.");
+  if (!relievers(d, r, p).includes(a)) no(a.acted ? "They have marched already this turn." : a.beat === d.turn ? "They've just been driven out of their camp." : a.at !== p && d.cities[a.at].siege && d.cities[a.at].owner === r ? "They're shut in themselves." : a.at !== p && newIn(d, a).length ? "The new companies can't march until next season." : "They can't reach the camp this turn.");
   if (d.cities[p].owner !== r) betray(d, r, camp.owner);
   a.acted = a.spent = true; breakCamp(d, id);
   const cold = a.at === p ? 0 : marchLoss(d, a);
