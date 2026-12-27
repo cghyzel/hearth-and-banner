@@ -53,4 +53,5 @@
 | Ready for more maps | Britain moved to a file of its own, checked by a test map only the tests use (R-392 to R-395). No second map yet | Owner's request was to prepare. 48 replayed campaigns ended exactly as before the move. |
 | A journal | Written by the game from its own news, with room for the player's own lines (R-396 to R-398) | Owner's request. |
 | Sieges go on by themselves | One order starts a siege, and it lasts until the army storms or leaves (R-399) | Owner's request. |
+| Fit soldiers | Every figure and portrait redrawn with broader shoulders, a waist, a neck and longer legs (R-400) | Owner's request; proportions checked by an art critic with an eye for Greek sculpture. |
 | Four reviewers | The journal tells each battle and leaves out building work; damaged saves and faulty maps are caught; about 800 words cut across the game | Reviews by a QA tester, two simplicity critics and a Total War veteran. The owner finds the game over-explained: show what a thing does, not why. |

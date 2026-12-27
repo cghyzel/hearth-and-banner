@@ -25,8 +25,10 @@ export const setEra = (battle: number) => { era = battle < 3 ? 0 : battle === 3 
 let pose = 0;
 /** Whatever swings, thrusts or looses when the company strikes. Each figure holds it a little differently. */
 const arm = (s: string, move = "swing") => `<g transform="rotate(${[0, -7, 6, 4, -5, 8][pose % 6]} 4 -8)"><g class="arm ${move}">${s}</g></g>`;
-/** Heads are drawn full size and set a little smaller, so soldiers have grown-up proportions. */
-const head = (...p: string[]) => `<g transform="translate(1 -12) scale(.86) translate(-1 12)">${p.join("")}</g>`;
+/** R-400: heads are drawn full size and set smaller, on a real neck, so a soldier stands about five heads tall. */
+const head = (...p: string[]) => `${S("M-2-15.5H3.8L5.6-9.6Q1-8-4.2-9.6z", C.skin, 1.5)}<g transform="translate(1.2 -13) scale(.74) translate(-1 12)">${p.join("")}</g>`;
+/** R-400: how far the body stands above the old one, so the legs can be long. */
+const TALL = 5.5, tall = (s: string) => `<g transform="translate(0 ${-TALL})">${s}</g>`;
 
 const BRIGHT = "#eef4f8", IRON = "#59606e";
 /** Weapons are drawn upright with the leading hand at 0,0, about 28 units to the metre, then turned into place. */
@@ -46,34 +48,43 @@ export const weapons = {
 const held = (w: keyof typeof weapons, x: number, y: number, a: number, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${weapons[w]}</g>`;
 /** The bow at full draw, string to the cheek; the slack string shows once it is loosed. */
 const bow = (len: number, coat: string) => { const y = -12, a = y - len / 2, z = y + len / 2;
-  return arm(L(`M-4-9L-10-11-1-12`, coat, 3) + L(`M9 ${a}Q${13 + len / 9} ${y - len / 4} 18 ${y}Q${13 + len / 9} ${y + len / 4} 9 ${z}`, C.wood, 1.8) + `<path d="M9 ${a}l-1.4-2.4M9 ${z}l-1.4 2.4" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
-    + `<g class="drawn">${ink(`M9 ${a}L0 ${y} 9 ${z}`, 0.9)}${L(`M0 ${y}H23`, C.bone, 0.7)}${S(`M22 ${y - 1.8}l6 1.8-6 1.8z`, C.steel, 1)}${S(`M1 ${y}l2-2.4h4.4l-1 2.4 1 2.4H3z`, "#fff", 0.9)}</g><g class="slack">${ink(`M9 ${a}V${z}`, 0.9)}</g>` + L("M5-9L16-11.6", coat, 3) + hand(17.4, y) + hand(-1, y), "loose"); };
+  return arm(L(`M-4-9L-10-11-1-12`, coat, 3.8) + L(`M9 ${a}Q${13 + len / 9} ${y - len / 4} 18 ${y}Q${13 + len / 9} ${y + len / 4} 9 ${z}`, C.wood, 1.8) + `<path d="M9 ${a}l-1.4-2.4M9 ${z}l-1.4 2.4" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
+    + `<g class="drawn">${ink(`M9 ${a}L0 ${y} 9 ${z}`, 0.9)}${L(`M0 ${y}H23`, C.bone, 0.7)}${S(`M22 ${y - 1.8}l6 1.8-6 1.8z`, C.steel, 1)}${S(`M1 ${y}l2-2.4h4.4l-1 2.4 1 2.4H3z`, "#fff", 0.9)}</g><g class="slack">${ink(`M9 ${a}V${z}`, 0.9)}</g>` + L("M5-9L16-11.6", coat, 3.8) + hand(17.4, y) + hand(-1, y), "loose"); };
 /** Stock at the shoulder, seen a little from the front so the bow across it reads as a bow. */
-const crossbow = (coat: string) => arm(L("M1-10L-4-5.4", IRON, 1) + S("M-9-14.4L20-13.4V-10.4L6-9.8-9-8.6z", C.wood, 1.4) + L("M11-22Q18.6-19 18.6-12T13-2", C.leather, 2.3) + ink("M11-22L4-13.6 13-2", 0.9) + L("M5-14H19", C.bone, 0.8) + S("M18-15.8l5 1.8-5 1.8z", C.steel, 1) + (era ? ink("M20-13.6h3.4v3.4H20", 1.6) : "") + L("M4-7L9-8.4", coat, 3) + hand(10.4, -9) + hand(0, -8.4), "kick");
+const crossbow = (coat: string) => arm(L("M1-10L-4-5.4", IRON, 1) + S("M-9-14.4L20-13.4V-10.4L6-9.8-9-8.6z", C.wood, 1.4) + L("M11-22Q18.6-19 18.6-12T13-2", C.leather, 2.3) + ink("M11-22L4-13.6 13-2", 0.9) + L("M5-14H19", C.bone, 0.8) + S("M18-15.8l5 1.8-5 1.8z", C.steel, 1) + (era ? ink("M20-13.6h3.4v3.4H20", 1.6) : "") + L("M4-7L9-8.4", coat, 3.8) + hand(10.4, -9) + hand(0, -8.4), "kick");
 /** A short iron tube strapped to a long stock held under the arm; the other hand brings the match. */
-const handgun = (coat: string) => arm(L("M-17 3L9-7.4", C.wood, 2.8) + `<g transform="translate(7 -7) rotate(-21)">${S("M-1-2.4H10V2.4H-1z", IRON, 1.5)}${S("M9-3.2h3v6.4h-3z", IRON, 1.4)}${shade("M-1 0H11V2.4H-1z", 0.35)}${ink("M3-2.4v4.8", 1.3)}</g>` + L("M4-9L8-13", coat, 3) + hand(8.6, -14) + `<path d="M8.6-14q3-3 2.4 3.4" fill="none" stroke="${C.bone}" stroke-width="1.2"/><circle cx="11" cy="-10.6" r="1.4" fill="#ff7a2f"/>` + hand(1, -4.4), "kick");
+const handgun = (coat: string) => arm(L("M-17 3L9-7.4", C.wood, 2.8) + `<g transform="translate(7 -7) rotate(-21)">${S("M-1-2.4H10V2.4H-1z", IRON, 1.5)}${S("M9-3.2h3v6.4h-3z", IRON, 1.4)}${shade("M-1 0H11V2.4H-1z", 0.35)}${ink("M3-2.4v4.8", 1.3)}</g>` + L("M4-9L8-13", coat, 3.8) + hand(8.6, -14) + `<path d="M8.6-14q3-3 2.4 3.4" fill="none" stroke="${C.bone}" stroke-width="1.2"/><circle cx="11" cy="-10.6" r="1.4" fill="#ff7a2f"/>` + hand(1, -4.4), "kick");
 /** A plain ash lance with a small leaf head and a pennon; later ones have a hand guard. */
 const lance = (d: Dye) => L("M-17 7L43-20", C.wood, era ? 2.2 : 1.6) + S("M30-16.6L37-19.4 36-10 31.6-11.4 27-6.4z", d.trim, 1.3) + `<g transform="translate(42 -19.6) rotate(66)">${S("M-1.2 1L-1-2Q-3-4.6 0-11 3-4.6 1-2L1.2 1z", BRIGHT, 1.2)}</g>` + (era ? `<g transform="translate(13 -6.6) rotate(-24)">${S("M-2-5.6Q2-3.8 5.4-1.6V1.6Q2 3.8-2 5.6z", C.steel, 1.3)}</g>` : "");
 
-const legs = (c = C.hose) => `<g transform="translate(0 -3.2) scale(1 1.2)">${S("M-4 0L-10 13h6L2 2z", c)}${shade("M-4 0L-10 13h3L0 1z")}${S("M0 1L5 13h7L8-1z", c)}${S("M-12 12.5h8l1 4h-10z", C.leather)}${S("M5 12.5h7l4 4H5z", C.leather)}</g>`;
-const torso = (c: string) => S("M-9-10Q0-16 9-10L11 5Q0 10-11 5z", c) + shade("M-9-10q2-2 5-3.4L-4 7.6q-4-.8-7-2.6z") + L("M-9.4 0Q0 3.6 9.6 0", C.leather, 1.6);
-const cape = (c: string) => S("M-5-13Q-17-4-20 13q7-3 10 1 4-5 8-2L4-11z", c) + shade("M-9-5q-6 8-7 17l4 1q0-10 6-17z", 0.28);
-const face = (skin = C.skin) => `<ellipse cx="1" cy="-19.5" rx="6.6" ry="7.4" fill="${skin}" stroke="${INK}" stroke-width="1.6"/>` + ink("M.2-22l3 1.2M8-22l-2.4 1.2", 1.3) + `<circle cx="2.4" cy="-19.4" r="1" fill="${INK}"/><circle cx="6" cy="-19.4" r="1" fill="${INK}"/>` + ink("M2.4-15.2h3", 1.1);
+/** Hips, thigh, knee, calf and ankle, with the weight on the back leg. Feet stand at 21.5, which `tall` brings to the ground. */
+const legs = (c = C.hose) => S("M-6 3Q-9 8-8.2 12.4-10.6 15.6-9.4 19.6H-5.6Q-4.6 15.6-4 12.6-1 8.6 .6 4z", c) + shade("M-6 3Q-9 8-8.2 12.4-10.6 15.6-9.4 19.6H-7.8Q-7.4 14-5.8 11-4.4 7-3.6 3.6z") + ink("M-7.6 12.8q1.6 1 3.2 0", 0.9)
+  + S("M-.8 4Q1.4 9 3.8 12.4 3.2 16 5.4 19.6H9.2Q10.2 15.2 8.2 11.8 8.8 7 6 3z", c) + ink("M4.2 12.6q1.8 .8 3.8-.4", 0.9) + S("M-10 18.4H-5.2L-4.8 21.6H-12Q-12 19.6-10 18.4z", C.leather, 1.5) + S("M5 18.4H9.6L13.6 20.2V21.6H5z", C.leather, 1.5);
+/** Broad at the shoulder, belted in at the waist, with a short hem. Half-widths, so that builds can differ. */
+type Build = { sh: number; waist: number };
+const MAN: Build = { sh: 10.4, waist: 6.8 }, WOMAN: Build = { sh: 9.4, waist: 6.3 }, THICK: Build = { sh: 10.4, waist: 7.7 }, BOWMAN: Build = { sh: 10.8, waist: 6.6 };
+const BUILD: Partial<Record<TypeId, Build>> = { aldith: WOMAN, hild: WOMAN, maud: WOMAN, mabel: WOMAN, matilda: WOMAN, espec: THICK, gloucester: THICK, archers: BOWMAN, longbowmen: BOWMAN };
+const belt = (c = C.leather, w = 6.8) => L(`M${.4 - w} 1.6Q0 2.8 ${w - .4} 1.6`, c, 1.4);
+const trunk = (c: string, { sh, waist: w }: Build, hem: number, low: number) => S(`M${-sh}-8.6Q${.6 - sh}-12.6-4-13.6H4Q${sh - .6}-12.6 ${sh}-8.6L${w} 1.6 ${hem} ${low}Q0 ${low + 2.2} ${-hem} ${low}L${-w} 1.6z`, c)
+  + shade(`M${-sh}-8.6Q${.6 - sh}-12.6-4-13.6H-3.4L${2.6 - sh}-7 ${2.6 - w} 1.6 ${3 - hem} ${low + 1.4}L${-hem} ${low}L${-w} 1.6z`);
+const torso = (c: string, b = MAN) => trunk(c, b, b.waist + 1.4, 7.2) + belt(C.leather, b.waist);
+const cape = (c: string) => S("M-7-13Q-13-5-15 16q5 2.6 8 1 4-4 7-2L5-12z", c) + shade("M-9-7q-5 9-6 23l4 1q0-12 5-20z", 0.28);
+const face = (skin = C.skin) => `<path d="M-5.8-21Q-5.8-28 1-28T7.8-21L7.2-15.6 4.2-11.8H-1L-4.8-15.2z" fill="${skin}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>` + ink("M.2-22l3 1.2M8-22l-2.4 1.2", 1.3) + `<circle cx="2.4" cy="-19.4" r="1" fill="${INK}"/><circle cx="6" cy="-19.4" r="1" fill="${INK}"/>` + ink("M2.4-15.2h3", 1.1);
 const helm = S("M-7-19Q-8-32 1-33.5 10-32 9.4-19L6-21.2V-16H3.4V-21.2Q-2-22.6-7-19z", C.steel) + shade("M-7-19Q-8-32 1-33.5-3-29-3-21.6q-2 .8-4 2.6z") + ink("M3.6-30.6q2.6 1.6 3 5", 1);
 const kettle = S("M-5-23Q-5-33 1-33t6 10z", C.steel) + S("M-11-22Q1-28 13-22 1-17.5-11-22z", C.steel) + shade("M-5-24q0-8 4-9-1 4-1 8.4z");
 const hood = (c: string) => S("M-7-13Q-12-31 1-32.5 12-31 8.6-19 8-26 1.6-26-4.4-26-4.4-12z", c) + shade("M-7-13Q-11-29-2-32q-4 5-3.4 12l.6 7z");
 const beard = (c: string) => S("M-5.4-18.6Q-5-8 2.4-7.6 8.4-8.4 7.6-18l-2.6 2.4h-4z", c, 1.4) + ink("M2-14.6h3", 1.2);
 const mop = (c: string) => S("M-7-17Q-10-30 1-30 11-30 8.6-20 5-25-1-24q-3 2-3 7z", c, 1.5);
 /** 1138: round at the top, a long point to the shin. No crosses: both sides would look like crusaders. */
-const kite = (d: Dye, x = 0) => `<g transform="translate(${x} 0)">${S("M-15-6Q-14-15-6-15T3-6Q2 6-6 17-14 6-15-6z", d.trim, 1.9)}<path d="M-14.4-2q4-5 8.4-1t8.4-1v5q-4 4-8.4 0t-7.8 1z" fill="${d.coat}"/><circle cx="-6" cy="-6" r="2.4" fill="${C.steel}" stroke="${INK}" stroke-width="1.3"/>${shade("M-15-6Q-14-15-6-15-11-6-6 17-14 6-15-6z", 0.2)}</g>`;
+const kite = (d: Dye, x = 0) => `<g transform="translate(${x - 4.5} .5) scale(.88 .95)">${S("M-15-6Q-14-15-6-15T3-6Q2 6-6 17-14 6-15-6z", d.trim, 1.9)}<path d="M-14.4-2q4-5 8.4-1t8.4-1v5q-4 4-8.4 0t-7.8 1z" fill="${d.coat}"/><circle cx="-6" cy="-6" r="2.4" fill="${C.steel}" stroke="${INK}" stroke-width="1.3"/>${shade("M-15-6Q-14-15-6-15-11-6-6 17-14 6-15-6z", 0.2)}</g>`;
 const mailHood = S("M-7-11Q-10-32 1-32.5 12-32 9.5-11 5-8 1-8.4-4-8-7-11zM-4.6-19q0 7 5.6 7t5.6-7-5.6-7-5.6 7z", "#8e9aa8", 1.5).replace("<path", '<path fill-rule="evenodd"');
 /** 1432: a pointed bascinet with mail to the shoulders. */
 const bascinet = S("M-9-9Q-9-19-7-22L9-22Q11-14 11-9 1-4-9-9z", "#8e9aa8", 1.6) + face() + S("M-7.4-19Q-8-32-1-38 9-31 9.6-19L7.4-23Q1-27-4-23.6L-5-15z", C.steel) + shade("M-7.4-19Q-8-32-1-38-4-30-4-23.6L-5-15z") + ink("M2-34q4 3 5 8", 1);
 /** 1464: a sallet, a smooth bowl with a tail and one slit. */
-const sallet = face() + S("M-15-14Q-8-18-7.6-24-7-33 1.4-33 10-32.6 10.4-20L9-17-3-17.6Q-9-12-15-14z", C.steel) + shade("M-15-14Q-8-18-7.6-24-7-33 0-33-5-28-4-18-9-12-15-14z") + ink("M1-22h9", 2.2) + ink("M3-30.6q3 1.4 4 4", 1);
+const sallet = S("M-6-15.4Q-9.6-9-9.6-4.6 1 .6 11.6-4.6 11.6-9 8-15.4z", "#8e9aa8", 1.6) + face() + S("M-15-14Q-8-18-7.6-24-7-33 1.4-33 10-32.6 10.4-20L9-17-3-17.6Q-9-12-15-14z", C.steel) + shade("M-15-14Q-8-18-7.6-24-7-33 0-33-5-28-4-18-9-12-15-14z") + ink("M1-22h9", 2.2) + ink("M3-30.6q3 1.4 4 4", 1);
 const plate = () => (era === 1 ? bascinet : sallet);
-const poleaxe = arm(held("poleaxe", 9, -11, 27) + L("M5-8l3-2", C.steel, 3.2) + hand(8.6, -10.6) + hand(2.4, 1));
-const sword = arm(L("M5-7l6 1", C.steel, 3.2) + held("sword", 12, -7, 38) + hand(12, -6.6));
+const poleaxe = arm(held("poleaxe", 9, -11, 27) + L("M5-8l3-2", C.steel, 4) + hand(8.6, -10.6) + L("M-8-8.6L-5.4-.6 1.8 1.2", C.steel, 4) + hand(2.4, 1));
+const sword = arm(L("M5-7l6 1", C.steel, 4) + held("sword", 12, -7, 38) + hand(12, -6.6));
 
 const HERO: Partial<Record<TypeId, TypeId>> = { aldith: "menatarms", hild: "archers", duncan: "axemen", maud: "handgunners", wymond: "knights", voss: "knights", ...Object.fromEntries(Object.values(UNITS).filter((u) => u.household).map((u) => [u.id, ({ shields: "menatarms", light: "knights", knights: "knights", bows: "archers", crossbows: "crossbows", axes: "axemen", spears: "spearmen" } as Record<string, TypeId>)[u.household!]])) };
 /** R-344: how each real general looks. Nobody painted them, so all of it is ours. */
@@ -86,18 +97,18 @@ const bare = (t: TypeId) => { const g = DRESS[t]!; return head(face(g.skin), mop
 
 /** R-266: what each people wears, in the 1100s. Nobody has kilts or tartan yet. */
 const HAIR = ["#6d4326", "#b5522a", "#3b2f2a", "#8e4a1f", "#c98a3a", "#54362a"];
-const bareLegs = () => legs(C.skin), skirt = (c: string) => S("M-10.4-1Q0 4 10.4-1L12.6 8.4Q0 13-12.6 8.4z", c);
-const padded = (c: string) => S("M-9-10Q0-16 9-10L11 6Q0 11-11 6z", c) + ink("M-5-11.6L-6 7M0-13V8.4M5-11.6L6 7", 1);
-const mail = () => S("M-9.4-10Q0-16 9.4-10L12 8Q0 13-12 8z", "#8e9aa8") + ink("M-8-6q2 2 4 0t4 0 4 0 4 0M-9-1q2.2 2 4.4 0t4.4 0 4.4 0 4.4 0M-10 4q2.4 2 4.8 0t4.8 0 4.8 0 4.8 0", 0.9);
-const round = (face: string, rim: string, r = 9) => `<circle cx="-5" cy="-2" r="${r}" fill="${face}" stroke="${INK}" stroke-width="1.9"/><circle cx="-5" cy="-2" r="${r * 0.62}" fill="none" stroke="${rim}" stroke-width="1.8"/><circle cx="-5" cy="-2" r="2.6" fill="${C.steel}" stroke="${INK}" stroke-width="1.3"/>`;
+const bareLegs = () => legs(C.skin), skirt = (c: string) => S("M-6.8 1.6Q0 3.4 6.8 1.6L9.2 9.6Q0 12-9.2 9.6z", c) + ink("M-3 4L-4 10M2.6 4L3.6 10", 0.9) + belt();
+const padded = (c: string) => trunk(c, { sh: 10.4, waist: 7.3 }, 8.8, 8.8) + ink("M-5.4-11.4L-3.4 1.6-4.4 9M5.4-11.4L3.4 1.6 4.4 9", 0.9) + belt(C.leather, 7.3);
+const mail = (b = MAN) => trunk("#8e9aa8", b, b.waist + 2, 9) + ink("M-7-6.6q2.3 2 4.6 0t4.6 0 4.6 0M-7 6.2q2.4 1.8 4.8 0t4.8 0 4.8 0", 1);
+const round = (face: string, rim: string, r = 9) => `<circle cx="-9" cy="-1" r="${r * .92}" fill="${face}" stroke="${INK}" stroke-width="1.9"/><circle cx="-9" cy="-1" r="${r * 0.57}" fill="none" stroke="${rim}" stroke-width="1.8"/><circle cx="-9" cy="-1" r="2.4" fill="${C.steel}" stroke="${INK}" stroke-width="1.3"/>`;
 const cap = (c: string) => S("M-7.4-20Q-8-31 1-31.4t8.4 11.4Q1-24.6-7.4-20z", c);
 const cloak = (c: string) => cape(c) + "", pin = `<circle cx="5" cy="-9.4" r="2" fill="${C.gold}" stroke="${INK}" stroke-width="1.1"/>`;
-const spearArm = (d: Dye, a = 17) => arm(held("spear", 9, -10, a) + L("M5-8l3-1.6", d.coat, 3.2) + hand(8.8, -9.6), "thrust");
-const axeArm = (d: Dye, k = 1) => arm(held("axe", 10, -9, 35, k) + L("M6-8l3-.6", d.coat, 3.2) + hand(9.8, -8.8) + hand(3.4, 1));
+const spearArm = (d: Dye, a = 17) => arm(held("spear", 9, -10, a) + L("M5-8l3-1.6", d.coat, 4) + hand(8.8, -9.6), "thrust");
+const axeArm = (d: Dye, k = 1) => arm(held("axe", 10, -9, 35, k) + L("M6-8l3-.6", d.coat, 4) + hand(9.8, -8.8) + L("M-8-8.6L-5.4-.6 2.6 1.2", d.coat, 4) + hand(3.4, 1));
 function native(type: TypeId, d: Dye, who: string): string | null {
   const h = HAIR[pose % HAIR.length], red = HAIR[[1, 0, 3, 4, 1, 2][pose % 6]], dark = ["#2e2a33", "#3b2f2a", "#2e2a33", "#54362a", "#2e2a33", "#3b2f2a"][pose % 6];
   if (who === "england") switch (type) {
-    case "menatarms": return legs("#8e9aa8") + mail() + L("M-9.4 0Q0 3.6 9.6 0", C.leather, 1.6) + head(face(), mailHood, helm) + sword + kite({ coat: d.trim, trim: d.coat });
+    case "menatarms": return legs("#8e9aa8") + mail() + belt() + head(face(), mailHood, helm) + sword + kite({ coat: d.trim, trim: d.coat });
     case "spearmen": return legs() + torso(d.coat) + head(face(), helm) + spearArm(d) + `<g transform="translate(-1 1) scale(.94)">${kite(d)}</g>`;
     case "axemen": return legs() + padded(d.coat) + head(face(), helm, beard(h)) + axeArm(d);
     default: return null;
@@ -111,9 +122,9 @@ function native(type: TypeId, d: Dye, who: string): string | null {
     default: return null;
   }
   if (who === "anjou") switch (type) {
-    case "menatarms": return legs("#3a3548") + padded(d.trim) + S("M-9-10l5-2.6L11 4.6 9.6 7z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + sword + kite({ coat: d.trim, trim: d.coat });
+    case "menatarms": return legs("#3a3548") + padded(d.trim) + S("M-9.6-10.8l4-2.2L7 1 5.6 3.2z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + sword + kite({ coat: d.trim, trim: d.coat });
     case "spearmen": return cloak("#4b6b45") + bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), mop(dark)) + spearArm(d, 12) + round("#b9854c", d.trim, 7.8);
-    case "axemen": return legs("#3a3548") + padded(d.trim) + S("M-9-10l5-2.6L11 4.6 9.6 7z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + axeArm(d);
+    case "axemen": return legs("#3a3548") + padded(d.trim) + S("M-9.6-10.8l4-2.2L7 1 5.6 3.2z", d.coat, 1.4) + head(face(), mailHood, cap(C.steel)) + axeArm(d);
     case "archers": return bareLegs() + torso(d.coat) + skirt(d.coat) + head(face(), mop(dark)) + S("M-12-14l5-2 3 13-5 2z", C.leather, 1.4) + bow(50, d.coat);
     case "crossbows": return legs("#3a3548") + padded(d.coat) + head(face(), mailHood, helm) + crossbow(d.coat);
     default: return null;
@@ -130,28 +141,28 @@ function native(type: TypeId, d: Dye, who: string): string | null {
 function foot(type: TypeId, d: Dye, who = ""): string {
   const own = era ? null : native(type, d, who);
   if (own) return own;
-  const man = legs(era && type === "menatarms" ? C.steel : C.hose) + torso(d.coat), g = DRESS[type];
-  if (g) { const like = HERO[type], all = cape(g.cloak) + legs() + (like === "menatarms" ? mail() + L("M-9.4 0Q0 3.6 9.6 0", C.leather, 1.6) : torso(d.coat)) + bare(type);
+  const man = legs(era && type === "menatarms" ? C.steel : C.hose) + torso(d.coat, BUILD[type]), g = DRESS[type];
+  if (g) { const like = HERO[type], all = cape(g.cloak) + legs() + (like === "menatarms" ? mail(BUILD[type]) + belt(C.leather, BUILD[type]?.waist) : torso(d.coat, BUILD[type])) + bare(type);
     return all + (like === "menatarms" ? sword + `<g transform="translate(-1 0) scale(1.08)">${kite(d)}</g>` : like === "archers" ? bow(44, d.coat) : like === "crossbows" ? crossbow(d.coat) : spearArm(d) + round(d.trim, d.coat, 9.6)); }
   switch (type) {
     case "menatarms": return era ? man + head(plate()) + poleaxe : man + head(face(), helm) + sword + kite(d);
     case "aldith": return cape(d.trim) + man + head(face("#f0b98c"), S("M-7-10Q-13-31 1-34 14-31 9-10L6-14Q9-27 1-27.4-6-27-4-13z", C.bone), L("M-5.6-27Q1-31 8-27", C.gold, 1.5)) + sword + `<g transform="translate(-1 0) scale(1.08)">${kite(d)}</g>`;
-    case "spearmen": { const spear = (k: number) => arm(held("spear", 9, -10, 17) + L("M5-8l3-1.6", d.coat, 3.2) + hand(8.8, -9.6) + (k ? hand(4, 5) : ""), "thrust");
-      return era ? man + S("M-7-9h14L6 5H-6z", d.trim, 1.4) + head(face(), kettle) + spear(7) : man + head(face(), helm) + spear(0) + `<circle cx="-5" cy="-1" r="9" fill="${d.trim}" stroke="${INK}" stroke-width="1.9"/><circle cx="-5" cy="-1" r="3" fill="${C.steel}" stroke="${INK}" stroke-width="1.4"/>` + ink("M-12 1q1 5 6 6", 1.2); }
-    case "axemen": case "duncan": case "fergus": { const red = type !== "axemen"; return (red ? cape("#4f7a4a") : "") + man + (red ? S("M-10-10Q1-18 10-10 2-3-10-4z", "#4f7a4a") + `<circle cx="6" cy="-9" r="2.2" fill="${C.gold}" stroke="${INK}" stroke-width="1.2"/>` : "") + (red ? head(face(), mop("#e8591c"), beard("#e8591c")) : head(face(), S("M-7-20Q-8-31 1-31t8 11Q1-25-7-20z", C.leather), beard("#6d4326"))) + arm(held("axe", 10, -9, 35, red ? 1.12 : 1) + L("M6-8l3-.6", d.coat, 3.2) + hand(9.8, -8.8) + hand(3.4, 1)); }
+    case "spearmen": { const spear = (k: number) => arm(held("spear", 9, -10, 17) + L("M5-8l3-1.6", d.coat, 4) + hand(8.8, -9.6) + (k ? L("M-8-8.6L-5.4 1 3 5", d.coat, 4) + hand(4, 5) : ""), "thrust");
+      return era ? man + S("M-6.4-10.8H6.4L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + spear(7) : man + head(face(), helm) + spear(0) + `<circle cx="-9" cy="-1" r="8.2" fill="${d.trim}" stroke="${INK}" stroke-width="1.9"/><circle cx="-9" cy="-1" r="2.8" fill="${C.steel}" stroke="${INK}" stroke-width="1.4"/>` + ink("M-15 1q1 4.6 5.4 5.4", 1.2); }
+    case "axemen": case "duncan": case "fergus": { const red = type !== "axemen"; return (red ? cape("#4f7a4a") : "") + man + (red ? S("M-10-10Q1-18 10-10 2-3-10-4z", "#4f7a4a") + `<circle cx="6" cy="-9" r="2.2" fill="${C.gold}" stroke="${INK}" stroke-width="1.2"/>` : "") + (red ? head(face(), mop("#e8591c"), beard("#e8591c")) : head(face(), S("M-7-20Q-8-31 1-31t8 11Q1-25-7-20z", C.leather), beard("#6d4326"))) + arm(held("axe", 10, -9, 35, red ? 1.12 : 1) + L("M6-8l3-.6", d.coat, 4) + hand(9.8, -8.8) + L("M-8-8.6L-5.4-.6 2.6 1.2", d.coat, 4) + hand(3.4, 1)); }
     case "archers": return man + head(face(), hood(d.trim)) + S("M-12-14l5-2 3 13-5 2z", C.leather, 1.4) + bow(38, d.coat);
     case "hild": return cape(d.coat) + man + S("M-6-15q-8 6-6 18l4-1q-1-9 5-14z", C.gold, 1.4) + head(face("#f7c79c"), mop(C.gold)) + bow(42, d.coat);
-    case "billmen": return man + S("M-7-9h14L6 5H-6z", d.trim, 1.4) + head(face(), kettle) + arm(held("bill", 9, -10, 15, .92) + L("M5-8l3-1.6", d.coat, 3.2) + hand(8.8, -9.6) + hand(4, 6));
-    case "longbowmen": return man + S("M-7-9h14L6 5H-6z", d.trim, 1.4) + head(face(), kettle) + bow(52, d.coat);
+    case "billmen": return man + S("M-6.4-10.8H6.4L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + arm(held("bill", 9, -10, 15, .92) + L("M5-8l3-1.6", d.coat, 4) + hand(8.8, -9.6) + L("M-8-8.6L-5.4 1.4 3 6", d.coat, 4) + hand(4, 6));
+    case "longbowmen": return man + S("M-6.4-10.8H6.4L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + bow(52, d.coat);
     case "handgunners": case "maud": return (type === "maud" ? cape("#8a4b2c") : "") + man + (type === "maud" ? head(face("#d99a6c"), S("M-7-13Q-11-32 1-33.6 12-32 9-20 6-27.4 1-27.4-5-27-4.4-13z", C.bone), ink("M-4-30q5-2 9 0", 1)) : head(face(), hood(d.trim))) + handgun(d.coat);
     case "mabel": return cape("#5b3a78") + man + S("M-7-12Q1-17 9-12L8-7Q1-10-6-7z", C.gold, 1.4) + head(face("#e3a981"), S("M-7-13Q-11-32 1-33 12-32 9-19 6-26 1-26.4-5-26-4.4-13z", "#5a2d1c"), L("M-6-26Q1-30 8-26", C.steel, 1.6)) + crossbow(d.coat);
     case "matilda": return cape("#c8382c") + man + head(face("#f0c39c"), S("M-7-10Q-13-31 1-34 14-31 9-10L6-14Q9-27 1-27.4-6-27-4-13z", C.bone), L("M-5.6-27Q1-31 8-27", C.gold, 2)) + crossbow(d.coat);
     case "crossbows": return man + head(face(), era ? kettle : helm) + crossbow(d.coat);
-    default: return S("M-9-10Q0-16 9-10L13 16H-13z", C.bone) + shade("M-9-10q2-2 5-3.4L-6 16h-7z", 0.2) + S("M-3-12h6l1 28h-8z", d.trim, 1.3) + head(face(), S("M-7-19Q-9-30 1-30t8 11q-3-5-8-5t-8 5z", C.leather, 1.5)) + arm(L("M11 15V-32", C.wood, 1.8) + L("M5-26h12", C.gold, 2) + L("M11-34v14", C.gold, 2) + L("M4-8l6 0", C.bone, 3.2) + hand(11, -8), "thrust");
+    default: return S("M-8.4-9Q-8-13 0-13.4T8.4-9L6.8 1.6 9.6 21.6H-9.6L-6.8 1.6z", C.bone) + shade("M-8.6-9Q-8-13-3-13.2L-5 1.8-5.6 21.6H-9.6L-7 1.8z", 0.2) + S("M-2.6-12h5.2l.8 33.6h-6.8z", d.trim, 1.3) + belt() + head(face(), S("M-7-19Q-9-30 1-30t8 11q-3-5-8-5t-8 5z", C.leather, 1.5)) + arm(L("M11 15V-32", C.wood, 1.8) + L("M5-26h12", C.gold, 2) + L("M11-34v14", C.gold, 2) + L("M4-8l6 0", C.bone, 4) + hand(11, -8), "thrust");
   }
 }
 /** One big wheel on the axle, and a timber trail to the ground. */
-const cannon = (d: Dye) => `<g transform="translate(-27 -2)">${legs() + torso(d.coat) + head(face(), kettle) + arm(L("M9 4L15-26", C.wood, 1.7) + S("M12.6-31l2.6 5 3.4-4.6-1.6 7h-3.4z", IRON, 1.2) + `<circle cx="17.8" cy="-32" r="1.7" fill="#ff7a2f" stroke="${INK}" stroke-width="1"/>` + L("M4-8l7 2", d.coat, 3.2) + hand(11.6, -7))}</g>`
+const cannon = (d: Dye) => `<g transform="translate(-27 -5.5)">${legs() + torso(d.coat) + head(face(), kettle) + arm(L("M9 4L15-26", C.wood, 1.7) + S("M12.6-31l2.6 5 3.4-4.6-1.6 7h-3.4z", IRON, 1.2) + `<circle cx="17.8" cy="-32" r="1.7" fill="#ff7a2f" stroke="${INK}" stroke-width="1"/>` + L("M4-8l7 2", d.coat, 4) + hand(11.6, -7))}</g>`
   + `<g class="arm recoil">${S("M-20 14L8-8l10 4-6 8-28 15z", C.wood)}${shade("M-16 19L12 4l6-8-3-1-9 7-24 14z", 0.28)}${`<g transform="translate(13 -15) rotate(-12)">${S("M-24 3H20V8.4H-24z", C.wood, 1.8)}${S("M-20-3.8H-7V3.8H-20z", IRON, 1.8)}${S("M-8-6H28V6H-8z", IRON, 2)}${shade("M-20 .6H-8V1.4H28V6H-8V3.8H-20z", 0.35)}${S("M27-7.2h3.4v14.4H27z", IRON, 1.7)}${ink("M-1-6V6M6-6V6M13-6V6M20-6V6M-14-3.8V3.8", 1.5)}${L("M-4-6.6V8.6M17-6.6V8.6", "#c9a86a", 1.6)}</g>`}</g>`
   + `<circle cx="13" cy="5" r="13" fill="${C.wood}" stroke="${INK}" stroke-width="2.4"/><circle cx="13" cy="5" r="8.6" fill="#ead9b0" stroke="${INK}" stroke-width="1.6"/>${ink("M13-4v18M4 5h18M6.6-1.4l12.8 12.8M19.4-1.4L6.6 11.4", 2)}<circle cx="13" cy="5" r="3" fill="${C.steel}" stroke="${INK}" stroke-width="1.5"/>`;
 
@@ -165,7 +176,7 @@ function horse(type: TypeId, d: Dye, coat: string, who = ""): string {
     + ink("M16-25q-6 6-8 11", 4) + `<circle cx="24" cy="-19" r="1.2" fill="${INK}"/>` + L("M28-14Q18-9 8-11", C.leather, 1)
     + S("M-17-12q-3-7 0-12l3.4 1q-1.4 5 .6 11zM5-12q1.6-4 .6-8l3.4-1.4q2 5 .6 9.4z", C.leather, 1.5)
     + S("M-13-13H8l3 15q-13 6-26 0z", d.trim, 1.7) + shade("M-13-13h5L-9 4q-4-.6-6-2z", 0.25) + S("M-3-10l5 6-5 6-5-6z", d.coat, 1.3)
-    + `<g transform="translate(-3 -13)">${HERO[type] ? cape(d.coat) : ""}${light || era ? torso(d.coat) : mail()}${S("M0 2l7 8 -3 5 5 1 3-6L8 0z", light ? C.hose : iron, 1.4)}${rider}${arm(lance(d) + L("M4-8l4 3", type === "wymond" || type === "ypres" || light ? d.coat : iron, 3.2) + hand(9, -5), "couch")}${era || type === "wymond" ? "" : `${light ? round(who === "free" ? "#b9854c" : d.trim, d.coat, 7.4) : `<g transform="translate(3 3) scale(.92)">${kite(who === "anjou" ? { coat: d.trim, trim: d.coat } : d)}</g>`}`}</g>`;
+    + `<g transform="translate(-3 -13)">${HERO[type] ? cape(d.coat) : ""}${light || era ? torso(d.coat) : mail()}${S("M0 2l7 8 -3 5 5 1 3-6L8 0z", light ? C.hose : iron, 1.4)}${rider}${arm(lance(d) + L("M4-8l4 3", type === "wymond" || type === "ypres" || light ? d.coat : iron, 4) + hand(9, -5), "couch")}${era || type === "wymond" ? "" : `${light ? round(who === "free" ? "#b9854c" : d.trim, d.coat, 7.4) : `<g transform="translate(3 3) scale(.92)">${kite(who === "anjou" ? { coat: d.trim, trim: d.coat } : d)}</g>`}`}</g>`;
 }
 
 const RIDERS: TypeId[] = ["knights", ...Object.keys(HERO).filter((t) => HERO[t as TypeId] === "knights") as TypeId[]];
@@ -185,7 +196,7 @@ export function company(type: TypeId, side: "player" | "enemy", troops: number, 
   const one = ([x, y, s]: number[], i: number) => {
     const t = led && i ? HERO[type]! : type;
     pose = led && !i ? 0 : i;
-    return `<g${i >= n ? ` class="down"` : ""} transform="translate(${x} ${y}) scale(${side === "enemy" ? -s : s} ${s})"><g class="fig" style="--f:${i}"><ellipse cx="0" cy="16" rx="${riders ? 23 : 13}" ry="3.4" fill="${INK}" opacity=".3"/>${t === "cannon" ? cannon(d) : riders ? horse(t, d, i % 2 ? "#a4643a" : i ? "#6f6a7c" : ["voss", "ranulf"].includes(type) ? "#4c4757" : "#c8823f", who) : foot(t, d, who)}</g></g>`;
+    return `<g${i >= n ? ` class="down"` : ""} transform="translate(${x} ${y}) scale(${side === "enemy" ? -s : s} ${s})"><g class="fig" style="--f:${i}"><ellipse cx="0" cy="16" rx="${riders ? 23 : 13}" ry="3.4" fill="${INK}" opacity=".3"/>${t === "cannon" ? cannon(d) : riders ? horse(t, d, i % 2 ? "#a4643a" : i ? "#6f6a7c" : ["voss", "ranulf"].includes(type) ? "#4c4757" : "#c8823f", who) : tall(foot(t, d, who))}</g></g>`;
   };
   const banner = general ? `<g class="flag">${L("M88 60V4", C.wood, 1.8)}${S("M89 4Q100 0 108 5t18-1l-7 7 7 8q-10 4-18 0t-19 1z", d.trim, 1.8)}${S("M95 7.6h9v7h-9z", d.coat, 1.2)}</g>` : "";
   return `<svg viewBox="0 0 136 78" aria-hidden="true" class="company">${banner}${spots.slice(0, Math.max(n, many(was))).map((s, i) => [s, one(s, i)] as const).sort((a, b) => a[0][1] - b[0][1] || a[0][2] - b[0][2]).map((x) => x[1]).join("")}</svg>`;
@@ -215,7 +226,7 @@ const LOOKS: Partial<Record<TypeId, Look>> = {
     extra: S("M34 45Q60 27 86 45l-1 6Q60 36 35 51z", C.steel, 2.4) + `<circle cx="60" cy="37" r="4" fill="#dc3a2c" stroke="${INK}" stroke-width="2"/>` + S("M34 104l26 12 26-12 5 9-31 16-31-16z", "#ffc928", 2.6) + ink("M47 72q2 3 5 3", 1.5) },
   cadwaladr: { skin: "#e2a878", cloth: "#3f6b4c", sky: "#a9cf7a", jaw: "broad", brow: "M39 48l18 4-1 4-17-3zM81 48l-16 4 1 4 15-3z", mouth: "",
     hair: S("M32 62Q18 18 58 16q40-2 32 46l-5-4q-1-14-9-19-6 5-14 2-6 6-14 3-9 5-11 20z", "#2e2a33", 3) + ink("M42 26q8-5 14-4M66 22q9 2 14 10", 1.6),
-    extra: S("M35 64q0 28 26 34 25-6 24-34l-5 8q-9-4-19-2-12-2-21 2z", "#2e2a33", 3) + S("M50 79q10 5 21-1-3 6-10 6-7 0-11-5z", "#c98a6a", 1.8) + S("M33 44Q60 28 87 44l-1 6Q60 35 34 50z", C.gold, 2.4) + S("M10 128q24-22 50-14 28-8 50 14l-4 14H12z", "#8a6a48", 2.8) + ink("M24 126l6 8M40 118l4 9M78 118l-3 9M94 125l-5 9", 2) },
+    extra: S("M35 64q0 28 26 34 25-6 24-34l-5 8q-9-4-19-2-12-2-21 2z", "#2e2a33", 3) + S("M50 79q10 5 21-1-3 6-10 6-7 0-11-5z", "#c98a6a", 1.8) + S("M33 44Q60 28 87 44l-1 6Q60 35 34 50z", C.gold, 2.4) + S("M4 126Q12 112 30 109L46 106Q60 116 74 106L90 109Q108 112 116 126L114 142H6z", "#8a6a48", 2.8) + ink("M24 126l6 8M40 118l4 9M78 118l-3 9M94 125l-5 9", 2) },
   voss: { skin: "#ecc6a6", cloth: "#4a4658", sky: "#e2685c", brow: "M41 50l16 4-1 3-15-3zM80 46l-15 8 1 3 14-6z", mouth: "M50 79q8 4 18-3",
     hair: S("M34 60Q24 18 60 17t26 43l-4-2-2-14Q60 38 40 44l-2 14z", "#2b2737", 3) + ink("M48 24q-6 6-7 17M60 21v17M72 24q6 6 7 17", 1.6) + `<path d="M50 24q8-4 16-2-8 1-14 6z" fill="#7a7396"/>`,
     extra: ink("M46 66q2 4 5 5M50 88q9 3 17 0", 1.6) },
@@ -224,24 +235,26 @@ const LOOKS: Partial<Record<TypeId, Look>> = {
 const dyed = (s: string, from: string, to: string) => s.replaceAll(from, to);
 { const A = LOOKS as Record<string, Look>, { wymond: w, duncan: r, voss: v, cadwaladr: k } = A, DARK = "#2b2737", COAL = "#2e2a33";
   const COIF = `<path d="M26 112Q18 20 60 14q42 6 34 98l-14-4Q92 84 87 58 82 32 60 31 38 32 33 58 28 84 40 108z" fill="#8e9aa8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><g fill="none" stroke="${INK}" stroke-width="1.3">${[24, 40, 60, 80].map((y, i) => `<path d="M${[44, 30, 27, 28][i]} ${y}q4 5 8 0${i ? "" : "q4 5 8 0 4 5 8 0 4 5 8 0"}M${[60, 84, 86, 85][i]} ${y}q4 5 8 0"/>`).join("")}</g>`;
+  const BONE = shade("M41 70q5 3 7 11-6-3-8-9zM79 70q-5 3-7 11 6-3 8-9z", 0.3);
   const TACHE = (c: string) => S("M42 82Q50 70 61 75 72 70 80 80 71 81 61 79 51 83 42 82z", c, 2.4), LIP = "M53 86q7 2 13-1", SMILE = "M49 79q10 7 21-2", CIRCLET = S("M33 44Q60 28 87 44l-1 6Q60 35 34 50z", C.gold, 2.4);
   const big = (c: string, cloak: string) => dyed(dyed(r.extra, RED, c), "#4f7a4a", cloak), full = (c: string) => dyed(w.extra.slice(0, w.extra.indexOf(ink("M74 56l5 10M73 61l4-2M75 65l4-2", 1.8))), BROWN, c), short = (c: string) => dyed(k.extra.slice(0, k.extra.indexOf(CIRCLET)), COAL, c);
   Object.assign(A, {
     fergus: r, ranulf: { ...v, mail: true, sky: "#d98a5c" }, matilda: { ...A.aldith, skin: "#f3c8a4", cloth: "#c8382c", sky: "#9cc9e6", mouth: "M52 80q7 1 13-2", extra: A.aldith.extra + S("M36 32l4-13 8 8 11-13 11 13 9-8 4 13Q60 24 36 32z", C.gold, 2.4) },
     espec: { ...r, skin: "#e8b088", cloth: "#33465e", sky: "#8fc0dd", hair: dyed(v.hair, DARK, COAL), extra: big(COAL, "#33465e") },
-    aumale: { ...k, skin: "#efbf95", cloth: "#7a3b52", sky: "#c9d87a", hair: "", extra: COIF, mouth: LIP.replace("86", "81"), mail: true },
+    aumale: { ...k, jaw: "plain", skin: "#efbf95", cloth: "#7a3b52", sky: "#c9d87a", hair: "", extra: COIF + BONE, mouth: LIP.replace("86", "81"), mail: true },
     ypres: { ...w, skin: "#e9b58c", cloth: "#c79a2b", sky: "#b7b2c6", hair: dyed(w.hair, BROWN, "#a87a3c"), extra: full("#a87a3c") },
     henry: { ...w, skin: "#f4c79e", cloth: "#2b6cb5", sky: "#ffd56a", jaw: "plain", hair: dyed(w.hair, BROWN, "#e9bd55"), extra: CIRCLET, mouth: SMILE, mail: true },
     fitzduncan: { ...r, skin: "#eab38a", cloth: "#4f7a4a", sky: "#e8b98a", hair: dyed(r.hair, RED, "#a5482a"), extra: short("#a5482a"), mouth: "" },
     somerled: { ...r, skin: "#e6a87c", cloth: "#2f6f78", sky: "#8fd0d6", hair: dyed(r.hair, RED, "#dcae50"), extra: big("#dcae50", "#2f6f78") },
     gloucester: { ...v, skin: "#e9bb95", cloth: "#8f2f3f", sky: "#c6b0e0", jaw: "broad", hair: dyed(v.hair, DARK, "#7d746d"), extra: short("#8a817a") + S("M34 104l26 12 26-12 5 9-31 16-31-16z", "#ffc928", 2.6), mouth: "", brow: k.brow },
-    baldwin: { ...k, skin: "#dda376", cloth: "#a4703c", sky: "#a9cf9a", hair: "", extra: COIF + TACHE("#7a4a28"), mouth: LIP },
+    baldwin: { ...k, jaw: "plain", skin: "#dda376", cloth: "#a4703c", sky: "#a9cf9a", hair: "", extra: COIF + BONE + TACHE("#7a4a28"), mouth: LIP },
     miles: { ...w, skin: "#dba47c", cloth: "#3c4a63", sky: "#f0a46a", hair: "", extra: COIF + full("#3b2f2a"), brow: v.brow, mail: true },
     strongbow: { ...w, skin: "#f7cfae", cloth: "#7b3f98", sky: "#b9dc8c", jaw: "soft", hair: dyed(k.hair, COAL, "#c4632a"), extra: [[44, 70], [50, 74], [46, 77], [74, 71], [78, 75], [72, 77]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#b5642f"/>`).join(""), mouth: "M53 82q6 2 13 0" },
   }); }
-const PLATE = S("M14 140q2-22 30-28 16 10 34 0 26 6 28 28z", C.steel, 3) + shade("M78 112q26 6 28 28H84q2-16-6-28z") + ink("M44 112q-2 14 2 28", 2) + `<circle cx="30" cy="126" r="2.4" fill="${INK}"/><circle cx="92" cy="126" r="2.4" fill="${INK}"/>`;
-const MAIL = S("M14 142q2-24 30-34 16 12 34 0 26 10 28 34z", "#8e9aa8", 3) + `<g fill="none" stroke="${INK}" stroke-width="1.5">${[118, 126, 134].map((y, r) => Array.from({ length: 11 }, (_, i) => `<path d="M${22 + i * 7 + (r % 2) * 3} ${y}q3 5 6 0"/>`).join("")).join("")}</g>`;
-const JAW = { soft: "M37 52Q37 30 60 30t23 22L81 70Q76 86 60 95 44 86 39 70z", broad: "M34 52Q34 28 60 28t26 24L85 76Q78 92 60 96 42 92 35 76z", plain: "M36 52Q36 29 60 29t24 23L82 73Q77 87 66 95H54Q43 87 38 73z" };
+const PLATE = S("M8 142L11 126Q14 118 28 114L44 108Q60 118 76 108L92 114Q106 118 109 126L112 142z", C.steel, 3) + shade("M76 108L92 114Q106 118 109 126L112 142H86Q88 122 76 108z") + ink("M44 112q-2 14 2 28", 2) + `<circle cx="30" cy="126" r="2.4" fill="${INK}"/><circle cx="92" cy="126" r="2.4" fill="${INK}"/>`;
+const MAIL = S("M8 142L11 126Q14 118 28 113L43 106Q60 118 77 106L92 113Q106 118 109 126L112 142z", "#8e9aa8", 3) + `<g fill="none" stroke="${INK}" stroke-width="1.5">${[118, 126, 134].map((y, r) => Array.from({ length: 11 }, (_, i) => `<path d="M${22 + i * 7 + (r % 2) * 3} ${y}q3 5 6 0"/>`).join("")).join("")}</g>`;
+const JAW = { soft: "M37 52Q37 30 60 30t23 22L81 70Q76 86 60 95 44 86 39 70z", broad: "M34 52Q34 28 60 28t26 24L85 76Q78 92 60 96 42 92 35 76z", plain: "M36 52Q36 29 60 29t24 23L83 73 78 86 67 95H53L42 86 37 73z" };
+const WOMEN = new Set<TypeId>(["aldith", "hild", "maud", "mabel", "matilda"]);
 export function portrait(type: TypeId): string {
   const l = LOOKS[type];
   if (!l) return "";
@@ -249,7 +262,7 @@ export function portrait(type: TypeId): string {
   const rays = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, p = (r: number, t: number) => `${(60 + r * Math.cos(t)).toFixed(0)} ${(64 + r * Math.sin(t)).toFixed(0)}`; return `M60 64L${p(130, a)}L${p(130, a + .24)}z`; }).join("");
   const dots = Array.from({ length: 60 }, (_, i) => { const r = Math.floor(i / 12), y = 138 - r * 9; return `<circle cx="${(i % 12) * 11 + (r % 2 ? 5 : 0)}" cy="${y}" r="${(3.6 - r * .62).toFixed(1)}"/>`; }).join("");
   return `<svg viewBox="0 0 120 140" class="portrait" aria-hidden="true"><path d="M0 0h120v140H0z" fill="${l.sky}"/><path d="${rays}" fill="#fff" opacity=".38"/><g fill="${INK}" opacity=".22">${dots}</g>
-${l.back ?? ""}${S("M6 142q0-34 38-40h32q38 6 38 40z", l.cloth, 3)}${shade("M76 102q38 6 38 40H88q2-24-12-40z")}${S("M47 84h26v20q-13 10-26 0z", l.skin, 2.6)}${shade("M47 88q12 10 26 2v14q-6 4-12 5 4-9-14-14z", 0.34)}
+${l.back ?? ""}${S("M3 142L6 122Q9 113 24 109L45 100H75L96 109Q111 113 114 122L117 142z", l.cloth, 3)}${shade("M75 100L96 109Q111 113 114 122L117 142H90Q92 118 75 100z")}${WOMEN.has(type) ? S("M46 82h28l2 20q-16 10-32 0z", l.skin, 2.6) + shade("M46 87q14 11 28 2l2 13q-7 4-14 5 4-9-16-14z", 0.34) : S("M43 80h34l3 22q-20 12-40 0z", l.skin, 2.6) + shade("M43 88q18 13 34 1l3 13q-8 5-17 6 5-10-20-14z", 0.34) + ink("M50 98l5 6M70 98l-4 6", 1.5)}
 ${S(JAW[l.jaw ?? "plain"], l.skin, 3)}${shade("M72 32q11 6 11 20l-2 20q-5 15-20 22 10-12 11-26-3-4 0-8 3-14 0-28z", 0.24)}${eye(49, 1)}${eye(72, 0)}<path d="${l.brow}" fill="${INK}"/>${ink("M61 59l4 11q-1 3-6 2", 2.1)}${l.mouth ? ink(l.mouth, 2.8) + ink("M57 85h7", 1.6) : ""}${l.hair}${l.extra}${type === "voss" || l.mail ? (era ? PLATE : MAIL) : ""}
 <path d="M2 2h116v136H2z" fill="none" stroke="${INK}" stroke-width="5"/></svg>`;
 }
