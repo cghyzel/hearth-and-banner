@@ -446,3 +446,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-432** Every island SHALL have the colour of whoever holds the nearest province, and change with it.
 - **R-433** Only companies of 40 men or more SHALL count towards the 5 a siege takes, for every realm. A siege begun under the older rule SHALL count them all.
 - **R-434** WHILE a city is besieged, its townsfolk SHALL NOT make good their losses.
+- **R-435** WHEN the player has not fought over a city, besieged one or been besieged for a year, rivals SHALL grow readier each season to march on the player's cities, up to a point, and worry less about their own. Calling off an attack SHALL NOT count as fighting.
+- **R-436** Refilling a company SHALL cost more than half of what raising the same men would, and less than all of it.

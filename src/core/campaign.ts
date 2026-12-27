@@ -26,7 +26,7 @@ export type Campaign = {
   silver: Record<RealmId, number>; crafts: Record<RealmId, CraftId[]>; truce: Record<string, number>; news: News[]; fight: Fight | null; todo: string[];
   /** R-313: pairs of realms that trade. */ trade: string[]; /** R-317: the big realm the other two have sworn against. */ league: RealmId | null; /** The turn it was sworn. */ swore?: number; /** What the player had when the turn ended. */ had?: { goods: ProvinceId[]; silver: number }; /** R-316: until when nobody trusts them. */ broke: Partial<Record<RealmId, number>>;
   /** The turn each pair last signed, or parted openly. */ dealt: Record<string, number>; /** R-318: what rivals are asking the player, and when each last asked. */ offers: { from: RealmId; kind: "trade" | "league" }[]; askedYou: Partial<Record<RealmId, number>>;
-  /** R-425: the last season anybody attacked or besieged a city. */ struck?: number; /** The season each rival last saw to its cities. */ minded?: Partial<Record<RealmId, number>>;
+  /** R-425: the last season anybody attacked or besieged a city. */ struck?: number; /** R-435: the last season the player fought, besieged or was besieged. */ stirred?: number; /** The season each rival last saw to its cities. */ minded?: Partial<Record<RealmId, number>>;
   over: Ending | null; nextId: number; won: number; lost: number;
 };
 
@@ -97,13 +97,13 @@ export const HARD = { feast: 10, income: 1.25 };
 /** R-368: what each development level adds to a city's silver. */
 export const GROWN = 0.25;
 /** R-369: fresh men cost more than they did, and come from the city. */
-const CALLED = 1.3;
+const CALLED = 1.6;
 /** R-365: what the other realms collect on Normal, against the player for the same city. */
 export const GENTLE = 0.85;
 export const feastCalm = (c: Campaign) => (c.hard ? HARD.feast : FEAST);
 export function newCampaign(seed: number, you: RealmId, hard = false, on = FIRST_MAP): Campaign {
   useMap(on);
-  const c: Campaign = { version: 5, map: on, callers: [], ...(hard ? { hard } : {}), deals: {}, hold: 0, crowned: false, seed, rng: seed >>> 0, turn: 0, struck: 0, you, armies: [], nextId: 1, fight: null, todo: [], over: null, won: 0, lost: 0, news: [],
+  const c: Campaign = { version: 5, map: on, callers: [], ...(hard ? { hard } : {}), deals: {}, hold: 0, crowned: false, seed, rng: seed >>> 0, turn: 0, struck: 0, stirred: 0, you, armies: [], nextId: 1, fight: null, todo: [], over: null, won: 0, lost: 0, news: [],
     cities: Object.fromEntries(PROVINCE_IDS.map((p) => { const x = PROVINCES[p]; return [p, { owner: x.owner, pop: x.pop, dev: x.dev, unrest: x.unrest, fort: x.fort, breach: false, feast: false, buildings: x.dev >= 3 ? ["market"] : [], work: null, tax: 1, held: 9, raised: 0, siege: null }]; })) as unknown as Campaign["cities"],
     lords: Object.fromEntries(HOUSE_IDS.map((h) => [h, { gen: 1, age: HOUSES[h].age, owner: HOUSES[h].realm ?? "free", state: HOUSES[h].realm ? "army" : "away", askedOn: -1 }])) as unknown as Campaign["lords"],
     silver: { ...MAP.start.silver }, crafts: Object.fromEntries(REALM_IDS.map((r) => [r, []])), truce: {}, trade: [], dealt: {}, league: null, broke: {}, offers: [], askedYou: {} };
@@ -447,7 +447,7 @@ function carryOn(d: Campaign) {
 }
 function encamp(d: Campaign, a: Army, x: City, lost: number) {
   x.siege = { army: a.id, turns: Math.min(3, (x.siege?.turns ?? 0) + 1), on: d.turn, all: (x.siege ? camping(x.siege) : 0) + 1, ...(x.siege && !x.siege.ring ? {} : { ring: RING }) };
-  d.struck = d.turn;
+  d.struck = d.turn; if (a.owner === d.you || x.owner === d.you) d.stirred = d.turn;
   for (const u of a.companies) u.men = Math.max(5, Math.round(u.men * (1 - lost)));
   a.acted = a.spent = true;
 }
@@ -553,7 +553,7 @@ export function march(d: Campaign, r: Owner, id: number, to: ProvinceId) {
   const a = ready(d, r, id, to), x = d.cities[to], from = a.at;
   a.acted = true; breakCamp(d, id, to);
   if (x.owner === r) { a.at = to; a.came = d.turn; delete a.base; return; }
-  a.spent = true; d.struck = d.turn; betray(d, r, x.owner);
+  a.spent = true; d.struck = d.turn; if (x.owner === d.you) d.stirred = d.turn; betray(d, r, x.owner);
   const cold = a.at === to ? 0 : marchLoss(d, a);
   if (cold) for (const u of a.companies) u.men = Math.max(Math.min(u.men, 10), Math.round(u.men * (1 - cold)));
   d.fight = { at: to, from, army: id, side: r === d.you ? "att" : x.owner === d.you ? "def" : null, seed: Math.floor(random(d) * 2 ** 31), rain: random(d) < (isWinter(d) ? 0.45 : 0.15) };
@@ -689,6 +689,7 @@ function settleCamp(d: Campaign, b: Battle | null, lines: { att: Placement[]; de
   lift(d);
 }
 function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: Placement[] }, attackerIs: "player" | "enemy") {
+  if ([armyOf(d, d.fight!.army)?.owner, d.cities[d.fight!.at].owner, armyOf(d, d.fight!.camp ?? -1)?.owner].includes(d.you)) d.stirred = d.turn;
   if (d.fight!.camp !== undefined) return settleCamp(d, b, lines, attackerIs);
   const f = d.fight!, a = armyOf(d, f.army)!, x = d.cities[f.at], loser = x.owner, stormed = !b || (b.outcome === "win") === (attackerIs === "player");
   const by = a.owner, defending = armiesAt(d, f.at, loser), taken: House[] = [], ours = by === d.you ? [a] : defending, before = headcount(ours);
@@ -794,7 +795,7 @@ export function tell(d: Campaign, title: string, text: string, more: Partial<New
 export function endTurn(d: Campaign) {
   if (d.over) no("The campaign is over.");
   if (d.fight) no("There is a battle to fight first.");
-  putAway(d); d.struck ??= d.turn; carryOn(d); d.offers = []; d.had = holdings(d);
+  putAway(d); d.struck ??= d.turn; d.stirred ??= d.turn; carryOn(d); d.offers = []; d.had = holdings(d);
   d.todo = [...REALM_IDS.filter((r) => r !== d.you), "close"];
   run(d);
 }

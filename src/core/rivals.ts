@@ -33,6 +33,8 @@ const REFILLS = 60;
 const ABROAD = 0.4;
 /** R-425: how much less it asks for when nobody has attacked a city for a year, and of the risk to its own. Each quiet season after that adds as much again, up to a point. */
 const RESTLESS = 0.2, DARE = 0.3, BOLDEST = 3;
+/** R-435: seasons a player can sit and build before rivals look their way, how much each season after that adds, and the most it can. */
+const SETTLED = 4, TEMPTED = 0.15, KEENEST = 5;
 const attempt = (f: () => void) => { try { f(); return true; } catch { return false; } };
 const foes = (d: Campaign, r: RealmId, p: ProvinceId) => PROVINCES[p].near.filter((q) => d.cities[q].owner !== r && !peace(d, r, d.cities[q].owner));
 /** The strongest army next door that could march in. */
@@ -126,10 +128,12 @@ function command(d: Campaign, r: RealmId, a: Army) {
     const o = x.owner, partner = o !== "free" && trading(d, r, o) ? o : null, loss = partner ? WORD * wares(d, r, partner).filter((w) => w.road).length : 0, foe = !!d.league && o === d.league && r !== o, few = o !== "free" && citiesOf(d, o).length <= FEW ? SPARE : 0;
     return { p, partner, bar: loss + few - (foe ? OATH : 0), odds: mine / Math.max(1, against), value: x.pop / 20 + (x.owner === "free" ? 0.35 : 0) + (x.owner !== "free" && citiesOf(d, x.owner).length === leader && leader >= BIG - 1 ? 0.6 : 0) + (foe ? FOE : 0) - loss - few };
   });
+  // R-435: a player who sits and builds is worth a visit.
+  const rich = Math.min(KEENEST, Math.max(0, d.turn - (d.stirred ?? d.turn) - SETTLED + 1)), tempt = (p: ProvinceId) => (d.cities[p].owner === d.you ? rich * TEMPTED : 0);
   const targets = all.filter((t) => !t.partner);
   const risky = !a.base && alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
   // R-425: a year without an attack makes somebody restless.
-  const quiet = Math.min(BOLDEST, Math.max(0, d.turn - (d.struck ?? d.turn) - LULL + 1)), push = quiet * RESTLESS, risk = risky ? RISK * (1 - quiet * DARE) : 0;
+  const quiet = Math.min(BOLDEST, Math.max(0, d.turn - (d.struck ?? d.turn) - LULL + 1)), push = (p: ProvinceId) => Math.max(quiet * RESTLESS, tempt(p)), risk = (p: ProvinceId) => (risky ? RISK * Math.min(1 - quiet * DARE, d.cities[p].owner === d.you ? 1 - rich / KEENEST : 1) : 0);
   // R-334: a camp outside one of its own cities comes first, if it can be beaten. From next door, only when its own city is safe.
   const camp = [a.at, ...near].filter((p) => relievers(d, r, p).includes(a) && (d.cities[p].owner === r || !trading(d, r, campAt(d, r, p)!.owner as RealmId)) && (p === a.at || !risky) && (d.cities[p].owner === r || !giant || campAt(d, r, p)!.owner === giant)).map((p) => ({ p, odds: (mine * (p === a.at ? 1 - shutIn(d, a) : 1)) / Math.max(1, might(armyOf(d, d.cities[p].siege!.army)!.companies)) })).filter((t) => t.odds > (d.cities[t.p].owner !== r ? RELIEF + ABROAD : (hunger(d, d.cities[t.p]) >= 2 ? DESPERATE : RELIEF) - (t.p === a.at ? TOGETHER * Math.min(2, armiesAt(d, a.at, r).length - 1) : 0))).sort((x, y) => y.odds - x.odds)[0];
   if (camp && a.companies.length >= 3 && attempt(() => relieve(d, r, a.id, camp.p))) return;
@@ -138,15 +142,15 @@ function command(d: Campaign, r: RealmId, a: Army) {
   const starved = (p: ProvinceId) => d.cities[p].siege?.army === a.id && d.cities[p].siege!.turns >= 3;
   // Some commanders gamble, so a storm isn't always settled before it starts.
   const sure = SURE + (isWinter(d) ? SNOW : 0) - BOLD * random(d);
-  const best = targets.filter((t) => t.odds > sure - push + t.bar + risk - (starved(t.p) ? 0.3 : 0)).sort((x, y) => y.odds * 0.5 + y.value - (x.odds * 0.5 + x.value))[0];
+  const best = targets.filter((t) => t.odds > sure - push(t.p) + t.bar + risk(t.p) - (starved(t.p) ? 0.3 : 0)).sort((x, y) => y.odds * 0.5 + y.value + tempt(y.p) - (x.odds * 0.5 + x.value + tempt(x.p)))[0];
   if (best && a.companies.length >= 3) { attempt(() => march(d, r, a.id, best.p)); return; }
-  const siege = targets.filter((t) => t.odds > SIEGE - push + t.bar + risk + (isWinter(d) ? SNOW : 0) && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds - x.odds)[0];
+  const siege = targets.filter((t) => t.odds > SIEGE - push(t.p) + t.bar + risk(t.p) + (isWinter(d) ? SNOW : 0) && (d.cities[t.p].siege?.turns ?? 0) < 3).sort((x, y) => y.odds + tempt(y.p) - x.odds - tempt(x.p))[0];
   if (siege && ringers(a.companies) >= RING && attempt(() => besiege(d, r, a.id, siege.p))) return;
   // R-428: a camp of its own next door that isn't strong enough yet.
   const help = risky || a.base ? undefined : near.find((p) => !reinforceBar(d, r, a.id, p) && might(armyOf(d, d.cities[p].siege!.army)!.companies) < SURE * holds(d, p));
   if (help && attempt(() => reinforce(d, r, a.id, help))) return;
   // R-318: with nobody else worth attacking, a partner's city may be. It says so, and marches next season.
-  const prize = all.filter((t) => t.partner && t.odds > SIEGE - push + t.bar + risk).sort((x, y) => y.odds - x.odds)[0];
+  const prize = all.filter((t) => t.partner && t.odds > SIEGE - push(t.p) + t.bar + risk(t.p)).sort((x, y) => y.odds - x.odds)[0];
   if (prize && a.companies.length >= 3 && giveNotice(d, r, prize.partner!)) return;
   // Otherwise go where it is needed: a threatened or angry city, or the front.
   const need = (p: ProvinceId) => (armiesAt(d, p, r).filter((x) => x !== a).length ? -60 : 0) + danger(d, r, p) * 0.5 + (d.cities[p].unrest > 55 ? 60 : 0) + (foes(d, r, p).length ? 25 : 0) + d.cities[p].pop * 0.5 + (armiesAt(d, p, r).some((x) => x !== a && !joinBar(a, x) && generals(x.companies).length > 0 !== led) ? 75 : 0);

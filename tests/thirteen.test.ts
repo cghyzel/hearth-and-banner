@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { armyOf, autoFight, besiege, campAt, citiesOf, dismiss, endTurn, exposed, fleeTo, relieve, relievers, fightJourney, garrison, hunger, march, newCampaign, order, refillOne, reinforce, reinforceBar, run, shutIn, siegeLoss, starved, walls, type Army, type Campaign } from "../src/core/campaign";
+import { armyOf, autoFight, besiege, callOff, campAt, citiesOf, dismiss, endTurn, exposed, fleeTo, relieve, relievers, fightJourney, garrison, hunger, march, newCampaign, order, raisePrice, RAISE_MEN, refillOne, refillPrice, reinforce, reinforceBar, run, shutIn, siegeLoss, starved, walls, type Army, type Campaign } from "../src/core/campaign";
 import { createBattle, current, legalActions, perform, reachable, targets, unit, type Battle, type Placement } from "../src/core/battle";
 import { road, sign } from "../src/core/trade";
 import { map as drawn, winding } from "../src/art/map";
@@ -126,6 +126,17 @@ describe("the eight rules on screen", () => {
   it("R-434: townsfolk don't make good their losses during a siege", () => {
     const after = (siege: boolean) => { const d = start(), a = fill(d, led(d, "aumale"), 5); d.armies = [a]; d.cities.mercia.worn = 0.5; if (siege) besiege(d, "england", a.id, "mercia"); endTurn(d); return d.cities.mercia.worn!; };
     expect(after(true)).toBe(0.5); expect(after(false)).toBeLessThan(0.5);
+  });
+  it("R-435: rivals look for a player who has sat and built for a year", () => {
+    const goes = (stirred: number) => { let n = 0; for (let seed = 1; seed <= 12; seed++) { const d = newCampaign(seed, "england"), a = fill(d, led(d, "henry"), 6); d.turn = 12; d.struck = 12; d.stirred = stirred; d.armies = d.armies.filter((x) => x === a || x.owner === "england"); a.at = "cumbria"; d.cities.cumbria.owner = "scotland"; d.cities.mercia.owner = "england"; fill(d, led(d, "aumale"), 5).at = "mercia"; for (let i = 0; i < 9 && rival(d, "scotland"); i++) if (d.fight) break; if (d.fight || citiesOf(d, "england").some((p) => d.cities[p].siege)) n++; } return n; };
+    expect(goes(1)).toBeGreaterThan(goes(12));
+  });
+  it("R-435: a fight over a city of the player's ends the idle years, calling off a march doesn't", () => {
+    const d = start(), a = led(d, "aumale"); d.turn = 9; d.stirred = 1; march(d, "england", a.id, "mercia"); expect(d.stirred).toBe(1); const off = order(d, callOff); expect(off.stirred).toBe(1); autoFight(d); expect(d.stirred).toBe(9);
+    const e = start(), k = fill(e, led(e, "henry"), 5); k.at = "northumbria"; e.turn = 9; e.stirred = 1; e.cities.northumbria.owner = "scotland"; besiege(e, "scotland", k.id, "york"); expect(e.stirred).toBe(9);
+  });
+  it("R-436: refilling costs more than half of raising, but never more than all of it", () => {
+    const d = start(), a = led(d, "aumale"), u = a.companies.find((k) => k.type === "spearmen") ?? fill(d, a, a.companies.length + 1).companies.at(-1)!; u.men = 20; d.trade = []; const { men, cost } = refillPrice(d, "england", u), fresh = raisePrice("england", u.type) * men / RAISE_MEN; expect(men).toBe(80); expect(cost).toBeGreaterThan(fresh / 2); expect(cost).toBeLessThan(fresh);
   });
   it("R-389: a title two generals share is shown once for their army", () => {
     const d = start(), a = led(d, "aumale"); a.companies.push(...led(d, "espec").companies.splice(0, 1)); for (const h of ["aumale", "espec"] as const) d.lords[h].kept = "london"; open(d); tap("[data-go=realm]"); expect(side().match(/Shield of London/g)).toHaveLength(1);
