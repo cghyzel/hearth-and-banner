@@ -46,8 +46,8 @@ describe("the eight rules of the thirteenth round", () => {
     const next = order(d, (e) => { e.turn++; for (const x of e.armies) x.acted = x.spent = false; const was = armyOf(e, a.id)!.companies[0].men; reinforce(e, "england", b.id, "mercia"); expect(armyOf(e, a.id)!.companies[0].men).toBeLessThan(was); expect(e.cities.mercia.siege).toMatchObject({ turns: 2, on: e.turn }); }); expect(() => order(next, (e) => march(e, "england", a.id, "mercia"))).toThrow(/already/);
   });
   it("R-428: rivals bring a second army to a camp that isn't strong enough", () => {
-    const d = start("anjou"), a = fill(d, led(d, "henry"), 5), b = led(d, "fergus"); d.cities.northumbria.fort = 4; fill(d, led(d, "espec"), 8); besiege(d, "scotland", a.id, "northumbria"); b.at = "lothian"; b.acted = false; for (const x of d.armies) if (x !== b && x !== a) x.at = x.owner === "england" && x.at !== "northumbria" ? "london" : x.at; d.minded = { scotland: d.turn };
-    rival(d, "scotland"); expect(armyOf(d, b.id)).toBeUndefined(); expect(a.companies).toHaveLength(8);
+    const d = start("anjou"), a = fill(d, led(d, "henry"), 5), b = led(d, "fergus"); d.cities.northumbria.fort = 4; fill(d, led(d, "espec"), 8); besiege(d, "scotland", a.id, "northumbria"); b.at = "lothian"; b.acted = false; for (const x of d.armies) if (x !== b && x !== a) x.at = x.owner === "england" && x.at !== "northumbria" ? "london" : x.at; d.minded = { scotland: d.turn }; b.mend = 2;
+    rival(d, "scotland"); expect(a.mend).toBe(2); expect(armyOf(d, b.id)).toBeUndefined(); expect(a.companies).toHaveLength(8);
   });
   it("R-429: a rival's beaten army is made whole over two seasons, and the player's at once", () => {
     const d = start("anjou"), a = led(d, "henry"); d.armies = [a, led(d, "gloucester")]; d.silver.scotland = 5000; a.mend = 2; const u = a.companies[1]; u.men = 40; const season = () => { d.minded = {}; a.acted = false; rival(d, "scotland"); };

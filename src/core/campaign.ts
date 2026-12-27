@@ -482,7 +482,7 @@ export function reinforce(d: Campaign, r: RealmId, id: number, p: ProvinceId) {
   if (r === d.you) jot(d, `${CAP(armyName(d, a).the)} ${armyName(d, a).led ? "joins" : "join"} the siege of ${PROVINCES[p].city}`);
   // The camp has paid for this season already, so only those who have just come do.
   if (worn) for (const u of a.companies) u.men = Math.max(5, Math.round(u.men * (1 - lost)));
-  k.companies.push(...a.companies); d.armies = d.armies.filter((z) => z !== a);
+  k.companies.push(...a.companies); if (a.mend) k.mend = Math.max(a.mend, k.mend ?? 0); d.armies = d.armies.filter((z) => z !== a);
   if (!worn) encamp(d, k, x, lost);
 }
 function ready(d: Campaign, r: Owner, id: number, to: ProvinceId): Army {
