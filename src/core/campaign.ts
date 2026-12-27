@@ -382,6 +382,10 @@ export function feast(d: Campaign, r: RealmId, p: ProvinceId) {
 /** R-269: whoever holds enough to win has run out of friends. */
 /** Cities of yours at the end of their patience, with no army inside: lost when this turn ends. */
 export const leaving = (c: Campaign) => citiesOf(c, c.you).filter((p) => c.cities[p].unrest + unrestChange(c, p) >= 100 && !armiesAt(c, p, c.you).length);
+/** R-407 */
+export const ownsAll = (c: Campaign, r: RealmId) => citiesOf(c, r).length === PROVINCE_IDS.length;
+/** The cities whose riots stop the player from winning: none, for whoever holds everything. */
+export const inTheWay = (c: Campaign) => (ownsAll(c, c.you) ? [] : citiesOf(c, c.you).filter((p) => c.cities[p].unrest >= RIOT));
 export const nearlyKing = (c: Campaign, r: RealmId) => citiesOf(c, r).length >= TO_WIN;
 export function buyTruce(d: Campaign, r: RealmId, other: RealmId) {
   const bar = truceBar(d, r, other); if (bar) no(bar);
@@ -853,10 +857,11 @@ function close(d: Campaign) {
     // A trade that has just ended says it all in one piece of news.
     if (parted) { if (open.length) parted.at = open1; if (open.length) parted.text += ` ${open.join(" and ")} ${open.length > 1 ? "have" : "has"} no army.`; } else tell(d, `Your truce with ${REALMS[r].name.replace(/^The /, "the ")} is over`, open.length ? `${open.join(" and ")} ${open.length > 1 ? "have" : "has"} no army.` : "", { big: true }); }
   sixth(d);
-  const held = citiesOf(d, you), angry = held.filter((p) => d.cities[p].unrest >= RIOT).map((p) => PROVINCES[p].city), was = d.hold;
-  d.hold = held.length < TO_WIN || angry.length ? 0 : was + 1;
+  const held = citiesOf(d, you), angry = inTheWay(d).map((p) => PROVINCES[p].city), was = d.hold, whole = ownsAll(d, you);
+  // R-407: seasons of holding everything count, also those spent under a riot before this rule.
+  d.hold = held.length < TO_WIN || angry.length ? 0 : Math.max(was + 1, whole ? Math.min(HOLD, ...held.map((p) => d.cities[p].held)) : 0);
   if (!d.crowned && !d.hold && was) tell(d, "The count is broken", held.length < TO_WIN ? `You hold ${held.length} provinces, and need ${TO_WIN}.` : `${angry.join(" and ")} ${angry.length > 1 ? "are" : "is"} in riot. Calm them, and the count begins again.`, { big: true });
-  else if (!d.crowned && d.hold && d.hold < HOLD) tell(d, MAP.words.nearly, `Hold ${TO_WIN} provinces with none in riot for ${seasons(HOLD - d.hold).replace(" ", " more ")}.`, { big: true });
+  else if (!d.crowned && d.hold && d.hold < HOLD) tell(d, MAP.words.nearly, `Hold ${whole ? "them all" : `${TO_WIN} provinces with none in riot`} for ${seasons(HOLD - d.hold).replace(" ", " more ")}.`, { big: true });
   for (const a of d.armies) if (a.owner === you && a.companies.reduce((n, u) => n + u.men, 0) < 50 * a.companies.length) tell(d, `${armyName(d, a).led ? `${armyName(d, a).the} is` : `${CAP(armyName(d, a).the)} are`} thin`, `Fewer than half its men are left. Refill it in one of your own cities, for ${a.companies.reduce((n, u) => n + refillPrice(d, you, u).cost, 0)} silver.`, { at: a.at, who: generals(a.companies)[0] });
   for (const p of PROVINCE_IDS) { const s = d.cities[p].siege, a = s && armyOf(d, s.army); if (a?.owner === you) tell(d, `You are besieging ${PROVINCES[p].city}`, `${seasons(s!.turns)} so far.${s!.turns < 3 ? "" : " It won't get any weaker."}`, { at: p }); }
   strays(d); verdict(d, d.turn >= END_TURN);

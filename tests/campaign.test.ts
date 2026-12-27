@@ -619,6 +619,15 @@ describe("rivals and endings", () => {
     const j = start(); calm(j); j.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; j.turn = END_TURN - 1; turn(j); expect(j.over).toMatch(/judged/);
     const r = start(); calm(r); PROVINCE_IDS.filter((p) => p !== "london").slice(0, TO_WIN).forEach((p) => { r.cities[p].owner = "scotland"; }); r.truce = { "england+scotland": 9, "anjou+england": 9 }; turn(r); expect(r.over).toBeNull();
   });
+  it("R-407: holding every province wins after three seasons, riots or not", () => {
+    const all = (held: number) => { const d = start(); calm(d); d.armies = d.armies.filter((a) => a.owner === "england"); for (const p of PROVINCE_IDS) Object.assign(d.cities[p], { owner: "england", held, siege: null }); return d; };
+    const riot = (d: Campaign) => { for (const p of PROVINCE_IDS) d.cities[p].unrest = p === "york" ? 80 : 0; turn(d); };
+    const d = all(0); for (const n of [1, 2]) { riot(d); expect(d.cities.york.unrest).toBeGreaterThanOrEqual(75); expect(d.hold).toBe(n); expect(d.over).toBeNull(); expect(d.news.some((x) => /Hold them all for/.test(x.text))).toBe(true); } riot(d); expect(d.over).toBe("win");
+    // A campaign saved while the riots still stopped the count.
+    const s = all(5); s.hold = 0; riot(s); expect(s.over).toBe("win");
+    // One province short, a riot still counts.
+    const o = all(5); o.cities.gwynedd.owner = "free"; riot(o); expect(o.hold).toBe(0); expect(o.over).toBeNull();
+  });
   it("R-233: no realm wins more than six campaigns in ten", async () => {
     const wins: Record<string, number> = {}, N = 45;
     for (let s = 1; s <= N; s++) {

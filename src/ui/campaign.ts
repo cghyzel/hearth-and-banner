@@ -2,7 +2,7 @@ import { goodIcon } from "../art/goods";
 import { map } from "../art/map";
 import { company, portrait, setColours, setEra } from "../art/figures";
 import { DRILL, STAR } from "../core/battle";
-import { REAL, newIn, putAway, journalOf, write, yearOf, NOTE, type Entry, appoint, recall, decide, governorOf, governors, governing, wage, armyName, court, joined, joining, keeperIn, garrison, loyal, offerOf, supplies, refund, stopWork, sendHome, upkeep, watch, breakers, drilled, hire, join, joinBar, LEARNT, muster, raisePrice, rank, rest, shortName, split, toNextStar, campAt, relieve, relievers, CHASED, RING, siegeUnrest, hunger, pair, prospects, penned, leaving, shutIn, holding, placed, raising, FULL, MOST, armiesAt, armyOf, askOath, balance, besiege, buyTruce, callOff, callUp, citiesOf, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
+import { inTheWay, REAL, newIn, putAway, journalOf, write, yearOf, NOTE, type Entry, appoint, recall, decide, governorOf, governors, governing, wage, armyName, court, joined, joining, keeperIn, garrison, loyal, offerOf, supplies, refund, stopWork, sendHome, upkeep, watch, breakers, drilled, hire, join, joinBar, LEARNT, muster, raisePrice, rank, rest, shortName, split, toNextStar, campAt, relieve, relievers, CHASED, RING, siegeUnrest, hunger, pair, prospects, penned, leaving, shutIn, holding, placed, raising, FULL, MOST, armiesAt, armyOf, askOath, balance, besiege, buyTruce, callOff, callUp, citiesOf, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
   mood, newCampaign, oathChance, order, playOn, raise, raises, ransom, realmMight, refillOne, refillPrice, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, wagesOf, walls, whenOf, isWinter, engines, marchLoss, siegeLoss, fame, yieldCity, letGo, exposed, brewing, militia, strain, MAX_RAISE, RAISE_MEN, GENERAL_MEN, RANSOM, feastCalm, RIOT, TRUCE_TURNS, trucePrice, truceBar, camped, keepOf,
   type Army, type Campaign, type Job, type News } from "../core/campaign";
 import { numbers, type Company, type Journey, type Kit } from "../core/journey";
@@ -85,7 +85,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   const men = (l: Company[]) => l.reduce((n, u) => n + u.men, 0);
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   /** How far off winning is. */
-  const progress = () => { const mine = citiesOf(c!, you()), angry = mine.filter((p) => c!.cities[p].unrest >= RIOT).map((p) => PROVINCES[p].city);
+  const progress = () => { const mine = citiesOf(c!, you()), angry = inTheWay(c!).map((p) => PROVINCES[p].city);
     return mine.length < TO_WIN || c!.crowned ? `${mine.length} province${mine.length > 1 ? "s" : ""}${c!.crowned ? "" : ` of ${TO_WIN}`}` : `${mine.length} provinces, ${angry.length ? `but ${and(angry)} ${angry.length > 1 ? "riot" : "riots"}` : `held ${c!.hold} of ${seasons(HOLD)}`}`; };
   /** What the marks beside a company mean. */
   const marked = (u: Company) => !!(u.arms || u.armour || (u.id >= 0 && starsOf(u)));
@@ -94,7 +94,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   const sign = (d: string, fill: string) => `<svg viewBox="-18 -21 36 44" aria-hidden="true"><path d="${d}" fill="${fill}" stroke="#17141f" stroke-width="3" stroke-linejoin="round"/></svg>`;
   const LEGEND = `<ul class="legend"><li>${sign("M-16-19h32v18q0 13-16 21q-16-8-16-21z", "#6b7280")}Companies in an army</li><li>${sign("M-14 16v-19l14-13l14 13v19z", "#fff6df")}Companies of townsfolk who'd fight</li><li><i>▲ ▼</i>Unrest rising, falling</li><li>${goodIcon("wool")}A province's good: bright when you have it</li></ul>`;
   const HOW = `<ol class="steps"><li>Tap a city to give it work.</li><li>Tap an army, then a lit province to march.</li><li>In your own city, an army can raise companies. New ones march next season.</li><li>Only generals can besiege, and soldiers fight worse without one.</li><li>Tap Realm, then Talk, to trade goods.</li><li>End the turn.</li></ol><p>Marching in winter costs men.</p>`;
-  const goal = () => `<p>Hold <b>${TO_WIN} of ${PROVINCE_IDS.length} provinces</b> for ${seasons(HOLD)}, none in riot. Or hold the most when ${END_YEAR} ends.</p>`;
+  const goal = () => `<p>Hold <b>${TO_WIN} of ${PROVINCE_IDS.length} provinces</b> for ${seasons(HOLD)}, none in riot. Or hold all ${PROVINCE_IDS.length} for ${seasons(HOLD)}, riots or not. Or hold the most when ${END_YEAR} ends.</p>`;
   /** Your cities that are calm enough today, and won't be in two turns. */
   const climbing = () => citiesOf(c!, you()).filter((p) => { const x = c!.cities[p], n = unrestChange(c!, p); return n > 0 && x.unrest < RIOT && x.unrest + n < RIOT && x.unrest + 2 * n >= RIOT; });
   /** R-250, R-256, R-284: said wherever a turn might be ended. */

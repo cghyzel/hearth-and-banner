@@ -418,3 +418,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-404** Rivals SHALL make good their losses once a season, before they pay for anything else, by the same rules as the player, whatever happened to their armies in the season before.
 - **R-405** WHEN a city changes hands, whatever was being built there SHALL be cancelled.
 - **R-406** Set spears SHALL stop covering others the moment they are beaten or routed. A company's page SHALL name the spears that cover it.
+- **R-407** Holding every province for 3 seasons SHALL win, whether or not any of them riots.

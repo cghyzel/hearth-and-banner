@@ -60,4 +60,5 @@
 | Rivals make good their losses | A beaten army that fell back had already marched, and that made its whole realm skip refills, levies and building for a season (R-404) | Owner's report. |
 | Work ends with the old ruler | Unfinished work is lost when a city changes hands (R-405) | Owner's request; it used to go on a season behind. |
 | Whose spears | A company's page names the spears covering it (R-406) | Owner's report. The mark never outlived its spears in 6,678 looks at the screen, but a second set often covered the same company. |
+| The whole island | Holding all the provinces for 3 seasons wins even with riots (R-407) | Owner's report: one riot set the count back to nothing, with nobody left to beat. |
 | Four reviewers | The journal tells each battle and leaves out building work; damaged saves and faulty maps are caught; about 800 words cut across the game | Reviews by a QA tester, two simplicity critics and a Total War veteran. The owner finds the game over-explained: show what a thing does, not why. |
