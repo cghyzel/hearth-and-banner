@@ -1,4 +1,4 @@
-import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
+import { BIG, folkIn, HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, unitOf, type TypeId } from "../data/units";
 import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, court, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, join, joinBar, breakers, random, ransom, loyal, refillOne, setTax,
   startWork, transfer, unrestChange, watch, tell, lordName, isWinter, type Army, type Campaign } from "./campaign";
@@ -76,7 +76,7 @@ function troops(d: Campaign, r: RealmId) {
     for (let n = 0; n < MAX_RAISE && a.companies.length < MOST; n++) {
       if (d.silver[r] < 90 || balance(d, r) < WAGES + 4) break;
       const have = (f: (t: TypeId) => boolean) => a.companies.filter((u) => f(u.type)).length, front = have((t) => UNITS[t].reach !== "ranged" && t !== "chaplain");
-      const list = raises(d, a.at).filter((t) => unitOf(t, r).price <= d.silver[r] && (front < 4 ? UNITS[t].reach !== "ranged" && t !== "chaplain" : UNITS[t].reach === "ranged" || (t === "chaplain" && !have((k) => k === t))));
+      const list = raises(d, a.at).filter((t) => unitOf(t, folkIn(r)).price <= d.silver[r] && (front < 4 ? UNITS[t].reach !== "ranged" && t !== "chaplain" : UNITS[t].reach === "ranged" || (t === "chaplain" && !have((k) => k === t))));
       const pick = list.sort((x, y) => have((t) => t === x) - have((t) => t === y) || UNITS[y].price - UNITS[x].price)[0];
       if (!pick || !attempt(() => raise(d, r, a.id, pick))) break;
     }
@@ -100,13 +100,13 @@ function command(d: Campaign, r: RealmId, a: Army) {
   /* A city under siege is angry because of the siege: sitting still only feeds it. */
   if (alone && !here.siege && here.owner === r && here.unrest + unrestChange(d, a.at) + watch(d, a.at) >= 85) return;
   // Against a realm that is running away with it, the others leave each other alone.
-  const giant = REALM_IDS.find((q) => q !== r && citiesOf(d, q).length >= 5), pact = (p: ProvinceId) => !!giant && !["free", giant].includes(d.cities[p].owner);
+  const giant = REALM_IDS.find((q) => q !== r && citiesOf(d, q).length >= BIG - 1), pact = (p: ProvinceId) => !!giant && !["free", giant].includes(d.cities[p].owner);
   // R-317: a league is sworn one season and marches the next. A camp already pitched may stay.
   const waits = (p: ProvinceId) => !!d.league && d.cities[p].owner === d.league && d.swore === d.turn && d.cities[p].siege?.army !== a.id;
   const all = (a.base ? [a.at] : near).filter((p) => !campAt(d, r, p) && d.cities[p].owner !== r && !waits(p) && !pact(p) && !peace(d, r, d.cities[p].owner)).map((p) => {
     const x = d.cities[p], against = holds(d, p, guns), leader = REALM_IDS.reduce((m, q) => Math.max(m, q === r ? 0 : citiesOf(d, q).length), 0);
     const o = x.owner, partner = o !== "free" && trading(d, r, o) ? o : null, loss = partner ? WORD * wares(d, r, partner).filter((w) => w.road).length : 0, foe = !!d.league && o === d.league && r !== o, few = o !== "free" && citiesOf(d, o).length <= FEW ? SPARE : 0;
-    return { p, partner, bar: loss + few - (foe ? OATH : 0), odds: mine / Math.max(1, against), value: x.pop / 20 + (x.owner === "free" ? 0.35 : 0) + (x.owner !== "free" && citiesOf(d, x.owner).length === leader && leader >= 5 ? 0.6 : 0) + (foe ? FOE : 0) - loss - few };
+    return { p, partner, bar: loss + few - (foe ? OATH : 0), odds: mine / Math.max(1, against), value: x.pop / 20 + (x.owner === "free" ? 0.35 : 0) + (x.owner !== "free" && citiesOf(d, x.owner).length === leader && leader >= BIG - 1 ? 0.6 : 0) + (foe ? FOE : 0) - loss - few };
   });
   const targets = all.filter((t) => !t.partner);
   const risky = !a.base && alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));

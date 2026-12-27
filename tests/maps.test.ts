@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { autoFight, citiesOf, endTurn, journalOf, besiege, jot, newCampaign, order, playOn, putAway, run, tell, write, NOTE, type Campaign } from "../src/core/campaign";
+import { rival } from "../src/core/rivals";
+import { worth } from "../src/core/trade";
+import { britain } from "../src/data/maps/britain";
+import { checkMap } from "../src/data/maps/check";
+import { END_TURN, MAP, MAPS, PROVINCE_IDS, REALM_IDS, TO_WIN, useMap, type World } from "../src/data/realm";
+import { KEY, loadCampaign, saveCampaign } from "../src/storage";
+import { play } from "../src/ui/campaign";
+import { small } from "./fixtures/small-map";
+
+const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }; };
+const whole = (seed: number, you: string, on: string) => { const d = newCampaign(seed, you, false, on); for (let i = 0; i < 60 && !d.over; i++) { while (rival(d, you) && !d.over) if (d.fight) autoFight(d); if (d.over) break; endTurn(d); for (let n = 0; d.fight && n < 50; n++) { autoFight(d); run(d); } } return d; };
+let root: HTMLElement;
+const tap = (sel: string) => { const b = root.querySelector<HTMLElement>(sel); if (!b) throw new Error(`nothing at ${sel}`); b.click(); };
+beforeEach(() => { MAPS.small = small; root = document.createElement("div"); document.body.append(root); window.scrollTo = vi.fn() as never; });
+afterEach(() => { delete MAPS.small; useMap(); root.remove(); });
+
+describe("more than one map", () => {
+  it("R-392: the rules, the screens and the drawing name nothing that belongs to Britain", () => {
+    const own = [...Object.keys(britain.provinces), ...Object.values(britain.provinces).flatMap((p) => [p.name, p.city])];
+    for (const f of ["core", "ui", "art"].flatMap((d) => readdirSync(`src/${d}`).filter((x) => x.endsWith(".ts")).map((x) => `src/${d}/${x}`))) { const t = readFileSync(f, "utf8"); for (const w of own) expect(t.includes(`"${w}"`) || t.includes(`.${w}.`), `${f} names ${w}`).toBe(false); }
+  });
+  it("R-392: whole campaigns play on another map, by its own size and years", () => {
+    for (const [i, you] of ["reds", "blues", "greens"].entries()) { const d = whole(41 + i, you, "small"); expect(MAP.id).toBe("small"); expect(END_TURN).toBe(9); expect(TO_WIN).toBe(5); expect(d.map).toBe("small"); expect(d.over).toBeTruthy(); expect(Object.keys(d.cities)).toEqual([..."abcdefg"]); }
+  });
+  it("R-392: a good works by its kind, and two of a kind count once, at the better", () => {
+    const d = newCampaign(3, "blues", false, "small"); expect(worth(d, "blues", "wool")).toBe(0.1); d.cities.b.owner = "blues"; expect(worth(d, "blues", "wool")).toBe(0.1); d.cities.c.owner = "reds"; expect(worth(d, "blues", "wool")).toBe(0.06); expect(worth(d, "greens", "wool")).toBe(0);
+  });
+  it("R-392: an order puts its own campaign's map back on the table", () => {
+    const a = newCampaign(3, "england"), b = newCampaign(3, "blues", false, "small"); order(a, () => {}); expect(PROVINCE_IDS).toHaveLength(11); order(b, () => {}); expect(REALM_IDS).toEqual(["reds", "blues", "greens"]);
+  });
+  it("R-393: one map is never mentioned, and two are offered", () => {
+    delete MAPS.small; play(root, store()); tap('[data-do="pick"]'); expect(root.querySelector("[data-map]")).toBeNull(); root.replaceChildren();
+    MAPS.small = small; const s = store(); root.remove(); root = document.createElement("div"); document.body.append(root); play(root, s); tap('[data-do="pick"]'); expect(root.querySelectorAll("[data-map]")).toHaveLength(2);
+    tap('[data-map="small"]'); expect(root.textContent).toContain("The Reds"); tap('[data-side="reds"]'); expect(root.querySelector("svg[aria-label='Map of The Test Isles']")).toBeTruthy(); expect(root.textContent).not.toMatch(/Britain|Angevin|undefined|NaN/);
+    expect(loadCampaign(s)!.campaign.map).toBe("small");
+  });
+  it("R-393: looking at another map leaves the campaign under way alone", () => {
+    const s = store(); saveCampaign(s, { campaign: newCampaign(5, "scotland"), battle: null }); play(root, s); tap('[data-do="pick"]'); tap('[data-map="small"]'); expect(root.textContent).toContain("Scotland"); tap('[data-do="title"]'); tap('[data-do="resume"]');
+    expect(root.querySelector("svg[aria-label='Map of Britain']")).toBeTruthy();
+  });
+  it("R-393: the choosing screen shows people as they begin, whoever leads their house by now", () => {
+    const s = store(), c = newCampaign(5, "scotland"); c.lords.espec.gen = 2; saveCampaign(s, { campaign: c, battle: null }); play(root, s); tap('[data-do="pick"]'); expect(root.textContent).toContain("Walter Espec");
+  });
+  it("R-394: old saves are Britain's, and a map that is gone is left out", () => {
+    const s = store(), c = newCampaign(5, "england") as Partial<Campaign>; delete c.map; delete c.journal; delete c.held; s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: c, battle: null })); expect(loadCampaign(s)!.campaign.map).toBe("britain");
+    s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: { ...c, map: "atlantis" }, battle: null })); expect(loadCampaign(s)).toBeNull(); expect(() => play(root, s)).not.toThrow(); expect(root.querySelector('[data-do="pick"]')).toBeTruthy();
+    s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: { ...c, map: "toString" }, battle: null })); expect(loadCampaign(s)).toBeNull();
+  });
+  it("R-395: every map in the game can be played, and faults are named", () => {
+    for (const m of Object.values(MAPS)) expect(checkMap(m), m.id).toEqual([]);
+    const m = structuredClone(small) as World; m.provinces.a.near = ["b"]; delete (m.goods as Record<string, unknown>).c; m.coming[0].when = ["summer", 1300]; const l = checkMap(m).join("; ");
+    expect(l).toContain("g: the road to a doesn't come back"); expect(l).toContain("c: no good"); expect(l).toContain("outside the years");
+  });
+});
+
+describe("the journal", () => {
+  it("R-396: it keeps what mattered, a season at a time, and leaves out what didn't", () => {
+    const d = newCampaign(7, "england"); d.news = []; tell(d, "York is defiant", "Do something."); tell(d, "Durham falls to you", "You hold it now. More.", { big: true }); putAway(d); expect(d.news).toEqual([]);
+    const l = journalOf(d); expect(l[0].title).toMatch(/the story begins/); expect(l.map((e) => e.title)).toContain("Durham falls to you"); expect(l.map((e) => e.title)).not.toContain("York is defiant");
+    tell(d, "York is besieged", "x"); putAway(d); d.turn++; tell(d, "York is besieged", "x"); putAway(d); expect(journalOf(d).filter((e) => e.title === "York is besieged")).toHaveLength(1);
+  });
+  it("R-396: a whole campaign's journal is in order, says something each year, and stays small", () => {
+    const d = whole(11, "england", "britain"), l = journalOf(d); expect(l.every((e, i) => !i || e.turn >= l[i - 1].turn)).toBe(true); expect(l.every((e) => e.title && !/undefined|NaN/.test(e.title + (e.text ?? "")))).toBe(true); expect(l.length).toBeGreaterThan(20);
+    expect(JSON.stringify([d.journal, d.held]).length).toBeLessThan(80_000); expect(Object.keys(d.held!).length).toBeGreaterThanOrEqual(d.turn); expect(d.held![0]).toEqual(Object.fromEntries(REALM_IDS.map((r) => [r, citiesOf(newCampaign(11, "england"), r).length])));
+  });
+  it("R-396: reading it changes nothing", () => { const d = newCampaign(7, "england"), was = JSON.stringify(d); journalOf(d); expect(JSON.stringify(d)).toBe(was); });
+  it("R-396: playing on after the crown is written down once", () => { const d = newCampaign(7, "england"); d.over = "win"; playOn(d); expect(journalOf(d).filter((e) => e.title === "You play on")).toHaveLength(1); });
+  it("R-396: a campaign under way starts its journal where it is, and says so", () => {
+    const s = store(), c = newCampaign(5, "england"); c.turn = 12; delete c.journal; delete c.held; saveCampaign(s, { campaign: c, battle: null }); play(root, s); tap('[data-do="resume"]'); tap('[data-go="journal"]'); expect(root.textContent).toContain("This journal was begun in");
+  });
+  it("R-397: the player's own lines are kept as written, cut at the limit, and only ever words", () => {
+    const d = newCampaign(7, "england"); expect(() => write(d, "  ")).toThrow(/nothing written/); write(d, "x".repeat(999)); expect(d.journal!.at(-1)!.title).toHaveLength(NOTE);
+    const s = store(); saveCampaign(s, { campaign: newCampaign(5, "england"), battle: null }); play(root, s); tap('[data-do="resume"]'); tap('[data-go="realm"]'); tap('[data-go="journal"]');
+    const t = root.querySelector<HTMLTextAreaElement>("[data-draft]")!; t.value = "Dad's <img src=x> plan & more"; t.dispatchEvent(new Event("input", { bubbles: true })); tap('[data-do="write"]');
+    expect(root.querySelector(".pen")!.textContent).toBe("Dad's <img src=x> plan & more"); expect(root.querySelector(".pen img")).toBeNull(); expect(root.querySelector<HTMLTextAreaElement>("[data-draft]")!.value).toBe(""); expect(loadCampaign(s)!.campaign.journal!.at(-1)).toMatchObject({ by: "pen" });
+  });
+  it("R-398: it opens from the realm page, and at the end as the whole story from the beginning", () => {
+    const s = store(), c = newCampaign(5, "england"); jot(c, "First"); c.turn = 6; jot(c, "Second"); c.over = "judged-win"; saveCampaign(s, { campaign: c, battle: null }); play(root, s); root.querySelector<HTMLElement>('[data-do="resume"]')?.click(); tap('[data-do="open-journal"]');
+    const text = root.textContent!; expect(text.indexOf("First")).toBeLessThan(text.indexOf("Second")); expect(text.indexOf("First")).toBeGreaterThan(-1); expect(s.getItem(`${KEY}-campaign`)).toContain("judged-win"); tap('[data-do="close-journal"]'); expect(root.querySelector('[data-do="open-journal"]')).toBeTruthy();
+  });
+  it("R-398: Undo takes back what an order wrote", () => {
+    const c = newCampaign(5, "england"), a = c.armies.find((k) => k.at === "northumbria")!, n = c.journal!.length, d = order(c, (x) => { besiege(x, "england", a.id, "lothian"); }); expect(c.journal).toHaveLength(n); expect(d.journal!.at(-1)!.title).toBe("You besiege Edinburgh");
+  });
+});

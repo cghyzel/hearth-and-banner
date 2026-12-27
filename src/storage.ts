@@ -1,7 +1,7 @@
 import type { Campaign } from "./core/campaign";
 import type { Journey } from "./core/journey";
 import { BATTLES } from "./data/battles";
-import { END_TURN, HOUSES, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS } from "./data/realm";
+import { END_TURN, FIRST_MAP, MAPS, useMap, HOUSES, HOUSE_IDS, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS } from "./data/realm";
 import { UNITS, type TypeId } from "./data/units";
 
 export const KEY = "hearth-and-banner";
@@ -82,7 +82,8 @@ export function loadCampaign(store: Store | null): CampaignSave | null {
 /** The campaign brought up to date, or null if it can't be played. */
 function usable(c: Campaign | undefined): Campaign | null {
   try {
-    if (c) { older(c); peopled(c); }
+    // R-394: a campaign on a map this game doesn't have can't be opened.
+    if (c) { c.map ??= FIRST_MAP; if (!Object.hasOwn(MAPS, c.map)) return null; useMap(c.map); older(c); peopled(c); }
     // R-323: begun before there was trade.
     if (c) { c.trade ??= []; c.dealt ??= {}; c.league ??= null; c.broke ??= {}; c.offers ??= []; c.askedYou ??= {}; }
     if (!c || c.version !== 5 || !Array.isArray(c.callers) || !c.cities || !c.lords || !Object.hasOwn(REALMS, c.you) || ![c.turn, c.rng, c.nextId].every(Number.isFinite)) return null;

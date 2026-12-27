@@ -1,5 +1,5 @@
-import { ANGER, BIG, LEAGUE, FAITHLESS, GOODS, KEPT, PARTED, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TOLL, type Owner, type ProvinceId, type RealmId } from "../data/realm";
-import { RIOT, armyOf, strays, citiesOf, income, pair, seat, tell, truceLeft, whenOf, type Campaign } from "./campaign";
+import { ANGER, BIG, LEAGUE, FAITHLESS, GOODS, many, makers, type GoodKind, KEPT, PARTED, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TOLL, type Owner, type ProvinceId, type RealmId } from "../data/realm";
+import { RIOT, armyOf, strays, citiesOf, income, jot, pair, seat, tell, truceLeft, whenOf, type Campaign } from "./campaign";
 
 /** Where a good comes from: a city of theirs, an independent neighbour, or a trade partner. */
 export type Source = "own" | "near" | RealmId;
@@ -45,6 +45,8 @@ export function source(c: Campaign, r: Owner, p: ProvinceId): Source | null {
   return trading(c, r, o) && road(c, p, r, o) ? o : null;
 }
 export const has = (c: Campaign, r: Owner, p: ProvinceId) => source(c, r, p) !== null;
+/** How much of this good's help a realm has: 0 without it, and never twice. */
+export const worth = (c: Campaign, r: Owner, k: GoodKind) => makers(k).reduce((n, p) => Math.max(n, has(c, r, p) ? GOODS[p].by : 0), 0);
 export const goodsOf = (c: Campaign, r: RealmId) => PROVINCE_IDS.flatMap((p) => { const from = source(c, r, p); return from ? [{ p, from }] : []; });
 /** R-320: what stops a good on its way, in a few words. */
 export function cutBy(c: Campaign, from: ProvinceId, a: RealmId, b: RealmId): string {
@@ -56,14 +58,14 @@ export function cutBy(c: Campaign, from: ProvinceId, a: RealmId, b: RealmId): st
   for (const p of ring) for (const q of PROVINCES[p].near) if (!came.has(q) && c.cities[q].owner !== o) { came.set(q, p); ring.push(q); }
   let shut: ProvinceId | null = null;
   if (end && came.has(end)) for (let q: ProvinceId | null = end; q; q = came.get(q) ?? null) if (!open(c, q)) shut = q;
-  return shut ? `${PROVINCES[shut].city} is ${c.cities[shut].siege ? "besieged" : "in riot"}` : `${The(o)} ${o === "anjou" ? "hold" : "holds"} the road`;
+  return shut ? `${PROVINCES[shut].city} is ${c.cities[shut].siege ? "besieged" : "in riot"}` : `${The(o)} ${many(o) ? "hold" : "holds"} the road`;
 }
 /** What would come from a realm if they traded: each of its goods, and the road it would take. */
 export const wares = (c: Campaign, r: RealmId, from: RealmId) => citiesOf(c, from).map((p) => ({ p, road: road(c, p, r, from) }));
 /** Silver a turn from goods: a toll on what partners send, the mines, and tin. */
-export const tolls = (c: Campaign, r: RealmId) => REALM_IDS.reduce((n, o) => n + (trading(c, r, o) ? TOLL * wares(c, r, o).filter((w) => w.road).length : 0), 0) + (has(c, r, "cumbria") ? GOODS.cumbria.by : 0) + (has(c, r, "devon") ? GOODS.devon.pays! : 0);
+export const tolls = (c: Campaign, r: RealmId) => REALM_IDS.reduce((n, o) => n + (trading(c, r, o) ? TOLL * wares(c, r, o).filter((w) => w.road).length : 0), 0) + worth(c, r, "ore") + PROVINCE_IDS.reduce((n, p) => n + (GOODS[p].pays && has(c, r, p) ? GOODS[p].pays : 0), 0);
 /** What a price comes to with a good that makes it cheaper. */
-export const cheaper = (c: Campaign, r: Owner, p: ProvinceId, cost: number, step = 5) => (has(c, r, p) ? step * Math.round((cost * (1 - GOODS[p].by)) / step) : cost);
+export const cheaper = (c: Campaign, r: Owner, k: GoodKind, cost: number, step = 5) => { const by = worth(c, r, k); return by ? step * Math.round((cost * (1 - by)) / step) : cost; };
 
 // ---- Agreements ----
 export const brokeUntil = (c: Campaign, r: RealmId) => Math.max(0, (c.broke[r] ?? 0) - c.turn);
@@ -89,19 +91,19 @@ export function tradeBar(c: Campaign, a: RealmId, b: RealmId): string | null {
 const forget = (d: Campaign, a: RealmId, b: RealmId) => { d.offers = d.offers.filter((o) => pair(o.from, d.you) !== pair(a, b)); };
 export function sign(d: Campaign, a: RealmId, b: RealmId) {
   const bar = tradeBar(d, a, b); if (bar) no(bar);
-  d.trade.push(pair(a, b)); d.dealt[pair(a, b)] = d.turn; forget(d, a, b);
+  d.trade.push(pair(a, b)); d.dealt[pair(a, b)] = d.turn; forget(d, a, b); if (a === d.you) jot(d, `You trade with ${the(b)}`);
 }
 /** Ended openly: no harm done, and nobody can attack before the next season. */
 export function endTrade(d: Campaign, a: RealmId, b: RealmId) {
   if (sworn(d, a, b)) no("The league holds you both to it.");
   if (!d.trade.includes(pair(a, b))) no("You don't trade with them.");
-  d.trade = d.trade.filter((k) => k !== pair(a, b)); d.dealt[pair(a, b)] = d.turn; calm(d, a, b, 1);
+  d.trade = d.trade.filter((k) => k !== pair(a, b)); d.dealt[pair(a, b)] = d.turn; calm(d, a, b, 1); if (a === d.you) jot(d, `You end the trade with ${the(b)}`);
 }
 /** R-318: a rival that wants a partner's city says so first, and marches a season later. */
 export function giveNotice(d: Campaign, r: RealmId, o: RealmId): boolean {
   if (!d.trade.includes(pair(r, o)) || d.turn - (d.dealt[pair(r, o)] ?? 0) < KEPT) return false;
   endTrade(d, r, o);
-  if (o === d.you) tell(d, `${The(r)} ${r === "anjou" ? "end" : "ends"} the trade`, "They have an army to spare and an eye on one of your cities. They can attack as soon as you end this turn.", { big: true, with: r });
+  if (o === d.you) tell(d, `${The(r)} ${many(r) ? "end" : "ends"} the trade`, "They have an army to spare and an eye on one of your cities. They can attack as soon as you end this turn.", { big: true, with: r });
   return true;
 }
 const calm = (d: Campaign, a: RealmId, b: RealmId, turns: number) => { d.truce[pair(a, b)] = Math.max(d.truce[pair(a, b)] ?? 0, d.turn + turns); };
@@ -110,7 +112,7 @@ export function betray(d: Campaign, by: Owner, on: Owner) {
   if (by === "free" || on === "free" || by === on || !d.trade.includes(pair(by, on))) return;
   d.trade = d.trade.filter((k) => !k.split("+").includes(by)); d.broke[by] = d.turn + FAITHLESS; delete d.dealt[pair(by, on)];
   for (const p of citiesOf(d, by)) d.cities[p].unrest = Math.min(95, d.cities[p].unrest + ANGER);
-  if (on === d.you) tell(d, `${The(by)} ${by === "anjou" ? "break" : "breaks"} the trade agreement`, `They marched on you while your wagons were on the road. Nobody will trade with them for ${FAITHLESS / 2} years.`, { big: true });
+  if (on === d.you) tell(d, `${The(by)} ${many(by) ? "break" : "breaks"} the trade agreement`, `They marched on you while your wagons were on the road. Nobody will trade with them for ${FAITHLESS / 2} years.`, { big: true });
 }
 const SWORN = "They have sworn a league against you";
 /** R-317 */
@@ -124,7 +126,7 @@ export function leagueBar(c: Campaign, a: RealmId, b: RealmId): string | null {
 }
 export function swear(d: Campaign, a: RealmId, b: RealmId) {
   const bar = leagueBar(d, a, b); if (bar) no(bar);
-  d.league = third(a, b); d.swore = d.turn; forget(d, a, b); lift(d, a, b);
+  d.league = third(a, b); d.swore = d.turn; forget(d, a, b); if (a === d.you) jot(d, `You and ${the(b)} swear a league against ${the(d.league)}`); lift(d, a, b);
   // Whoever has sold the player a truce keeps it.
   if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${The(a)} and ${the(b)} keep the peace with each other now. ${free.length === 2 ? "Both can come for you as soon as you end this turn." : free.length ? `${The(free[0])} can come for you as soon as you end this turn, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
 }
@@ -145,7 +147,7 @@ export function review(d: Campaign) {
     const x = d.league, [a, b] = REALM_IDS.filter((r) => r !== x);
     if (!big(d, x) || big(d, a) || big(d, b) || !citiesOf(d, a).length || !citiesOf(d, b).length) {
       d.league = null; const left = [a, b].filter((r) => citiesOf(d, r).length), fresh = d.news.some((n) => n.title === SWORN); d.news = d.news.filter((n) => n.title !== SWORN); if (citiesOf(d, a).length && citiesOf(d, b).length) calm(d, a, b, 2);
-      tell(d, x === d.you ? "The league against you is over" : `The league against ${the(x)} is over`, x === d.you ? left.length < 2 ? `${left.length ? `${The(left[0])} ${left[0] === "anjou" ? "stand" : "stands"} alone now. ` : ""}${shunned(d, x) ? `Merchants still stay away while you hold ${BIG} provinces.` : ""}`.trim() : `${fresh ? "They swore it and dropped it in one season. " : ""}You hold fewer than ${BIG} provinces, so they have gone back to watching each other.` : [a, b].includes(d.you) ? `Your truce with ${the(a === d.you ? b : a)} lasts two more seasons.` : "They have gone back to watching each other.", { big: true });
+      tell(d, x === d.you ? "The league against you is over" : `The league against ${the(x)} is over`, x === d.you ? left.length < 2 ? `${left.length ? `${The(left[0])} ${many(left[0]) ? "stand" : "stands"} alone now. ` : ""}${shunned(d, x) ? `Merchants still stay away while you hold ${BIG} provinces.` : ""}`.trim() : `${fresh ? "They swore it and dropped it in one season. " : ""}You hold fewer than ${BIG} provinces, so they have gone back to watching each other.` : [a, b].includes(d.you) ? `Your truce with ${the(a === d.you ? b : a)} lasts two more seasons.` : "They have gone back to watching each other.", { big: true });
     }
   }
   for (const k of [...d.trade]) {
@@ -153,7 +155,7 @@ export function review(d: Campaign) {
     if (!grown && !dead) continue;
     d.trade = d.trade.filter((x) => x !== k); delete d.dealt[k];
     if (grown && !dead && [a, b].includes(d.you)) { const o = a === d.you ? b : a;
-      tell(d, `Trade with ${the(o)} ends`, grown === d.you ? `You hold ${citiesOf(d, d.you).length} provinces. Nobody trades with a realm that big: they would only be feeding you.` : `${The(o)} ${o === "anjou" ? "hold" : "holds"} ${citiesOf(d, o).length} provinces now, and ${o === "anjou" ? "want" : "wants"} no equals.`, { big: true }); }
+      tell(d, `Trade with ${the(o)} ends`, grown === d.you ? `You hold ${citiesOf(d, d.you).length} provinces. Nobody trades with a realm that big: they would only be feeding you.` : `${The(o)} ${many(o) ? "hold" : "holds"} ${citiesOf(d, o).length} provinces now, and ${many(o) ? "want" : "wants"} no equals.`, { big: true }); }
   }
   d.offers = d.offers.filter((o) => !(o.kind === "league" ? leagueBar : tradeBar)(d, d.you, o.from));
 }
@@ -177,7 +179,7 @@ export function missing(d: Campaign, was: ReturnType<typeof holdings>) {
   const now = holdings(d), you = d.you, gone = was.goods.filter((p) => !now.goods.includes(p)), won = now.goods.filter((p) => !was.goods.includes(p)), names = (l: ProvinceId[]) => and(l.map((p) => GOODS[p].name.toLowerCase()));
   // A besieged city of the player's own is news already, so its good goes in the same piece.
   const lost = gone.filter((p) => { const n = d.cities[p].owner === you && d.news.find((k) => k.title === `${PROVINCES[p].city} is besieged`); if (n) n.text = n.text.replace(/\.(?= |$)/, `, so no ${GOODS[p].name.toLowerCase()} gets out.`); return !n; });
-  const why = (p: ProvinceId) => { const x = d.cities[p], o = x.owner, city = PROVINCES[p].city; return x.siege ? `${city} is besieged` : o === you ? `${city} is in riot` : o === "free" ? `you need two provinces next to ${city} to buy there` : trading(d, you, o) ? cutBy(d, p, you, o) : `${the(o)} ${o === "anjou" ? "hold" : "holds"} ${city}`; };
+  const why = (p: ProvinceId) => { const x = d.cities[p], o = x.owner, city = PROVINCES[p].city; return x.siege ? `${city} is besieged` : o === you ? `${city} is in riot` : o === "free" ? `you need two provinces next to ${city} to buy there` : trading(d, you, o) ? cutBy(d, p, you, o) : `${the(o)} ${many(o) ? "hold" : "holds"} ${city}`; };
   const less = was.silver - now.silver, back = won.length ? ` ${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now.` : "";
   if (lost.length) tell(d, `No more ${names(lost)}`, `${cap(and([...new Set(lost.map(why))]))}.${less > 0 ? ` −${less} silver a turn.` : ""}${back}`, { big: true });
   else if (won.length) tell(d, `${cap(names(won))} ${won.length > 1 ? "reach" : "reaches"} you now`, less < 0 ? `+${-less} silver a turn.` : "The road is open.");

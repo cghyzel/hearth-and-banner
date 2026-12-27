@@ -24,3 +24,4 @@
 - [ ] R-304 With sound on, on the iPad: blows and shots are heard as they land, at both speeds, and a long battle isn't tiring to listen to.
 - [x] R-322 Run `scripts/simulate-snowball.ts` against the version before trade (figures in `02-design.md`).
 - [ ] R-319 On the iPad, the goods on the map can be told apart at arm's length, and a trade road is easy to follow.
+- [ ] R-397 On the iPad, writing in the journal: the keyboard doesn't hide what is being written, and the text stays if another page is opened first.

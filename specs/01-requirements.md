@@ -397,3 +397,16 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-389** WHEN a governed city falls, its governor SHALL be captured. WHEN it throws the player out, is let go, or there is no silver for the wages, the governor SHALL go back to court. Nobody SHALL take up or leave the post during a siege.
 - **R-390** Three real events between 1150 and 1165 SHALL each put a choice to the player, with what really happened told first and both results shown before choosing. An event SHALL wait 3 seasons for an answer, and pass if none comes.
 - **R-391** The choosing screen SHALL say which kingdoms are a harder start.
+
+### More than one map
+
+- **R-392** Everything that belongs to one campaign map (its places, realms, people, dates, events, goods, starting armies, words and picture) SHALL be in that map's own file. The rules SHALL NOT name any of it. A saved campaign SHALL say which map it is played on.
+- **R-393** WHILE the game has one map, no screen SHALL ask about maps. WHEN it has more, the choosing screen SHALL offer each by name and years, and show that map's realms.
+- **R-394** A campaign saved before there were maps SHALL open on Britain. IF a save names a map the game doesn't have, THEN it SHALL be left out, and the game SHALL still start.
+- **R-395** A map SHALL be checked for whatever would stop it being played, each fault said in plain words. Britain SHALL have none. `05-maps.md` says how to make a map.
+
+### The journal
+
+- **R-396** The game SHALL keep a journal of the campaign, a season at a time: the news worth remembering, and what the player did about it. It SHALL leave out advice, warnings that mean nothing a season later, and a siege told already. Each year SHALL show how many provinces each realm held, and what really happened. A campaign already under way SHALL begin its journal where it is, and say so.
+- **R-397** The player SHALL be able to write lines of their own, up to 280 letters each. They SHALL be shown exactly as written, and never as anything but words.
+- **R-398** The journal SHALL open from the news, once there is any, and from the realm page, newest year first, and at the end of the campaign as the whole story from the beginning. Undo SHALL take back what it wrote.
