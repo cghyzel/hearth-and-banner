@@ -136,3 +136,9 @@ Fifteen people of the time, each with an heir or two, most of them real sons, da
 - **Less certain:** sources differ on several birth years, on when Miles changed sides, and on the marriage that makes William de Mandeville Aumale's heir.
 - **Not real people:** the six generals of the set battles.
 - **More liberties:** prisoners who change sides so readily are ours. So is a town that always falls with its castle. Generals may arrive up to two seasons after the event that brought them.
+
+### After the designer's review
+- **Oaths:** one question for each prisoner: 50%, or 80% for whoever holds their home. It was 35% and 15% more each season, so patience won everybody. A rival whose offer is refused may ransom the prisoner to another rival, but no longer takes 120 silver from the player unasked.
+- **Governors:** 10 silver a season, three at most. Steward +25% pay, peacemaker −4 unrest, anybody else −3, and a keeper keeps hunger out too. Only the player appoints them: rivals send every general they can pay into the field.
+- **Answers:** castles down is 100 silver for −2 unrest a turn everywhere; left standing, one more company of townsfolk in each city. Shield money is 120 silver, or a full company of knights with better arms (about 150 silver's worth, and 10 a season). The crown's courts bring 5% more pay; the Church's, 3 more off unrest for each abbey.
+- **Measured** on 96 computer campaigns with one set of seeds. Before: 6 won outright, 49 ahead at the end, 2 lost early. New rules, not used by the player: 6, 51 and 3. Used: 12, 51 and 2. With three spare generals handed over in 1143 to govern: 10, 53 and 3. No answer stood out. Scotland is still ahead in 28 of 32, England in 12 and the Angevins in 11, which is why two starts are marked harder.

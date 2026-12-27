@@ -221,12 +221,12 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 
 ## Houses
 - **R-220** Each general SHALL belong to a house. WHEN one dies of age, an heir SHALL take over with the same face, company and way of fighting.
-- **R-221** Generals SHALL join through real events (R-344) or conquest, and never be raised like troops. A captive can be asked for an oath or ransomed.
+- **R-221** Generals SHALL join through real events (R-344) or conquest, and never be raised like troops. A captive can be asked for an oath once (R-387) or ransomed.
 - **R-222** A craft learned in one city SHALL serve the whole realm: siege engines, building in stone, master smiths, or clerks.
 
 ## Rivals and ending
 - **R-230** Rivals SHALL run their cities, raise companies, defend and attack by the same rules and prices as the player.
-- **R-231** The player SHALL be able to buy a truce of 20 years from a rival who isn't sure of winning.
+- **R-231** The player SHALL be able to buy a truce of 4 seasons from a rival who isn't sure of winning.
 - **R-232** Holding 8 of the 11 provinces for 3 seasons, with none in riot, SHALL win, and the player MAY play on to 1170. Holding none SHALL lose. A rival holding 8 SHALL NOT end it: there is still time to bring them down. At the end of 1170, whoever holds the most SHALL be judged the winner.
 - **R-233** No realm SHALL win more than six in ten campaigns when the computer plays all three.
 - **R-240** THE GAME SHALL save the campaign after every order and resume it, in the middle of a battle too. The single battles SHALL stay playable on their own.
@@ -278,7 +278,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-286** Order buttons SHALL keep their place on the panel, however many effects a company has.
 - **R-287** The player SHALL be able to choose Hard at the start, which makes their cities harder to calm and their rivals richer. Normal SHALL be the default.
 - **R-288** WHEN a truce with the player ends, the news SHALL say so before the other realm can attack.
-- **R-289** The first time the player holds six cities, the news SHALL say how to keep them.
+- **R-289** The first time the player holds five provinces, the news SHALL say everything the sixth brings, once, in one place: the unrest, the silver, the trade, the league, and how to get ready.
 - **R-290** A siege SHALL weaken the defenders from the turn after it is laid, not at once.
 - **R-291** WHILE it rains, the deployment screen and every shooting company's effects SHALL say that shots are 30% weaker.
 - **R-292** The attack order SHALL NOT shrink during a battle, so the battlefield stays where it is.
@@ -389,3 +389,11 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-384** WHILE somebody waits in reserve, a tap on a gap SHALL offer the reserve first, and the acting company second.
 - **R-385** The map SHALL show at most two armies and a count where four or more stand together, and SHALL draw its words over everything else.
 - **R-386** Battles at a walled city SHALL show the wall. Households with crossbows SHALL pierce armour as crossbows do.
+
+### What a game designer changed
+
+- **R-387** A prisoner SHALL be asked for an oath once: an even chance, or 8 in 10 for whoever holds their home. WHEN they refuse, they SHALL NOT be asked again by the same captor, unless an heir takes over. The page SHALL say so before the player asks. Rivals SHALL follow the same rule, and SHALL NOT take the player's silver as a ransom unasked.
+- **R-388** A general at the player's court SHALL be able to govern a city for 10 silver a season, one in each city and three at most. A steward or a peacemaker SHALL use that talent there; anybody else SHALL take 3 off unrest each season, and a keeper SHALL keep hunger out as well.
+- **R-389** WHEN a governed city falls, its governor SHALL be captured. WHEN it throws the player out, is let go, or there is no silver for the wages, the governor SHALL go back to court. Nobody SHALL take up or leave the post during a siege.
+- **R-390** Three real events between 1150 and 1165 SHALL each put a choice to the player, with what really happened told first and both results shown before choosing. An event SHALL wait 3 seasons for an answer, and pass if none comes.
+- **R-391** The choosing screen SHALL say which kingdoms are a harder start.

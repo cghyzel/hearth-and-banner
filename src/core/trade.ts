@@ -101,7 +101,7 @@ export function endTrade(d: Campaign, a: RealmId, b: RealmId) {
 export function giveNotice(d: Campaign, r: RealmId, o: RealmId): boolean {
   if (!d.trade.includes(pair(r, o)) || d.turn - (d.dealt[pair(r, o)] ?? 0) < KEPT) return false;
   endTrade(d, r, o);
-  if (o === d.you) tell(d, `${The(r)} ${r === "anjou" ? "end" : "ends"} the trade`, "They have an army to spare and an eye on one of your cities. They can't attack before this turn is over.", { big: true, with: r });
+  if (o === d.you) tell(d, `${The(r)} ${r === "anjou" ? "end" : "ends"} the trade`, "They have an army to spare and an eye on one of your cities. They can attack as soon as you end this turn.", { big: true, with: r });
   return true;
 }
 const calm = (d: Campaign, a: RealmId, b: RealmId, turns: number) => { d.truce[pair(a, b)] = Math.max(d.truce[pair(a, b)] ?? 0, d.turn + turns); };

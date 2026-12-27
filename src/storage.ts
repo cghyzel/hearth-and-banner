@@ -63,7 +63,7 @@ function older(c: Campaign) {
 const REAL: Record<string, string> = { aldith: "espec", hild: "aumale", duncan: "fergus", wymond: "henry", voss: "gloucester", mabel: "baldwin", cadell: "cadwaladr" };
 function peopled(c: Campaign) {
   if ((c.version as number) !== 4) return;
-  for (const h of HOUSE_IDS) c.lords[h] ??= { gen: 1, age: HOUSES[h].age, owner: "free", state: "away", asked: 0, askedOn: -1 };
+  for (const h of HOUSE_IDS) c.lords[h] ??= { gen: 1, age: HOUSES[h].age, owner: "free", state: "away", askedOn: -1 };
   c.callers = []; c.version = 5;
   // R-352: besiegers used to stand next door.
   for (const p of PROVINCE_IDS) { const a = c.armies.find((k) => k.id === c.cities[p].siege?.army); if (a && a.at !== p) { a.base = a.at; a.at = p; } }

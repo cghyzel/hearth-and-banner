@@ -13,12 +13,12 @@ export const seasons = (n: number) => `${n} season${n === 1 ? "" : "s"}`;
 /** R-232 */
 export const TO_WIN = 8, /** Turns they must be held, with none in riot. */ HOLD = 3;
 
-export const REALMS: Record<RealmId, { name: string; ruler: string; capital: ProvinceId; colour: string; pitch: string; people: string }> = {
-  england: { name: "England", ruler: "King Stephen", capital: "london", colour: "#c8382c", people: "the English",
+export const REALMS: Record<RealmId, { name: string; ruler: string; capital: ProvinceId; colour: string; pitch: string; people: string; /** R-391 */ harder?: boolean }> = {
+  england: { name: "England", ruler: "King Stephen", capital: "london", colour: "#c8382c", people: "the English", harder: true,
     pitch: "The richest cities, and the longest border. Everybody wants what you have." },
   scotland: { name: "Scotland", ruler: "King David", capital: "alba", colour: "#2b6cb5", people: "the Scots",
     pitch: "Hard to reach and hard to beat, but poorer. Look south before the others look north." },
-  anjou: { name: "The Angevins", ruler: "For the Empress Matilda", capital: "severn", colour: "#7b3f98", people: "the Angevins",
+  anjou: { name: "The Angevins", ruler: "For the Empress Matilda", capital: "severn", colour: "#7b3f98", people: "the Angevins", harder: true,
     pitch: "Two cities, and rich neighbours nobody owns yet. Move early." },
 };
 export const REALM_IDS = Object.keys(REALMS) as RealmId[];
@@ -112,6 +112,21 @@ export const COMING: Coming[] = [
   { who: "ypres", when: ["summer", 1141], to: "england", title: "The queen's Flemings", text: "Stephen is a prisoner, and most of his friends have gone home. William of Ypres and his Flemings have not." },
   { who: "mabel", when: ["winter", 1141], to: "anjou", title: "A king for an earl", text: "Robert of Gloucester has been captured. His countess, Mabel, had charge of King Stephen, and the two wives arranged the exchange.", also: "Robert of Gloucester's countess has held castles and guarded a king's ransom. She'd sooner have an army of her own than wait for news." },
   { who: "strongbow", when: ["winter", 1166], to: "smallest", title: "An exiled king at Bristol", text: "Diarmait of Leinster is looking for soldiers, and Richard de Clare is looking for a fortune. He might be had for less than a kingdom." },
+];
+/** R-388: what a governor costs a season, how many a realm can have, and what most of them take off unrest. */
+export const GOVERNOR = { wage: 10, most: 3, calm: 3 };
+/** R-390: real events that ask the player something. What happened is told first. The bargain is the game's own. */
+export type AnswerId = "razed" | "kept" | "paid" | "served" | "crown" | "church";
+export type Answer = { id: AnswerId; name: string; text: string; cost?: number };
+export type Dilemma = { id: string; when: [season: "summer" | "winter", year: number]; title: string; real: string; asks: string; answers: [Answer, Answer] };
+export const LAWS = { razed: 2, crown: 0.05, church: 3, silver: 120 };
+export const DILEMMAS: Dilemma[] = [
+  { id: "castles", when: ["winter", 1153], title: "What to do with the new castles", real: "Stephen and Henry have agreed that castles built during the war must come down.", asks: "Your own lords built some too. Townspeople hate them.",
+    answers: [{ id: "razed", name: "Pull them down", cost: 100, text: `Unrest −${LAWS.razed} a turn in all your cities, for good` }, { id: "kept", name: "Let them stand", text: "One more company of townsfolk defends each of your cities, for good" }] },
+  { id: "shield", when: ["summer", 1159], title: "Shield money", real: "Henry lets lords pay silver instead of going to war in Toulouse. He hires soldiers with it.", asks: "Your own lords would like to know which you want.",
+    answers: [{ id: "paid", name: "Take their silver", text: `+${LAWS.silver} silver, once` }, { id: "served", name: "Call them to serve", text: "" }] },
+  { id: "courts", when: ["winter", 1163], title: "Who judges a priest?", real: "At Clarendon, Henry claims a say when a priest breaks the law. Archbishop Becket says only the Church can judge him.", asks: "Your own bishops are watching what you do.",
+    answers: [{ id: "crown", name: "The crown", text: `Your cities pay ${LAWS.crown * 100}% more, for good` }, { id: "church", name: "The Church", text: `Every abbey of yours takes ${LAWS.church} more off unrest a turn, for good` }] },
 ];
 export const HOUSE_IDS = Object.keys(HOUSES) as House[];
 

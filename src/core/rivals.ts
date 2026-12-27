@@ -1,6 +1,6 @@
 import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, unitOf, type TypeId } from "../data/units";
-import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, court, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, join, joinBar, breakers, random, ransom, refillOne, setTax,
+import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, court, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, join, joinBar, breakers, random, ransom, loyal, refillOne, setTax,
   startWork, transfer, unrestChange, watch, tell, lordName, isWinter, type Army, type Campaign } from "./campaign";
 import { deal, giveNotice, peace, trading, wares } from "./trade";
 
@@ -54,9 +54,9 @@ function manage(d: Campaign, r: RealmId) {
     // R-262: a realm with nobody left to lead buys its own back, or bribes their gaoler.
     if (none && l.state === "captive" && l.owner === r && l.holder && l.holder !== r) {
       if (l.holder !== d.you) attempt(() => ransom(d, h));
-      else if (d.turn - (l.since ?? 0) >= 4 && random(d) < 0.3) { Object.assign(l, { state: "court", holder: undefined, asked: 0 }); tell(d, `${lordName(d, h)} is gone`, "The cell is empty and so is the gaoler's house. Prisoners kept long enough find a way home.", { who: h, big: true }); }
+      else if (d.turn - (l.since ?? 0) >= 4 && random(d) < 0.3) { Object.assign(l, { state: "court", holder: undefined, refused: undefined }); tell(d, `${lordName(d, h)} is gone`, "The cell is empty and so is the gaoler's house. Prisoners kept long enough find a way home.", { who: h, big: true }); }
     }
-    if (l.state === "captive" && l.holder === r) { if (l.asked >= 2 && l.owner !== r && attempt(() => ransom(d, h))) continue; attempt(() => askOath(d, r, h)); }
+    if (l.state === "captive" && l.holder === r) { if (l.refused || loyal(d, h, r)) { if (l.owner !== r && l.owner !== d.you) attempt(() => ransom(d, h)); } else attempt(() => askOath(d, r, h)); }
     if (l.state === "court" && l.owner === r && d.silver[r] > UNITS[h].price + 45 && balance(d, r) > UNITS[h].general!.wage!) { const at = court(d, r); if (at && l.rested !== d.turn) attempt(() => callUp(d, r, h, at)); }
   }
   for (const p of citiesOf(d, r)) { const n = d.cities[p].unrest; if (n > 60 && d.silver[r] > 200) attempt(() => feast(d, r, p)); setTax(d, r, p, n > 45 ? 0 : n < 12 ? 2 : 1); }

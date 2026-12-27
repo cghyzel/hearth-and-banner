@@ -299,9 +299,9 @@ describe("round three", () => {
   it("R-287: Hard is chosen, and only makes the player's life harder", () => {
     const d = newCampaign(7, "england", true), n = newCampaign(7, "england"); expect(n.hard).toBeUndefined(); expect(watch(d, "york")).toBeLessThan(watch(n, "york")); expect(watch(d, "severn")).toBe(watch(n, "severn")); for (const c of [d, n]) { c.cities.york.unrest = 60; c.silver.england = 900; feast(c, "england", "york"); } expect(d.cities.york.unrest).toBeGreaterThan(n.cities.york.unrest);
   });
-  it("R-288, R-289: a truce ends in the news, and six cities bring one piece of advice", () => {
+  it("R-288, R-289: a truce ends in the news, and five cities bring one piece of advice", () => {
     const d = start(); calm(d); d.silver.england = 5000; buyTruce(d, "england", "scotland"); let said = 0; for (let i = 0; i < 6 && !d.over; i++) { const left = truceLeft(d, "england", "scotland"); turn(d); if (d.news.some((n) => /truce with Scotland is over/.test(n.title))) { said++; expect(left).toBe(1); } } expect(said).toBe(1);
-    const e = start(); calm(e); for (const p of ["mercia", "wessex", "cumbria"] as const) e.cities[p].owner = "england"; turn(e); expect(e.news.some((n) => /Six cities/.test(n.title)) || citiesOf(e, "england").length < 6).toBe(true); turn(e); if (e.warned) expect(e.news.some((n) => /Six cities/.test(n.title))).toBe(false);
+    const e = start(); calm(e); for (const p of ["mercia", "wessex"] as const) e.cities[p].owner = "england"; e.turn = 0; e.todo = ["close"]; run(e); const five = e.news.find((n) => /^Five provinces/.test(n.title))!; expect(five.points!.map(([k]) => k)).toEqual(["Unrest", "Silver", "Trade", "Enemies"]); expect(five.points![0][1]).toMatch(/\+12 .*not \+6/); expect(five.points![1][1]).toMatch(/20% less with 6 .*30% with 7 and 40% with 8/); expect(five.text).toMatch(/abbeys.*feasts/); e.news = []; e.todo = ["close"]; run(e); expect(e.news.some((n) => n.points)).toBe(false);
   });
   /** Scotland camped outside Durham, with Espec inside and Aumale next door at York. */
   const shut = (you: RealmId = "england") => { const d = start(you); if (you === "england") calm(d); const camp = camped(d, "henry", "northumbria"); return { d, camp, in: led(d, "espec"), near: led(d, "aumale"), x: d.cities.northumbria }; };
@@ -394,9 +394,9 @@ describe("houses", () => {
   });
   it("R-221: generals are never raised like troops: they come by event, capture and oath", () => {
     const d = start(); for (const p of PROVINCE_IDS) expect(raises(d, p).some((t) => UNITS[t].general)).toBe(false);
-    Object.assign(d.lords.henry, { state: "captive", holder: "england", asked: 9 }); d.armies = d.armies.filter((a) => !a.companies.some((u) => u.type === "henry"));
+    Object.assign(d.lords.henry, { state: "captive", holder: "england" }); d.armies = d.armies.filter((a) => !a.companies.some((u) => u.type === "henry"));
     expect(() => callUp(d, "england", "henry", "london")).toThrow(/court/);
-    for (let i = 0; i < 20 && d.lords.henry.state === "captive"; i++) { d.lords.henry.askedOn = -1; askOath(d, "england", "henry"); }
+    for (let i = 0; i < 20 && d.lords.henry.state === "captive"; i++) { delete d.lords.henry.refused; askOath(d, "england", "henry"); }
     expect(d.lords.henry).toMatchObject({ owner: "england", state: "court" }); d.silver.england = 300; callUp(d, "england", "henry", "london"); expect(led(d, "henry").owner).toBe("england");
     const e = start(); Object.assign(e.lords.gloucester, { state: "captive", holder: "england" }); e.silver.anjou = 200; const s = e.silver.england; ransom(e, "gloucester"); expect(e.silver.england).toBe(s + 120); expect(e.lords.gloucester).toMatchObject({ state: "court", owner: "anjou" });
   });
