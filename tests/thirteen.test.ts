@@ -114,6 +114,9 @@ describe("the eight rules on screen", () => {
   it("R-270: the turn can end when a city is about to riot and the army next door has a new company", () => {
     const d = start(), a = led(d, "aumale"); d.turn = 3; a.at = "mercia"; d.cities.mercia.owner = "england"; Object.assign(d.cities.london, { unrest: 73, tax: 2, held: 0 }); a.companies.push({ id: d.nextId++, type: "spearmen", men: 80, arms: 0, armour: 0, raised: 3 }); open(d); tap("[data-go=realm]"); tap("[data-do=end]"); expect(side()).toMatch(/London will riot/); expect(side()).not.toMatch(/Aumale's army from Chester/);
   });
+  it("R-389: a title two generals share is shown once for their army", () => {
+    const d = start(), a = led(d, "aumale"); a.companies.push(...led(d, "espec").companies.splice(0, 1)); for (const h of ["aumale", "espec"] as const) d.lords[h].kept = "london"; open(d); tap("[data-go=realm]"); expect(side().match(/Shield of London/g)).toHaveLength(1);
+  });
   it("R-428: the besieged city's own page leads to joining", () => {
     const d = start(), a = fill(d, led(d, "aumale"), 5), b = led(d, "espec"); besiege(d, "england", a.id, "mercia"); b.at = "york"; b.companies.length = 3; open(d); tap("[data-go=realm]"); tap(".land[data-at=mercia]"); expect(side()).toMatch(/Join the siegewith Espec's army from York/); tap("[data-relieve]"); tap("[data-do=reinforce]"); expect(side()).toMatch(/Besieging Chester/);
   });

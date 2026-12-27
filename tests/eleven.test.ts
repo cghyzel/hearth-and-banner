@@ -35,7 +35,7 @@ describe("what eleven playtesters changed: the rules", () => {
   });
   it("R-375: news of a defence names the prisoners, and two attacks are told in order", () => {
     const d = stormed(false), j = fought(d, true), foe = j.battle!.units.find((u) => u.type === "henry")!; foe.gone = "captured"; finish(d, j); const n = d.news.find((k) => k.title === "Durham is saved")!; expect(d.lords.henry).toMatchObject({ state: "captive", holder: "england" }); expect(n.text).toMatch(/taken prisoner/);
-    const e = stormed(true); e.news.push({ title: "Durham is saved", text: "Scotland falls back." }); finish(e, fought(e, false)); expect(e.news.some((k) => k.title === "Durham is saved")).toBe(false); expect(e.news.find((k) => /^Durham falls/.test(k.title))!.text).toMatch(/first attack was beaten off, and the second took it.*and \d+ silver a turn/);
+    const e = stormed(true); e.news.push({ title: "Durham is saved", text: "Scotland falls back." }); expect(fightJourney(e).custom!.place).toMatch(/Scotland attacks again/); expect(fightJourney(stormed(true)).custom!.place).not.toMatch(/again/); finish(e, fought(e, false)); expect(e.news.some((k) => k.title === "Durham is saved")).toBe(false); expect(e.news.find((k) => /^Durham falls/.test(k.title))!.text).toMatch(/first attack was beaten off, and the second took it.*and \d+ silver a turn/);
   });
   it("R-376: generals arrive on different dates in different campaigns, and Mabel follows Robert", () => {
     for (const h of HOUSE_IDS) { const l = Array.from({ length: 40 }, (_, i) => late(start("england", 1000 + 7919 * i), h)); expect([...new Set(l)].sort()).toEqual([0, 1, 2]); }
