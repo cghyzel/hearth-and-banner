@@ -191,6 +191,20 @@ export const britain: World = {
     england: { friend: "Your wagons are on time. The king has remarked on it.", open: "The king would rather count your silver than your spears.", cold: "The king is busy. He'll be busy for some time.", sworn: "We'll hold our end. The king has said so in front of witnesses." },
     scotland: { friend: "Good roads, fair weights. My king has nothing to complain of, and has tried.", open: "It's a long way to come and say no. So ask.", cold: "You've had a long ride for nothing. The soup is hot, at least.", sworn: "Your fight's our fight. Until it's finished, mind." },
     anjou: { friend: "The Empress calls you useful. She doesn't say that to many.", open: "The Empress will hear you. Stand up straight.", cold: "The Empress remembers. It's what she does best.", sworn: "She has chosen her friends for this one. Try to deserve it." } },
+  story: {
+    title: "How the war began",
+    past: [
+      { date: "25 November 1120", title: "The White Ship", text: "King Henry's only lawful son drowns when the White Ship hits a rock off Normandy. Henry's nephew Stephen had been aboard. He felt ill, and got off." },
+      { date: "January 1127", title: "The oath", text: "Henry makes his lords swear to accept his daughter Matilda after him. Stephen swears with the rest. England has never been ruled by a queen." },
+      { date: "22 December 1135", title: "The quick cousin", text: "Henry dies in Normandy. Stephen races to London and is crowned within the month. Most of the lords forget their oath." },
+      { date: "1136 to 1138", title: "The north", text: "King David of Scotland marches over the border for his niece Matilda, and for himself. He gets Carlisle, and comes back for more." },
+    ],
+    sides: {
+      england: { who: "King Stephen", text: "William the Conqueror's grandson. Brave, generous and well liked. He has the crown, and has to keep it." },
+      scotland: { who: "King David", text: "He grew up at the English court, and rules Scotland with what he learned there. He is Matilda's uncle, and Stephen's wife's uncle too." },
+      anjou: { who: "The Empress Matilda", text: "Married at eleven to the Emperor in Germany, then to Geoffrey of Anjou. Her half-brother Robert fights for her in England until she can cross the sea." },
+    },
+  },
   words: {
     intro: "Britain, 1138 to 1170. Three crowns, one island, and nobody willing to share it.", span: "Cities, armies and thirty-two years of trouble", nearly: "The island is nearly yours",
     ends: {

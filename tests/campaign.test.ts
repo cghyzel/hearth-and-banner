@@ -652,7 +652,7 @@ describe("campaign screens", () => {
   const now = () => loadCampaign(store())!;
   beforeEach(() => { map = new Map(); vi.useFakeTimers(); vi.stubGlobal("matchMedia", () => ({ matches: true })); open(); });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-  const begun = () => { hit("[data-do=pick]"); hit("[data-side=england]"); };
+  const begun = () => { hit("[data-do=story]"), hit("[data-do=pick]"); hit("[data-side=england]"); };
   it("R-201: all eleven provinces and every army can be tapped, and what an army can reach lights up", () => {
     begun(); expect(root.querySelectorAll(".land")).toHaveLength(11); expect(root.querySelectorAll(".army")).toHaveLength(7);
     hit(`g[data-army="${led(now().campaign, "aumale").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["mercia", "northumbria"]);
@@ -684,7 +684,7 @@ describe("campaign screens", () => {
     hit(`g[data-army="${led(now().campaign, "espec").id}"]`); hit(".land.can"); if (root.querySelector("[data-do=attack]")) expect(root.querySelectorAll(".stay button")).toHaveLength(3);
   });
   it("R-267: the screens say what sets a people's troops apart", () => {
-    hit("[data-do=pick]"); expect(root.textContent).toMatch(/First rush/); expect(root.textContent).toMatch(/Galwegians/); expect(root.textContent).toMatch(/Gwent bows/); hit("[data-side=england]"); const id = led(now().campaign, "aumale").id;
+    hit("[data-do=story]"), hit("[data-do=pick]"); expect(root.textContent).toMatch(/First rush/); expect(root.textContent).toMatch(/Galwegians/); expect(root.textContent).toMatch(/Gwent bows/); hit("[data-side=england]"); const id = led(now().campaign, "aumale").id;
     hit(`g[data-army="${id}"]`); hit("[data-go=raise]"); expect(root.querySelector("aside")!.textContent).toMatch(/Shire spears/); expect(root.querySelector("aside")!.textContent).toMatch(/Close order/);
     hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector("aside")!.textContent).toMatch(/Local spears.*Home ground/); hit("[data-do=attack]"); expect(root.querySelector(".ways")!.textContent).toMatch(/Close order\. Your companies take 14% less damage.*Home ground\. Their companies take 7% less damage, and lose 15% less morale/);
   });
@@ -696,7 +696,7 @@ describe("campaign screens", () => {
     h.acted = true; saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); expect(root.querySelector("aside")!.textContent).not.toMatch(/Aumale's army from Chester/);
   });
   it("R-287: the choice is on the screen where you pick a side", () => {
-    hit("[data-do=pick]"); expect(root.querySelector("[data-do=normal]")!.getAttribute("aria-pressed")).toBe("true"); hit("[data-do=hard]"); expect(root.textContent).toMatch(/earn a quarter more/); hit("[data-side=scotland]"); expect(now().campaign.hard).toBe(true); expect(root.querySelector("header")!.textContent).toMatch(/Hard/);
+    hit("[data-do=story]"), hit("[data-do=pick]"); expect(root.querySelector("[data-do=normal]")!.getAttribute("aria-pressed")).toBe("true"); hit("[data-do=hard]"); expect(root.textContent).toMatch(/earn a quarter more/); hit("[data-side=scotland]"); expect(now().campaign.hard).toBe(true); expect(root.querySelector("header")!.textContent).toMatch(/Hard/);
   });
   it("R-299: the main choice and the way back sit in one bar at the bottom", () => {
     begun(); const bar = () => { const side = root.querySelector("aside")!; expect(side.lastElementChild!.className).toMatch(/^stay/); return [...side.lastElementChild!.querySelectorAll("button")].map((e) => e.textContent); };

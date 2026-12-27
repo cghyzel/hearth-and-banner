@@ -75,7 +75,7 @@ describe("the sound button", () => {
   });
   describe("on the campaign map", () => {
     const heard = async (...q: string[]) => { started.length = 0; for (const x of q) { root.querySelector(x)!.dispatchEvent(new MouseEvent("click", { bubbles: true })); await flush(); } return [...started]; };
-    beforeEach(async () => { root = document.createElement("div"); document.body.replaceChildren(root); play(root, store); tap("[data-do=pick]"); tap("[data-side=england]"); });
+    beforeEach(async () => { root = document.createElement("div"); document.body.replaceChildren(root); play(root, store); tap("[data-do=story]"), tap("[data-do=pick]"); tap("[data-side=england]"); });
     it("R-371: it is silent until turned on, and battles share the choice", async () => {
       const label = () => root.querySelector("[data-do=sound]")!.textContent;
       expect(label()).toBe("Sound: off"); expect(await heard('[data-at="york"]', "[data-go=work]", "[data-job=fortify]")).toEqual([]);

@@ -24,7 +24,7 @@ const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and $
 export function play(root: HTMLElement, store: Store | null): void {
   const saved = loadCampaign(store);
   let c: Campaign | null = saved?.campaign ?? null, battle: Journey | null = saved?.battle ?? null;
-  let page: "title" | "pick" | "map" | "battle" = "title", view: View = { at: "news" }, spot: ProvinceId | null = null, note = "", stop: (() => void) | null = null, sure: string | null = null;
+  let page: "title" | "story" | "pick" | "map" | "battle" = "title", view: View = { at: "news" }, spot: ProvinceId | null = null, note = "", stop: (() => void) | null = null, sure: string | null = null;
   /** Earlier states this turn, for Undo. A battle or a promise can't be undone. */
   let past: Campaign[] = [], /** How things stood before the attack now being mustered, so that turning back costs nothing. Saved too: a tablet may reload the page at any time. */ before: Campaign | null = saved?.before ?? null;
   const you = () => c!.you, keep = () => saveCampaign(store, c && { campaign: c, battle, ...(before && c.fight ? { before } : {}) });
@@ -332,7 +332,9 @@ export function play(root: HTMLElement, store: Store | null): void {
       + (idle.length ? part("Idle cities", `<div class="chips">${idle.map((p) => `<button data-at="${p}" data-tab="work">${PROVINCES[p].city}</button>`).join("")}</div>`) : "");
   }
   const front = () => `<main class="page title"><h1>Hearth & Banner</h1><div class="heads">${MAP.art.heads.map((h) => portrait(h)).join("")}</div><p>${MAP.words.intro}</p>
-    ${c ? `<button class="${!c.over || c.over === "win" ? "big" : ""}" data-do="resume">${!c.over ? "Continue" : c.over === "win" ? "Back to your victory" : "How it ended"}: ${REALMS[you()].name}, ${whenOf(c)}</button>` : ""}<button class="${c && (!c.over || c.over === "win") ? "" : "big"}" data-do="pick">New campaign<small>${MAP.words.span}</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button></main>`;
+    ${c ? `<button class="${!c.over || c.over === "win" ? "big" : ""}" data-do="resume">${!c.over ? "Continue" : c.over === "win" ? "Back to your victory" : "How it ended"}: ${REALMS[you()].name}, ${whenOf(c)}</button>` : ""}<button class="${c && (!c.over || c.over === "win") ? "" : "big"}" data-do="${MAPS[on].story ? "story" : "pick"}">New campaign<small>${MAP.words.span}</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button></main>`;
+  /** R-408: how it began. */
+  const story = () => { const m = MAPS[on], s = m.story!; return `<main class="page title story"><section class="chronicle"><h1>${s.title}</h1><div class="past">${s.past.map((x) => `<p><time>${esc(x.date)}</time><b>${esc(x.title)}</b> ${esc(x.text)}</p>`).join("")}</div><h3>${m.years[0]}: the three sides</h3><div class="sides">${Object.entries(s.sides).map(([r, x]) => `<p style="--o:${m.realms[r].colour}"><b>${esc(x.who)}</b> ${esc(x.text)}</p>`).join("")}</div></section><button class="big" data-do="pick">Choose your kingdom</button><button data-do="title">Back</button></main>`; };
   const WHO: Record<string, string> = { england: "Foot knights hold the line, and companies side by side are hard to hurt.", scotland: "The first blow hits hardest. Galwegians charge without armour.", anjou: "Special moves are ready sooner. Gwent bows pick off one company at a time." };
   /** "the summer of 1143", by the years of the campaign's own map. */
   const seasonOn = (k: Campaign) => `the ${k.turn % 2 ? "winter" : "summer"} of ${MAPS[k.map].years[0] + Math.floor(k.turn / 2)}`;
@@ -347,7 +349,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     // The choosing screen shows people as they are when a campaign begins.
     if (page === "pick") { useMap(on); rename(Object.fromEntries(HOUSE_IDS.map((h) => [h, [REAL[h], HOUSES[h].short]]))); }
     const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot]);
-    root.innerHTML = page === "title" ? front() : page === "pick" ? pick() : c!.over ? over() : screen();
+    root.innerHTML = page === "title" ? front() : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
     if (page === "map") for (const e of root.querySelectorAll(".hire small, .flow p")) e.innerHTML = e.innerHTML.replace("axes and bills", "axes");
     const side = root.querySelector("aside"); if (side) { /* R-299: the choices sit under everything else, whichever way up. */ const stay = side.querySelector(".flow > .stay"); if (stay) side.append(stay); side.dataset.view = now; if (was === now) side.scrollTop = top; }
     if (wrote) { wrote = false; [...root.querySelectorAll(".pen")].filter((e) => e.textContent === (c!.journal ?? []).filter((k) => k.by === "pen").at(-1)?.title).at(-1)?.scrollIntoView?.({ block: "center" }); }
@@ -417,6 +419,7 @@ export function play(root: HTMLElement, store: Store | null): void {
       case "open-journal": reading = true; break;
       case "close-journal": reading = false; break;
       case "write": give((x) => write(x, draft)); if (!note) { draft = ""; folds.set("write", false); folds.set(`year ${yearOf(c!)}`, true); wrote = true; } break;
+      case "story": page = "story"; break;
       case "pick": page = "pick"; break;
       case "normal": hard = false; break;
       case "hard": hard = true; break;

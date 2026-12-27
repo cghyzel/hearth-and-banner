@@ -15,6 +15,7 @@ A map is one file in `src/data/maps/`, holding one `World` (the type is at the e
 | `houses`, `loyal`, `coming` | Generals: who starts, who can't be won over, who arrives later |
 | `happenings`, `dilemmas`, `chronicle`, `reigns` | What really happened, and the choices it gives |
 | `envoys`, `words` | What the realms say, the title page and the endings |
+| `story` | How it began, and who the sides are, shown before the choice of realm. Can be left out |
 | `art` | Coastlines, where cities stand, seas and ships |
 
 ## What every map shares, for now

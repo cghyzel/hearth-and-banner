@@ -115,6 +115,8 @@ export type World = {
   start: { silver: Record<RealmId, number>; armies: [who: House, at: ProvinceId, ...rest: TypeId[]][] };
   houses: Partial<Record<House, HouseOf>>; loyal: Partial<Record<House, { to: RealmId; always?: boolean; why: string }>>; coming: Coming[]; happenings: Happening[]; dilemmas: Dilemma[]; chronicle: Entry[]; reigns: Record<string, Reign[]>;
   envoys: Record<RealmId, { friend: string; open: string; cold: string; sworn: string }>;
+  /** R-408: how it began, told before the player chooses a realm. A map without one goes straight to the choice. */
+  story?: { title: string; past: { date: string; title: string; text: string }[]; sides: Record<RealmId, { who: string; text: string }> };
   words: { intro: string; span: string; nearly: string; ends: Record<End, [title: string, text: string]> };
   art: { view: string; heads: House[]; land: Record<ProvinceId, P[]>; at: Record<ProvinceId, P>; west: ProvinceId[]; ships: [x: number, y: number, colour: string][]; seas: [x: number, y: number, name: string][]; waves: P[] };
 };

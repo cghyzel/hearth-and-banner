@@ -10,6 +10,7 @@ export function checkMap(m: World): string[] {
   for (const x of [m.id, ...R, ...P]) id(x);
   const list = (x: unknown, what: string) => say(Array.isArray(x), `${what}: has to be a list, even an empty one`);
   for (const k of ["west", "ships", "seas", "waves", "heads"] as const) list(m.art[k], `art ${k}`);
+  if (m.story) say(m.story.past.length > 0 && Object.keys(m.realms).every((r) => m.story!.sides[r]?.text), "the story of how it began needs a beginning, and a word on every realm");
   say(m.hold >= 1, "a win has to be held for a turn or more"); say(["win", "loss", "judged-win", "judged-loss"].every((k) => m.words.ends[k as "win"]?.length === 2), "every ending needs a title and words");
   say(R.length === 3, "a map needs exactly three realms");
   say(new Set(R.map((r) => m.realms[r].folk)).size === R.length, "two realms have the same people, and would look alike");

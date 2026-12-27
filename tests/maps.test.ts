@@ -32,22 +32,27 @@ describe("more than one map", () => {
   it("R-392: an order puts its own campaign's map back on the table", () => {
     const a = newCampaign(3, "england"), b = newCampaign(3, "blues", false, "small"); order(a, () => {}); expect(PROVINCE_IDS).toHaveLength(11); order(b, () => {}); expect(REALM_IDS).toEqual(["reds", "blues", "greens"]);
   });
+  it("R-408: how the war began comes before the choice, one tap long, and only on a map that tells it", () => {
+    play(root, store()); tap('[data-do="story"]'); for (const w of ["White Ship", "The oath", "King Stephen", "King David", "The Empress Matilda"]) expect(root.textContent).toContain(w); expect(root.querySelector("[data-side]")).toBeNull();
+    tap('[data-do="pick"]'); expect(root.querySelectorAll("[data-side]")).toHaveLength(3); tap('[data-map="small"]'); tap('[data-do="title"]'); expect(root.querySelector('[data-do="story"]')).toBeNull(); expect(root.querySelector('.title [data-do="pick"]')).toBeTruthy();
+    expect(checkMap({ ...britain, story: { ...britain.story!, sides: {} } }).join()).toMatch(/how it began/);
+  });
   it("R-393: one map is never mentioned, and two are offered", () => {
-    delete MAPS.small; const rest = Object.keys(MAPS).filter((k) => k !== "britain").map((k) => { const m = MAPS[k]; delete MAPS[k]; return m; }); play(root, store()); tap('[data-do="pick"]'); expect(root.querySelector("[data-map]")).toBeNull(); root.replaceChildren(); for (const m of rest) MAPS[m.id] = m;
-    MAPS.small = small; const s = store(); root.remove(); root = document.createElement("div"); document.body.append(root); play(root, s); tap('[data-do="pick"]'); expect(root.querySelectorAll("[data-map]")).toHaveLength(Object.keys(MAPS).length);
+    delete MAPS.small; const rest = Object.keys(MAPS).filter((k) => k !== "britain").map((k) => { const m = MAPS[k]; delete MAPS[k]; return m; }); play(root, store()); tap('[data-do="story"]'), tap('[data-do="pick"]'); expect(root.querySelector("[data-map]")).toBeNull(); root.replaceChildren(); for (const m of rest) MAPS[m.id] = m;
+    MAPS.small = small; const s = store(); root.remove(); root = document.createElement("div"); document.body.append(root); play(root, s); tap('[data-do="story"]'), tap('[data-do="pick"]'); expect(root.querySelectorAll("[data-map]")).toHaveLength(Object.keys(MAPS).length);
     tap('[data-map="small"]'); expect(root.textContent).toContain("The Reds"); tap('[data-side="reds"]'); expect(root.querySelector("svg[aria-label='Map of The Test Isles']")).toBeTruthy(); expect(root.textContent).not.toMatch(/Britain|Angevin|undefined|NaN/);
     expect(loadCampaign(s)!.campaign.map).toBe("small");
   });
   it("R-393: looking at another map leaves the campaign under way alone", () => {
-    const s = store(); saveCampaign(s, { campaign: newCampaign(5, "scotland"), battle: null }); play(root, s); tap('[data-do="pick"]'); tap('[data-map="small"]'); expect(root.textContent).toContain("Scotland"); tap('[data-do="title"]'); tap('[data-do="resume"]');
+    const s = store(); saveCampaign(s, { campaign: newCampaign(5, "scotland"), battle: null }); play(root, s); tap('[data-do="story"]'), tap('[data-do="pick"]'); tap('[data-map="small"]'); expect(root.textContent).toContain("Scotland"); tap('[data-do="title"]'); tap('[data-do="resume"]');
     expect(root.querySelector("svg[aria-label='Map of Britain']")).toBeTruthy();
   });
   it("R-393: the choosing screen shows people as they begin, whoever leads their house by now", () => {
-    const s = store(), c = newCampaign(5, "scotland"); c.lords.espec.gen = 2; saveCampaign(s, { campaign: c, battle: null }); play(root, s); tap('[data-do="pick"]'); expect(root.textContent).toContain("Walter Espec");
+    const s = store(), c = newCampaign(5, "scotland"); c.lords.espec.gen = 2; saveCampaign(s, { campaign: c, battle: null }); play(root, s); tap('[data-do="story"]'), tap('[data-do="pick"]'); expect(root.textContent).toContain("Walter Espec");
   });
   it("R-394: old saves are Britain's, and a map that is gone is left out", () => {
     const s = store(), c = newCampaign(5, "england") as Partial<Campaign>; delete c.map; delete c.journal; delete c.held; s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: c, battle: null })); expect(loadCampaign(s)!.campaign.map).toBe("britain");
-    s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: { ...c, map: "atlantis" }, battle: null })); expect(loadCampaign(s)).toBeNull(); expect(() => play(root, s)).not.toThrow(); expect(root.querySelector('[data-do="pick"]')).toBeTruthy();
+    s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: { ...c, map: "atlantis" }, battle: null })); expect(loadCampaign(s)).toBeNull(); expect(() => play(root, s)).not.toThrow(); expect(root.querySelector('[data-do="story"]')).toBeTruthy();
     s.setItem(`${KEY}-campaign`, JSON.stringify({ campaign: { ...c, map: "toString" }, battle: null })); expect(loadCampaign(s)).toBeNull();
   });
   it("R-395: every map in the game can be played, and faults are named", () => {

@@ -90,7 +90,7 @@ describe("what a game designer changed: the screens", () => {
     const d = start(); d.cities.mercia.owner = d.cities.wessex.owner = "england"; close(d); expect(d.over).toBeNull(); const n = d.news.find((k) => k.points)!; d.news = [n]; open(d); const item = [...root.querySelectorAll(".item")].find((k) => /Five provinces/.test(k.textContent!))!; expect(item.querySelectorAll("li")).toHaveLength(4); expect(item.querySelector("details")).toBeNull(); expect(item.className).toMatch(/ill/);
   });
   it("R-391: the choosing screen names the harder starts", () => {
-    root = document.createElement("div"); document.body.replaceChildren(root); play(root, store()); hit("[data-do=pick]"); expect(REALM_IDS.filter((r) => /Harder start/.test(root.querySelector(`[data-side=${r}]`)!.textContent!))).toEqual(["england", "anjou"]); expect(HOUSE_IDS.length).toBe(15);
+    root = document.createElement("div"); document.body.replaceChildren(root); play(root, store()); hit("[data-do=story]"), hit("[data-do=pick]"); expect(REALM_IDS.filter((r) => /Harder start/.test(root.querySelector(`[data-side=${r}]`)!.textContent!))).toEqual(["england", "anjou"]); expect(HOUSE_IDS.length).toBe(15);
   });
   it("R-327: nobody is said to unite when only one rival is left", () => {
     const page = (last: boolean) => { const d = start(); for (const p of ["mercia", "cumbria"] as const) d.cities[p].owner = "england"; if (last) { d.cities.severn.owner = d.cities.devon.owner = "free"; d.armies = d.armies.filter((a) => a.owner !== "anjou"); } const a = led(d, "aumale"); a.at = "london"; open(d); hit(`g[data-army="${a.id}"]`); hit(".land[data-at=wessex]"); return side(); };

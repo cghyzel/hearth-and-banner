@@ -212,3 +212,7 @@ button.slot.striker { box-shadow: 0 0 0 5px var(--madder); } button.slot.player.
 .tally { display: inline-flex; gap: 14px; margin-left: 12px; font: 700 17px/1 inherit; } .tally span { display: inline-flex; align-items: center; gap: 4px; } .year { width: 100%; } .year h3 { display: flex; align-items: center; margin: 14px 0 6px; padding-top: 10px; border-top: 3px solid var(--ink); font-size: 24px; } .year .tally, .fold .tally { font-size: 17px; }
 .page.read { padding-bottom: 0; } .page.read .stay { position: sticky; bottom: 0; margin: auto -24px 0; padding: 8px 24px; background: var(--linen); border-top: 3px solid var(--ink); z-index: 2; } .story .diary { gap: 8px; }
 small:empty { display: none; }
+/* R-408: how it began, on the same paper as the rest of the real history. */
+.story .chronicle { padding: 14px 20px 12px; } .chronicle h1 { margin: 0 0 8px; font: italic 700 32px/1.15 Georgia, serif; text-align: center; color: #7a2a1c; } .past, .sides { display: grid; gap: 6px 26px; } .sides { grid-template-columns: repeat(3, 1fr); } .story .chronicle p { margin: 0; } .story .chronicle h3 { margin-top: 12px; } .story .past b, .sides b { display: block; } .sides p { border-top: 6px solid var(--o); padding-top: 6px; }
+@media (orientation: landscape) { .story { max-width: 940px; padding: 14px 24px; gap: 11px; } .past { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .sides { grid-template-columns: 1fr; } }
