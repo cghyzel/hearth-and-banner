@@ -420,3 +420,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-406** Set spears SHALL stop covering others the moment they are beaten or routed. A company's page SHALL name the spears that cover it.
 - **R-407** Holding every province for 3 seasons SHALL win, whether or not any of them riots.
 - **R-408** WHEN the player starts a new campaign, THE GAME SHALL tell how the war really began and who the three sides are, on one page that one tap passes, before asking which kingdom to play. A map without that story SHALL go straight to the choice.
+- **R-409** Every soldier and general SHALL have two arms, each joined at the shoulder with an elbow and a fist, and SHALL hold a two-handed weapon with both hands on it. Sleeves SHALL match what the body wears.

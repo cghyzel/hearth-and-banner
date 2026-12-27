@@ -277,6 +277,12 @@ describe("jobs", () => {
     const { events } = perform(turn(does(b, { kind: "skill", target: "p1" }), "e1"), { kind: "attack", target: "p2" });
     expect(events.flatMap((e) => (e.kind === "hit" && !e.counter ? [[e.to, !!e.shared]] : []))).toEqual([["p2", false], ["p1", true]]);
   });
+  it("R-409: every soldier and general has two whole arms, of one length", () => {
+    for (const battle of [0, 3, 4]) { setEra(battle); for (const people of battle ? [null] : [null, "england", "scotland", "anjou", "free"]) for (const u of Object.values(UNITS)) {
+      const one = company(u.id, "player", 1, 100, !!u.general, 1, people), upper = [...one.matchAll(/<path d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)" fill="none" stroke="#17141f" stroke-width="7"/g)].map((m) => m.slice(1).map(Number));
+      expect(upper, `${people} ${u.id}`).toHaveLength(2); for (const [a, b, x, y] of upper) { const long = Math.hypot(x - a, y - b); expect(long).toBeGreaterThan(5.5); expect(long).toBeLessThan(10); expect(Math.abs(a)).toBeGreaterThan(6.5); }
+    } } setEra(0);
+  });
   it("R-141, R-143: every company and general has a drawing, and gear follows the date", () => {
     const draw = (battle: number) => { setEra(battle); return Object.fromEntries(Object.values(UNITS).map((u) => [u.id, company(u.id, "player", 100, 100, !!u.general)])); };
     const [early, late, last] = [draw(0), draw(3), draw(4)];

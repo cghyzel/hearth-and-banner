@@ -62,4 +62,5 @@
 | Whose spears | A company's page names the spears covering it (R-406) | Owner's report. The mark never outlived its spears in 6,678 looks at the screen, but a second set often covered the same company. |
 | The whole island | Holding all the provinces for 3 seasons wins even with riots (R-407) | Owner's report: one riot set the count back to nothing, with nobody left to beat. |
 | How it began | A page of real history before the kingdom is chosen (R-408) | Owner's request: more historical background, in the intro. |
+| Two whole arms | Every pose redrawn: shoulder, elbow and fist, upper arm 9 and forearm 8.5 (R-409) | Owner: the arms look weird. An art critic went through every model: the front arm was a stub from the chest, and many figures had only one. |
 | Four reviewers | The journal tells each battle and leaves out building work; damaged saves and faulty maps are caught; about 800 words cut across the game | Reviews by a QA tester, two simplicity critics and a Total War veteran. The owner finds the game over-explained: show what a thing does, not why. |
