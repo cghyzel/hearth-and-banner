@@ -6,7 +6,7 @@ import { rival } from "../src/core/rivals";
 import { worth } from "../src/core/trade";
 import { britain } from "../src/data/maps/britain";
 import { checkMap } from "../src/data/maps/check";
-import { END_TURN, MAP, MAPS, PROVINCE_IDS, REALM_IDS, TO_WIN, useMap, type World } from "../src/data/realm";
+import { END_TURN, MAP, MAPS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, useMap, type World } from "../src/data/realm";
 import { KEY, loadCampaign, saveCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
 import { small } from "./fixtures/small-map";
@@ -31,6 +31,11 @@ describe("more than one map", () => {
   });
   it("R-392: an order puts its own campaign's map back on the table", () => {
     const a = newCampaign(3, "england"), b = newCampaign(3, "blues", false, "small"); order(a, () => {}); expect(PROVINCE_IDS).toHaveLength(11); order(b, () => {}); expect(REALM_IDS).toEqual(["reds", "blues", "greens"]);
+  });
+  it("R-411: every city stands inside its own province, and neighbours by road share a border", () => {
+    const { land, at } = MAP.art, inside = ([x, y]: number[], l: number[][]) => l.reduce((n, [a, b], i) => { const [c, d] = l[(i + 1) % l.length]; return (b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a ? !n : n; }, false);
+    for (const p of PROVINCE_IDS) for (const q of PROVINCE_IDS) expect(inside(at[p], land[q]), `${p} in ${q}`).toBe(p === q);
+    for (const p of PROVINCE_IDS) for (const q of PROVINCES[p].near) expect(land[p].filter((a) => land[q].some((b) => a.join() === b.join())).length, `${p} and ${q}`).toBeGreaterThan(0);
   });
   it("R-408: how the war began comes before the choice, one tap long, and only on a map that tells it", () => {
     play(root, store()); tap('[data-do="story"]'); for (const w of ["White Ship", "The oath", "King Stephen", "King David", "The Empress Matilda"]) expect(root.textContent).toContain(w); expect(root.querySelector("[data-side]")).toBeNull();

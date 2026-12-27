@@ -3,8 +3,8 @@ import { type Action, type Battle, type Placement, type Unit, alive, canSwap, cr
 import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
-import { EDGE, UNITS, beaten, fears, type TypeId } from "../src/data/units";
-import { company, portrait, setEra } from "../src/art/figures";
+import { EDGE, EFFECTS, UNITS, beaten, fears, type TypeId } from "../src/data/units";
+import { company, icon, portrait, setEra } from "../src/art/figures";
 import { KEY, load } from "../src/storage";
 import { HABITS, PLAYERS, campaign, play } from "../scripts/simulate";
 
@@ -280,8 +280,11 @@ describe("jobs", () => {
   it("R-409: every soldier and general has two whole arms, of one length", () => {
     for (const battle of [0, 3, 4]) { setEra(battle); for (const people of battle ? [null] : [null, "england", "scotland", "anjou", "free"]) for (const u of Object.values(UNITS)) {
       const one = company(u.id, "player", 1, 100, !!u.general, 1, people), upper = [...one.matchAll(/<path d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L[-\d. ]+" fill="none" stroke="#[0-9a-f]+" stroke-width="4.3"/g)].map((m) => m.slice(1).map(Number));
-      expect(upper, `${people} ${u.id}`).toHaveLength(2); for (const [a, b, x, y] of upper) { const long = Math.hypot(x - a, y - b); expect(long).toBeGreaterThan(5.5); expect(long).toBeLessThan(10); expect(Math.abs(a)).toBeGreaterThan(6.5); }
+      expect(upper, `${people} ${u.id}`).toHaveLength(one.includes('class="raised"') ? 6 : 2); for (const [a, b, x, y] of upper) { const long = Math.hypot(x - a, y - b); expect(long).toBeGreaterThan(5.5); expect(long).toBeLessThan(10); expect(Math.abs(a)).toBeGreaterThan(6.5); }
     } } setEra(0);
+  });
+  it("R-412: every effect has a picture of its own", () => {
+    const all = Object.keys(EFFECTS).filter((k) => k !== "No general").map((k) => icon(k)); expect(new Set(all).size).toBe(all.length);
   });
   it("R-141, R-143: every company and general has a drawing, and gear follows the date", () => {
     const draw = (battle: number) => { setEra(battle); return Object.fromEntries(Object.values(UNITS).map((u) => [u.id, company(u.id, "player", 100, 100, !!u.general)])); };

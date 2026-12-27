@@ -422,3 +422,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-408** WHEN the player starts a new campaign, THE GAME SHALL tell how the war really began and who the three sides are, on one page that one tap passes, before asking which kingdom to play. A map without that story SHALL go straight to the choice.
 - **R-409** Every soldier and general SHALL have two arms, each joined at the shoulder with an elbow and a fist, and SHALL hold a two-handed weapon with both hands on it. Sleeves SHALL match what the body wears.
 - **R-410** WHERE a choice costs or loses something, the screen that offers it SHALL say so: what each tax brings and stirs up, how much silver is short, where an army goes when its city is yielded, and that an army without a general is gone if beaten.
+- **R-411** The map SHALL follow the true coast of Britain: every city inside its own province, and every province meeting its neighbours along shared corners.
+- **R-412** Every effect a company can show SHALL have a picture of its own, unlike any other.

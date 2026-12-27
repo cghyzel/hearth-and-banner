@@ -115,7 +115,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     const pops = (sum ? `<b class="pop">${burst(`−${sum}`)}</b>` : "") + (healed ? `<b class="pop good" style="--i:1">${burst(`+${healed}`, true)}</b>` : "");
     const word = marks.find((e) => e.kind === "word" && e.from === u.id);
     const tags = states(u);
-    const cls = [side, "unit", !B.outcome && current(B).id === u.id && "now", marks.some((e) => e.kind === "hit" && !e.counter && e.from === u.id) && "striker", word?.kind === "word" && word.text === SKILLS.hook.name && "hooks", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers", (tags.some((k) => /^Defend/.test(k)) || (own && mode === "skill" && typeOf(current(B)).skill === "wall" && covers(B, current(B)).some((x) => x.id === u.id))) && "linked"].filter(Boolean).join(" ");
+    const cls = [side, "unit", !B.outcome && current(B).id === u.id && "now", marks.some((e) => e.kind === "hit" && !e.counter && e.from === u.id) && "striker", typeOf(u).reach === "ranged" && "ranged", typeOf(u).mounted && "mounted", word?.kind === "word" && word.text === SKILLS.hook.name && "hooks", can && "can", target === u.id && "aim", looking === u.id && "look", f && "struck", hits.some((e) => e.kind === "hit") && "hurt", u.morale < WAVER && "wavers", (tags.some((k) => /^Defend/.test(k)) || (own && mode === "skill" && typeOf(current(B)).skill === "wall" && covers(B, current(B)).some((x) => x.id === u.id))) && "linked"].filter(Boolean).join(" ");
     return `<button class="slot ${cls}" data-unit="${u.id}" aria-label="${esc(`${label(u)}, ${u.troops} troops, morale ${u.morale}${tags.length ? `, ${tags.join(", ")}` : ""}`)}">
       ${company(u.type, u.side, u.troops, u.max, !!t.general, then.troops, u.town ? "town" : u.folk)}
       <span class="name">${t.short ?? t.name}</span>
@@ -242,6 +242,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   function fly(t: UnitType, from: { x: number; y: number; h: number }, to: { x: number; y: number }) {
     const field = root.querySelector<HTMLElement>(".field")!, box = field.getBoundingClientRect(), muzzle = (x: number) => ({ x: from.x + (from.y > to.y ? x : -x) * from.h, y: from.y - 0.12 * from.h });
     if (t.gun) from = { ...from, ...muzzle(t.id === "cannon" ? 0.42 : 0.3) };
+    else { const k = from.y > to.y ? 1 : -1; from = { ...from, x: from.x + 0.12 * k * from.h, y: from.y - 0.12 * from.h }; }
     const turn = Math.atan2(to.y - from.y, to.x - from.x);
     if (t.gun) {
       const puff = document.createElement("i");
