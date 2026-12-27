@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { autoFight, citiesOf, endTurn, journalOf, besiege, jot, march, newCampaign, yieldCity, order, playOn, putAway, run, tell, write, NOTE, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { worth } from "../src/core/trade";
+import { winding } from "../src/art/map";
 import { britain } from "../src/data/maps/britain";
 import { checkMap } from "../src/data/maps/check";
 import { END_TURN, MAP, MAPS, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, useMap, type World } from "../src/data/realm";
@@ -36,6 +37,16 @@ describe("more than one map", () => {
     const { land, at } = MAP.art, inside = ([x, y]: number[], l: number[][]) => l.reduce((n, [a, b], i) => { const [c, d] = l[(i + 1) % l.length]; return (b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a ? !n : n; }, false);
     for (const p of PROVINCE_IDS) for (const q of PROVINCE_IDS) expect(inside(at[p], land[q]), `${p} in ${q}`).toBe(p === q);
     for (const p of PROVINCE_IDS) for (const q of PROVINCES[p].near) expect(land[p].filter((a) => land[q].some((b) => a.join() === b.join())).length, `${p} and ${q}`).toBeGreaterThan(0);
+  });
+  it("R-413: roads wind, stay on dry land, and are the same both ways", () => {
+    const { land } = MAP.art, inside = ([x, y]: number[], l: number[][]) => l.reduce((n, [a, b], i) => { const [c, d] = l[(i + 1) % l.length]; return (b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a ? !n : n; }, false);
+    const wet: string[] = [];
+    for (const p of PROVINCE_IDS) for (const q of PROVINCES[p].near.filter((k) => p < k)) {
+      const l = winding(p, q), [a, b] = [l[0], l[l.length - 1]], far = Math.hypot(b[0] - a[0], b[1] - a[1]); expect(winding(q, p)).toEqual([...l].reverse());
+      expect(Math.max(...l.map(([x, y]) => Math.abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / far)), `${p} to ${q}`).toBeGreaterThan(4);
+      if (l.some((k) => ![p, q].some((o) => inside(k, land[o])))) wet.push(`${p}-${q}`);
+    }
+    expect(wet).toEqual([]);
   });
   it("R-408: how the war began comes before the choice, one tap long, and only on a map that tells it", () => {
     play(root, store()); tap('[data-do="story"]'); for (const w of ["White Ship", "The oath", "King Stephen", "King David", "The Empress Matilda"]) expect(root.textContent).toContain(w); expect(root.querySelector("[data-side]")).toBeNull();

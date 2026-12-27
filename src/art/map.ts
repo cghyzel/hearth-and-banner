@@ -26,6 +26,19 @@ const shapes = () => (SHAPES[MAP.id] ??= (() => {
   for (const l of Object.values(MAP.art.land)) l.forEach((p, i) => { const k = edge(p, l[(i + 1) % l.length]); seen[k] = (seen[k] ?? 0) + 1; });
   return Object.fromEntries(Object.entries(MAP.art.land).map(([p, l]) => [p, path(l, (a, b) => seen[edge(a, b)] === 1)]));
 })());
+/** A winding road from one city to another, through any bends it has to take. It is worked out from the same end both ways, so goods follow the road that is drawn. */
+export function winding(from: ProvinceId, to: ProvinceId): P[] {
+  const [a, b] = [from, to].sort(), { at, bends = {} } = MAP.art, stops: P[] = [at[a], ...(bends[`${a}-${b}`] ?? []), at[b]], l: P[] = [stops[0]];
+  let side = (at[a][0] + at[b][1]) % 2 ? 1 : -1;
+  for (let i = 1; i < stops.length; i++) {
+    const [p, q] = [stops[i - 1], stops[i]], dx = q[0] - p[0], dy = q[1] - p[1], far = Math.hypot(dx, dy), n = Math.max(1, Math.round(far / 32));
+    for (let k = 1; k < n; k++) { const h = Math.sin(p[0] * 12.9 + q[1] * 78.2 + k * 47.1) * 43758.5, t = (k + (h - Math.floor(h) - 0.5) * 0.3) / n, off = side * (6 + (h - Math.floor(h)) * 5); side = -side; l.push([p[0] + dx * t - (dy / far) * off, p[1] + dy * t + (dx / far) * off]); }
+    l.push(q);
+  }
+  return from === a ? l : l.reverse();
+}
+/** The curve through a road's points. */
+const curve = (l: P[]) => l.slice(1).map((q, i) => { const p = l[i], o = l[i - 1] ?? p, r = l[i + 2] ?? q; return `C${[p[0] + (q[0] - o[0]) / 6, p[1] + (q[1] - o[1]) / 6, q[0] - (r[0] - p[0]) / 6, q[1] - (r[1] - p[1]) / 6, ...q].map((k) => k.toFixed(1)).join(" ")}`; }).join("");
 /** One mast, a square sail, high ends, and an oar over the side to steer with. */
 const ship = (x: number, y: number, colour: string) => `<g transform="translate(${x} ${y})" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M0 4v-50"/><path d="M-20-38q20 6 40 0q5 14 0 29q-20-6-40 0q5-15 0-29z" fill="#fff6df"/><path d="M-5-35.500q5 1 10 0v28q-5-1-10 0z" fill="${colour}"/><path d="M-23-39H23" stroke-width="3.4"/><path d="M-37-12Q-31 1-22 3Q0 8 22 3Q31 1 37-12Q36 14 18 21H-18Q-36 14-37-12z" fill="#a8683a"/><path d="M-31 6Q0 16 31 6M-26 13Q0 21 26 13" fill="none" stroke-width="1.4"/><path d="M27-6L33 22" stroke-width="5"/><path d="M27-6L33 22" stroke="#d6a06a" stroke-width="2"/><path d="M-38 24q10-8 19 0t19 0t19 0t19 0" fill="none" stroke="#fff" stroke-width="4"/></g>`;
 
@@ -51,9 +64,9 @@ const west = (p: ProvinceId) => MAP.art.west.includes(p);
 /** R-385: at most two shields and a count, so that a crowd doesn't climb over the next city. R-402: besiegers and the player's own armies come first. */
 const crowd = (l: MapView["tokens"], on: number | null) => { if (l.length < 4) return l.map((t) => ({ ...t, more: 0 })); const s = [...l].sort((a, b) => +(b.id === on) - +(a.id === on) || +!!b.camped - +!!a.camped || +b.mine - +a.mine || b.size - a.size); return [...s.slice(0, 2).map((t) => ({ ...t, more: 0 })), { ...s[2], more: l.length - 2 }]; };
 export function map(v: MapView): string {
-  const { at: AT, view, ships, seas, waves, isles = [], hills = [], woods = [], rivers = [], bends = {} } = MAP.art, SHAPE = shapes(), W = v.winter;
+  const { at: AT, view, ships, seas, waves, isles = [], hills = [], woods = [], rivers = [] } = MAP.art, SHAPE = shapes(), W = v.winter;
   /** Straight from one city to the next, or round the water in between. */
-  const road = (l: ProvinceId[]) => l.map((p, i) => { const b = i ? bends[[l[i - 1], p].sort().join("-")] : undefined; return `${i ? "" : "M"}${i ? (b ? `Q${b.join(" ")} ` : "L") : ""}${AT[p].join(" ")}`; }).join("");
+  const road = (l: ProvinceId[]) => `M${AT[l[0]].join(" ")}${l.slice(1).map((p, i) => curve(winding(l[i], p))).join("")}`;
   const roads = PROVINCE_IDS.flatMap((p) => PROVINCES[p].near.filter((q) => p < q).map((q) => `<path d="${road([p, q])}"/>`)).join("");
   const wave = waves.map(([x, y]) => `<path d="M${x} ${y}q9-9 18 0t18 0t18 0"/>`).join("");
   const isle = isles.map((k) => ({ d: path(k.shape, () => true), fill: k.of ? land(v.cities[k.of].owner, W) : W ? "#ebe9e1" : "#d8d2bd" })), all = [...PROVINCE_IDS.map((p) => SHAPE[p]), ...isle.map((k) => k.d)].join("");
@@ -69,7 +82,7 @@ export function map(v: MapView): string {
     ${order.map((p) => { const c = v.cities[p], can = v.reach.includes(p); return `<g class="land${can ? " can" : ""}${v.chosen === p ? " on" : ""}" data-at="${p}" role="button" tabindex="0" aria-label="${PROVINCES[p].city}, ${c.owner === "free" ? "independent" : REALMS[c.owner].name}, ${c.mood}${c.siege ? `, besieged by ${c.siege === "free" ? "nobody" : REALMS[c.siege].name}` : ""}${can ? ", in reach" : ""}"><path d="${SHAPE[p]}" fill="${land(c.owner, W)}"/><path class="edge-line" d="${SHAPE[p]}" fill="none"/></g>`; }).join("")}
     <g class="scenery" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><g stroke="${W ? "#8dbbd6" : "#6fbbe6"}" stroke-width="3.5">${rivers.map((l) => `<path d="${l}"/>`).join("")}</g><g stroke="${INK}" stroke-width="2" opacity=".45">${peaks}</g><g stroke="${INK}" stroke-width="1.6" opacity=".7">${wood}</g></g>
     <g pointer-events="none">${ships.map((s) => ship(...s)).join("")}${seas.map(([x, y, name]) => `<text x="${x}" y="${y}" class="sea">${name}</text>`).join("")}</g>
-    <g class="roads" fill="none" stroke="${W ? "#7d93a8" : "#7a6a48"}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" pointer-events="none">${roads}</g>
+    <g class="roads" fill="none" stroke="${W ? "#566b80" : "#7a6a48"}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" pointer-events="none">${roads}</g>
     <g class="wagons" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${v.trade.map((l) => `<path d="${road(l)}" stroke="${INK}" stroke-width="9"/>`).join("")}${v.trade.map((l) => `<path d="${road(l)}" stroke="#f2b632" stroke-width="5"/>`).join("")}</g>
     <g pointer-events="none">${PROVINCE_IDS.map((p) => { const [x, y] = AT[p], c = v.cities[p]; return `<g transform="translate(${x} ${y})">${town(c.fort, colour(c.owner))}<text y="29" class="town">${PROVINCES[p].city}</text><g class="ware${v.goods.includes(p) ? "" : " lacking"}" transform="translate(0 48)">${good(GOODS[p].kind, v.goods.includes(p) ? "#ffe9a3" : "#fff6df")}</g>${c.siege ? `<g class="tent" transform="translate(${west(p) ? 35 : -35} 52) scale(.8)" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M0-19v-9"/><path d="M0-28l11 4l-11 4z" fill="${colour(c.siege)}"/><path d="M-17 9l17-28l17 28z" fill="#fff6df"/><path d="M-17 9l17-28l-5 28z" fill="${colour(c.siege)}"/><path d="M-1 9l3-12l5 12z" fill="${INK}"/></g>` : ""}${c.folk ? `<g transform="translate(-37 -8)"><path d="M-12 11v-14l12-10l12 10v14z" fill="#fff6df" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><text y="8" class="folk">${c.folk}</text></g>` : ""}</g>`; }).join("")}</g>
     ${PROVINCE_IDS.map((p) => crowd(v.tokens.filter((t) => t.at === p), v.army).map((t, i, l) => `<g class="army${v.army === t.id && !t.more ? " on" : ""}${t.spent && !t.more ? " spent" : ""}" ${t.mine && !t.more ? `data-army="${t.id}" role="button" tabindex="0"` : `data-at="${p}"`} aria-label="${t.more ? `${t.more} more armies: ` : ""}${t.owner === "free" ? "Independent" : REALMS[t.owner].name} army, ${t.size} companies" transform="translate(${AT[p][0] + 48 + 34 * (l.length > 2 ? i : i % 2)} ${AT[p][1] - 6})"><circle r="25" fill="#0000"/><path d="M-16-19h32v18q0 13-16 21q-16-8-16-21z" fill="${colour(t.owner)}" stroke="${INK}" stroke-width="3"/><path d="M-12-15h24v5h-24z" fill="#fff9"/><text y="8" class="size">${t.more ? `+${t.more}` : t.size}</text></g>`).join("")).join("")}

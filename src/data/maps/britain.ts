@@ -233,8 +233,25 @@ export const britain: World = {
     at: { alba: [385, 98], lothian: [412, 206], cumbria: [398, 345], northumbria: [523, 300], york: [552, 425], mercia: [490, 522], gwynedd: [345, 512], severn: [455, 636], wessex: [556, 682], devon: [330, 706], london: [676, 612] },
     /** Bristol's words go above it, on the left: Exeter and Winchester are in the way below. */
     west: ["severn"],
-    /** The road to Exeter goes round the end of the channel. */
-    bends: { "devon-severn": [444, 690], "devon-wessex": [445, 716] },
+    /** Every road's own way, after the real ones. Points under 48 apart get no wiggle of their own. */
+    bends: {
+      "alba-lothian": [[356, 116], [340, 138], [330, 166], [344, 190], [376, 204]],
+      "cumbria-lothian": [[408, 322], [419, 300], [411, 280], [390, 266], [383, 244], [396, 224]],
+      "cumbria-northumbria": [[425, 330], [441, 313], [466, 309], [486, 316], [504, 309]],
+      "cumbria-mercia": [[422, 366], [438, 386], [430, 409], [437, 432], [431, 455], [445, 474], [468, 484], [480, 502]],
+      "lothian-northumbria": [[436, 226], [458, 238], [480, 235], [498, 250], [507, 274]],
+      "northumbria-york": [[540, 322], [545, 345], [551, 366], [538, 386], [543, 406]],
+      "mercia-york": [[504, 496], [518, 480], [511, 460], [528, 444]],
+      "gwynedd-mercia": [[374, 529], [397, 541], [419, 533], [441, 541], [466, 531]],
+      "gwynedd-severn": [[368, 535], [377, 549], [396, 566], [403, 584], [422, 592], [442, 588], [452, 608]],
+      "mercia-severn": [[471, 545], [461, 562], [470, 580], [481, 596], [467, 615]],
+      "london-mercia": [[660, 584], [636, 566], [610, 569], [587, 554], [560, 557], [534, 545], [510, 534]],
+      "london-severn": [[646, 618], [622, 623], [598, 615], [574, 619], [548, 609], [523, 607], [498, 606], [480, 618]],
+      "london-wessex": [[658, 634], [647, 652], [634, 668], [640, 686], [624, 702], [600, 704], [576, 694]],
+      "severn-wessex": [[482, 656], [496, 667], [490, 681], [506, 691], [530, 688]],
+      "devon-severn": [[364, 698], [397, 694], [418, 698], [431, 685], [437, 670], [446, 654]],
+      "devon-wessex": [[362, 717], [396, 713], [418, 716], [440, 725], [462, 714], [484, 719], [504, 709], [530, 695]],
+    },
     /** Man and the Hebrides belonged to the Norse kings of the Isles, not to anybody here. */
     isles: [
       { of: "gwynedd", shape: [[278, 478], [304, 484], [295, 496], [285, 502], [261, 488]] }, { of: "wessex", shape: [[526, 729], [543, 735], [527, 744], [505, 737]] },

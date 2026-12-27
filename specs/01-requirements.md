@@ -423,4 +423,5 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-409** Every soldier and general SHALL have two arms, each joined at the shoulder with an elbow and a fist, and SHALL hold a two-handed weapon with both hands on it. Sleeves SHALL match what the body wears.
 - **R-410** WHERE a choice costs or loses something, the screen that offers it SHALL say so: what each tax brings and stirs up, how much silver is short, where an army goes when its city is yielded, and that an army without a general is gone if beaten.
 - **R-411** The map SHALL follow the true coast of Britain: every city inside its own province, and every province meeting its neighbours along shared corners.
+- **R-413** Roads SHALL wind between cities, never running straight, and SHALL keep to the land of the provinces they join. Goods SHALL follow the road that is drawn.
 - **R-412** Every effect a company can show SHALL have a picture of its own, unlike any other.
