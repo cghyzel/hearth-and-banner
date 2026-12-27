@@ -75,6 +75,10 @@ describe("the eight rules of the thirteenth round", () => {
     const e = start(); e.cities.northumbria.owner = "scotland"; expect(fleeTo(e, "york", "england")).toBe("london"); expect(fleeTo(e, "london", "england")).toBe("york"); e.armies = e.armies.filter((a) => a.owner !== "england"); e.cities.york.owner = "scotland"; led(e, "henry").at = "york"; expect(exposed(e)).toContain("london");
     const t = start("scotland"); t.cities.northumbria.owner = t.cities.york.owner = "scotland"; t.cities.mercia.owner = "anjou"; sign(t, "scotland", "england"); expect(road(t, "london", "scotland", "england")).toEqual(["london", "york", "northumbria", "lothian", "alba"]); t.cities.york.owner = "anjou"; expect(road(t, "london", "scotland", "england")).toBeFalsy();
   });
+  it("R-256: a riot started by the year's events is told the same season", () => {
+    // The king is taken: unrest +10 in every English city.
+    const d = start(); d.turn = 4; for (const p of citiesOf(d, "england")) Object.assign(d.cities[p], { unrest: 0, held: 9 }); d.armies = d.armies.filter((a) => a.owner !== "england"); d.cities.london.unrest = 70; d.cities.london.tax = 1; d.todo = ["close"]; run(d); expect(d.cities.london.unrest).toBeGreaterThanOrEqual(75); expect(d.news.filter((n) => /riot|Riots/.test(n.title) && n.title.includes("London"))).toHaveLength(1);
+  });
   it("R-431: a rival takes the road, both ways", () => {
     for (const [from, to] of [["york", "london"], ["london", "york"]] as const) { const d = start("anjou"), a = fill(d, led(d, "henry"), 8); d.armies = [a]; for (const p of ["alba", "lothian", "cumbria", "northumbria", "mercia", "wessex"] as const) d.cities[p].owner = "scotland"; d.cities[from].owner = "scotland"; d.cities[to].owner = "england"; d.cities.severn.owner = d.cities.devon.owner = "anjou"; for (const p of citiesOf(d, "scotland")) d.cities[p].unrest = 0; a.at = from; a.acted = false; d.cities[to].fort = 0; d.cities[to].pop = 60; d.minded = { scotland: d.turn }; for (const p of ["severn", "devon"] as const) d.cities[p].fort = 4; rival(d, "scotland"); expect(d.fight?.at ?? (d.cities[to].siege ? to : "nowhere"), `${from} to ${to}`).toBe(to); }
   });

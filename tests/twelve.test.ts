@@ -72,7 +72,7 @@ describe("what the twelfth round changed: the screens", () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.replaceChildren(); });
   it("R-416: the attack page tells what comes after", () => {
     const d = start(), a = led(d, "aumale"); d.cities.mercia.owner = "scotland"; led(d, "henry").at = "cumbria"; fill(d, a, 5); open(d); hit(`g[data-army="${a.id}"]`); hit("g[data-at=mercia]");
-    expect(side()).toMatch(/Unrest there starts at \d+/); expect(side()).toMatch(/Next door .*\d+ at Carlisle/); expect(side()).toMatch(/No trade with Scotland for 4 seasons/); expect(side()).toMatch(/you 7%, then \d+%/);
+    expect(side()).toMatch(/Unrest there starts at \d+/); expect(side()).toMatch(/Next door .*\d+ at Carlisle/); expect(side()).toMatch(/No trade with Scotland for 4 seasons/); expect(side()).toMatch(/you 7% this season and \d+% next/);
   });
   it("R-421: the journal counts the provinces held today", () => {
     const d = start(); d.cities.mercia.owner = "england"; const n = citiesOf(d, "england").length; open(d); hit("[data-go=realm]"); hit("[data-go=journal]"); expect(root.querySelector(".tally")!.getAttribute("aria-label")).toMatch(new RegExp(`England ${n}\\b`));
