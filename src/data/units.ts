@@ -29,12 +29,12 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears. They can't strike back, or take cover next turn." },
   ranks: { name: "Shoot in turns", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
   hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 65% damage each. Then reload." },
-  tend: { name: "Heal", rest: 1, text: "Return 25 men and 12 morale to a company, and half that to those beside it." },
+  tend: { name: "Heal", rest: 1, text: "Return 25 men and 12 morale to a company, and half that to those beside it. Each can be healed once a round." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
   hold: { name: "Guard the front", rest: 4, text: "Your front row guards, each until it next acts, and gains 12 morale. No +50% blow after it." },
-  ride: { name: "Round the flank", rest: 3, text: "Strike anyone in front, or anyone with nobody in front of them, half as hard again. Spears don't blunt it." },
+  ride: { name: "Round the flank", rest: 3, text: "Strike anyone in front, or anyone with nobody in front of them, half as hard again. Spears don't blunt it. Standing walls keep riders to the front row." },
   loose: { name: "Shoot together", rest: 3, text: "Every loaded shooter on your side hits one enemy, for 60% damage each." },
   relight: { name: "Reload all guns", rest: 4, text: "Every other gun and cannon on your side is loaded at once. Her own still takes its turn." },
   whisper: { name: "Shake their nerve", rest: 4, text: "One enemy company loses 24 morale." },

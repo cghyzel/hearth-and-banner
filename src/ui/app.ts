@@ -138,7 +138,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   /** R-347, R-349: what stars are worth. */
   const skilled = (t: UnitType, n = 0) => (n ? effect(true, "★".repeat(n), t.general ? `Their whole side hits ${Math.round(n * STAR * 100)}% harder` : `Hits ${Math.round(n * DRILL.hits * 100)}% harder, loses ${Math.round(n * DRILL.morale * 100)}% less morale`) : "");
   const effects = (t: UnitType, more = "") => { const l = edges(t) + more; return l && `<ul class="effects">${l}</ul>`; };
-  const reach = (t: UnitType) => (t.reach === "ranged" ? "Shoot anyone, in either row." : t.reach === "reach" ? "Strike whoever is opposite or next to that, even from behind your own front." : t.mounted ? "Ride at anyone in front, or anyone with nobody in front of them." : "Strike whoever is opposite, or next to that.");
+  const reach = (t: UnitType) => (t.reach === "ranged" ? "Shoot anyone, in either row." : t.reach === "reach" ? "Strike whoever is opposite or next to that, even from behind your own front." : t.mounted && !scenario(j).field.walled ? "Ride at anyone in front, or anyone with nobody in front of them." : "Strike whoever is opposite, or next to that.");
   /** What a company can do, to read rather than to tap. */
   const deeds = (t: UnitType) => `<dl class="deeds"><dt>Attack</dt><dd>${reach(t)}</dd>${t.skill ? `<dt>${SKILLS[t.skill].name}</dt><dd>${SKILLS[t.skill].text}</dd>` : ""}${t.general ? `<dt>${COMMANDS[t.general.command].name}</dt><dd>${COMMANDS[t.general.command].text}</dd>` : ""}</dl>`;
   /** R-133: why the company whose turn it is can't strike this one. */
@@ -154,7 +154,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   function panel(): string {
     const B = b();
     // R-291
-    const wet = (x: UnitType) => (B.field.rain && x.reach === "ranged" ? effect(false, "Rain", "shots 30% weaker, all battle.") : "");
+    const wet = (x: UnitType) => (B.field.rain && x.reach === "ranged" ? effect(false, "Rain", "shots 30% weaker, all battle.") : "") + (B.field.walled && x.mounted ? effect(false, "Walls", "riders can't get round them.") : "");
     if (confirmLeave === "auto") return `<h2>Let your captains fight?</h2>
       <p>You can take over again.${j.index === 1 && B.units.some((u) => u.type === "duncan" && !u.gone) ? " They won't go out of their way to take Duncan." : ""}</p>
       <button class="big" data-do="auto-yes">Watch them fight</button><button data-do="auto-skip">Skip to the result</button><button data-do="leave-no">Keep fighting</button>`;

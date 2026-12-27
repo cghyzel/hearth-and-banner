@@ -39,7 +39,7 @@ describe("what a game designer changed: the rules", () => {
     appoint(d, "england", "matilda", "london"); expect(income(d, "london") / was.london).toBeCloseTo(1.25, 1); expect(governors(d, "england")).toBe(3);
     d.cities.wessex.owner = "england"; expect(() => appoint(d, "england", "miles", "wessex")).toThrow(/Three governors/); expect(() => appoint(d, "england", "miles", "york")).toThrow(/already/);
     appoint(d, "england", "ypres", "wessex"); expect(governorOf(d, "northumbria")).toBeUndefined(); recall(d, "england", "wessex"); d.cities.wessex.owner = "free"; expect(governors(d, "england")).toBe(2);
-    appoint(d, "england", "aumale", "northumbria"); expect(u("northumbria")).toBe(was.northumbria - 3); expect(keeperIn(d, "northumbria")).toBe("aumale"); d.cities.northumbria.siege = { army: led(d, "henry").id, turns: 3, on: 0 }; d.turn = 3; expect(hunger(d, d.cities.northumbria)).toBe(0);
+    appoint(d, "england", "aumale", "northumbria"); expect(u("northumbria")).toBe(was.northumbria - 3); expect(keeperIn(d, "northumbria")).toBe("aumale"); d.cities.northumbria.siege = { army: led(d, "henry").id, turns: 3, on: 0 }; d.turn = 3; expect(hunger(d, d.cities.northumbria)).toBe(1.5);
     expect(() => recall(d, "england", "northumbria")).toThrow(/siege/); d.silver.england = 999; expect(() => callUp(d, "england", "aumale", "london")).toThrow(/siege/); expect(() => appoint(d, "england", "aumale", "london")).toThrow(/siege/); callUp(d, "england", "espec", "london"); expect(governorOf(d, "york")).toBeUndefined(); expect(led(d, "espec").at).toBe("london");
   });
   it("R-389: a governor is captured with the city, and comes home when it is lost any other way", () => {

@@ -356,7 +356,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-361** WHEN a city is attacked, the player SHALL arrange up to 8 companies from the armies there and the townsfolk together. The next 2 SHALL wait in reserve, on either side, and the attack page SHALL count them.
 - **R-362** WHILE a company has fallen and others wait, either side SHALL be able to send one into any empty place, on its own turn and at no cost. The newcomer SHALL act from the next round. A side SHALL NOT give up while it has a reserve.
 - **R-363** A stormed city SHALL be set back, not reset. Its newest building SHALL burn, and cost half the silver and one season to repair. Its level SHALL fall by one only if too few people are left for it. Unfinished work SHALL be lost (R-405). A city yielded without a fight SHALL lose neither people nor buildings.
-- **R-364** A besieging army SHALL NOT lose its only general or drop below 3 companies by order. One army at a time SHALL besiege a city. An army with nobody left SHALL leave the map. The siege button SHALL say when a general inside keeps hunger away.
+- **R-364** A besieging army SHALL NOT lose its only general or drop below 5 companies by order. One army at a time SHALL besiege a city. An army with nobody left SHALL leave the map. The siege button SHALL say when a general inside makes hunger bite less.
 - **R-365** On Normal, the other realms SHALL collect 15% less from a city than the player would. The page where a realm is chosen SHALL say so.
 - **R-366** The cost shown for each army SHALL add up to what all the armies cost. The news SHALL put losses and riots first.
 - **R-367** Queen Matilda SHALL NOT swear to anybody but Stephen, nor Robert of Gloucester to anybody but his sister while she holds a city; their heirs may. Ranulf of Chester SHALL join whoever holds Chester, or the Angevins if nobody does.
@@ -435,3 +435,12 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-421** The journal's count of provinces SHALL be how the year ended, or how things stand now.
 - **R-422** WHILE an army is chosen, provinces in reach SHALL keep their owner's colour inside a lit border, and trade roads SHALL be drawn as plain ones.
 - **R-423** WHEN the iPad is upright, effects on companies in battle SHALL be pictures only, so that they don't cover the soldiers.
+- **R-424** A company SHALL be healed at most once a round, however many healers its side has.
+- **R-425** WHEN no city has been attacked or besieged for a year, rivals SHALL ask for less before they march, until somebody does.
+- **R-426** A keeper inside a besieged city SHALL halve what hunger does to it, not prevent it.
+- **R-427** A siege SHALL take a general and 5 companies. A siege already under way in an older save SHALL keep the 3 it began with.
+- **R-428** An army next door to a camp of its own realm SHALL be able to join the siege, up to 8 companies and 2 generals. They become one army, and those who come share the season's losses. Rivals SHALL do the same.
+- **R-429** A rival's beaten army SHALL make good half its losses in the first season it can refill, and the rest in the next.
+- **R-430** WHILE walls stand, riders on either side SHALL reach only whom foot could reach, and "Round the flank" SHALL reach the front row. The attack page and a rider's page SHALL say so.
+- **R-431** A road SHALL join York and London, along the Great North Road, through land of their own: Lincolnshire belongs to York. Armies, sieges, trade, goods and the beaten SHALL use it both ways like any other road.
+- **R-432** Every island SHALL have the colour of whoever holds the nearest province, and change with it.

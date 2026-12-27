@@ -52,7 +52,7 @@ export const TALENTS: Record<Talent, { name: string; text: string }> = {
   recruiter: { name: "Recruiter", text: "New companies and fresh men cost their army 25% less." },
   siege: { name: "Castle-breaker", text: "Enemy walls protect one step less." },
   hardy: { name: "Hardy", text: "Their army loses nobody to winter marches, and half as many to sieges." },
-  keeper: { name: "Keeper", text: "Hunger doesn't weaken a besieged city while they are in it." },
+  keeper: { name: "Keeper", text: "Hunger weakens a besieged city half as much while they are in it." },
   raider: { name: "Raider", text: "60 silver for every city they take." },
 };
 export type HouseOf = { short: string; realm: Owner | null; age: number; talent: Talent; oath: string; /** Whom they serve, when it is none of the realms. */ serves?: string; heirs: Heir[] };

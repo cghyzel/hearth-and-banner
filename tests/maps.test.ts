@@ -19,6 +19,7 @@ const tap = (sel: string) => { const b = root.querySelector<HTMLElement>(sel); i
 beforeEach(() => { MAPS.small = small; root = document.createElement("div"); document.body.append(root); window.scrollTo = vi.fn() as never; });
 afterEach(() => { delete MAPS.small; useMap(); root.remove(); });
 
+const five = (d: ReturnType<typeof newCampaign>, a: ReturnType<typeof newCampaign>["armies"][number]) => { while (a.companies.length < 5) a.companies.push({ id: d.nextId++, type: "menatarms", men: 100, arms: 0, armour: 0 }); return a; };
 describe("more than one map", () => {
   it("R-392: the rules, the screens and the drawing name nothing that belongs to Britain", () => {
     const own = [...Object.keys(britain.provinces), ...Object.values(britain.provinces).flatMap((p) => [p.name, p.city])];
@@ -104,14 +105,14 @@ describe("the journal", () => {
     const text = root.textContent!; expect(text.indexOf("First")).toBeLessThan(text.indexOf("Second")); expect(text.indexOf("First")).toBeGreaterThan(-1); expect(s.getItem(`${KEY}-campaign`)).toContain("judged-win"); tap('[data-do="close-journal"]'); expect(root.querySelector('[data-do="open-journal"]')).toBeTruthy();
   });
   it("R-398: Undo takes back what an order wrote", () => {
-    const c = newCampaign(5, "england"), a = c.armies.find((k) => k.at === "northumbria")!, n = c.journal!.length, d = order(c, (x) => { besiege(x, "england", a.id, "lothian"); }); expect(c.journal).toHaveLength(n); expect(d.journal!.at(-1)!.title).toBe("You besiege Edinburgh");
+    const c = newCampaign(5, "england"), a = c.armies.find((k) => k.at === "northumbria")!, n = (five(c, a), c.journal!.length), d = order(c, (x) => { besiege(x, "england", a.id, "lothian"); }); expect(c.journal).toHaveLength(n); expect(d.journal!.at(-1)!.title).toBe("You besiege Edinburgh");
   });
   it("R-396: everything is told in the order it happened, in the season it happened", () => {
     const d = newCampaign(7, "england"); d.news = []; jot(d, "one"); tell(d, "two", "x"); write(d, "three"); tell(d, "four", "x"); jot(d, "five"); d.turn++; tell(d, "six", "x"); putAway(d);
     expect(journalOf(d).slice(1).map((e) => [e.title, e.turn])).toEqual([["one", 0], ["two", 0], ["three", 0], ["four", 0], ["five", 0], ["six", 1]]);
   });
   it("R-399: a siege goes on by itself, at the same price, until the army leaves", () => {
-    const d = newCampaign(7, "england"), a = d.armies.find((k) => k.at === "york")!; for (const p of PROVINCE_IDS) d.cities[p].unrest = 0; d.armies = [a]; besiege(d, "england", a.id, "mercia"); const men = () => a.companies.reduce((n, u) => n + u.men, 0);
+    const d = newCampaign(7, "england"), a = d.armies.find((k) => k.at === "york")!; for (const p of PROVINCE_IDS) d.cities[p].unrest = 0; d.armies = [a]; five(d, a); besiege(d, "england", a.id, "mercia"); const men = () => a.companies.reduce((n, u) => n + u.men, 0);
     for (let s = 1; s <= 5; s++) { const was = men(); d.todo = []; endTurn(d); while (d.fight) { autoFight(d); run(d); } expect(d.cities.mercia.siege).toMatchObject({ army: a.id, turns: Math.min(3, s) }); expect(a.acted).toBe(false); if (s > 1) expect(men()).toBeLessThan(was); expect(d.news.filter((n) => n.title === "You are besieging Chester")).toHaveLength(1); }
     march(d, "england", a.id, "york"); expect(d.cities.mercia.siege).toBeNull(); endTurn(d); expect(d.cities.mercia.siege).toBeNull(); expect(journalOf(d).filter((e) => e.title === "You besiege Chester")).toHaveLength(1);
   });

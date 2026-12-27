@@ -13,6 +13,7 @@ const give = (d: Campaign, r: RealmId, ...l: ProvinceId[]) => { for (const p of 
 /** England with seven provinces, Scotland with two, the Angevins with two. */
 const lopsided = (you: RealmId = "scotland") => { const d = start(you); give(d, "england", "cumbria", "mercia", "gwynedd", "wessex"); return d; };
 
+const five = (d: ReturnType<typeof newCampaign>, a: ReturnType<typeof newCampaign>["armies"][number]) => { while (a.companies.length < 5) a.companies.push({ id: d.nextId++, type: "menatarms", men: 100, arms: 0, armour: 0 }); return a; };
 describe("goods", () => {
   it("R-310: every province has a good of its own, and each does what it says", () => {
     expect(new Set(PROVINCE_IDS.map((p) => GOODS[p].name)).size).toBe(PROVINCE_IDS.length);
@@ -77,7 +78,7 @@ describe("trade", () => {
     const e = lopsided("england"); swear(e, "scotland", "anjou"); e.silver.england = 5000; for (const k of ["mercia", "cumbria"] as const) e.cities[k].owner = "free"; expect(() => buyTruce(e, "england", "scotland")).toThrow(/sworn to fight you/);
   });
   it("R-327: the price of an attack is known before it is made", () => {
-    const d = start("scotland"); sign(d, "scotland", "england"); const s = stakes(d, "scotland", "northumbria", true), e = order(d, (x) => besiege(x, "scotland", led(x, "henry").id, "northumbria"));
+    const d = start("scotland"); sign(d, "scotland", "england"); const s = stakes(d, "scotland", "northumbria", true), e = order(d, (x) => besiege(x, "scotland", five(x, led(x, "henry")).id, "northumbria"));
     expect(s.lost.length).toBeGreaterThan(0); expect(s.lost.every((p) => has(d, "scotland", p) && !has(e, "scotland", p))).toBe(true); expect(s.silver).toBe(tolls(d, "scotland") - tolls(e, "scotland"));
     const f = start("england"); give(f, "england", "mercia", "wessex"); const six = stakes(f, "england", "gwynedd"); expect(six.shun).toBeGreaterThan(0); const own = citiesOf(f, "england"), was = own.reduce((n, p) => n + income(f, p), 0); f.cities.gwynedd.owner = "england"; expect(was - own.reduce((n, p) => n + income(f, p), 0)).toBe(six.shun);
   });
@@ -98,7 +99,7 @@ describe("trade", () => {
   it("R-316: attacking a partner breaks every agreement, and is remembered; ending one openly isn't", () => {
     const d = start("scotland"); sign(d, "scotland", "england"); d.news = []; const calm = d.cities.alba.unrest;
     const e = order(d, (x) => march(x, "scotland", led(x, "henry").id, "northumbria")); expect(e.trade).toHaveLength(0); expect(brokeUntil(e, "scotland")).toBe(FAITHLESS); expect(tradeBar(e, "scotland", "anjou")).toMatch(/Not until summer 1142: you attacked a partner/); expect(e.cities.alba.unrest).toBe(calm + ANGER); expect(() => buyTruce(e, "scotland", "anjou")).toThrow(/worth nothing until summer 1142/); const later = order(e, (x) => { x.turn += FAITHLESS; }); expect(tradeBar(later, "scotland", "england")).toBeNull(); expect(tradeBar(e, "anjou", "scotland")).toMatch(/Nobody trades with them/);
-    const s = order(d, (x) => besiege(x, "scotland", led(x, "henry").id, "northumbria")); expect(s.trade).toHaveLength(0);
+    const s = order(d, (x) => besiege(x, "scotland", five(x, led(x, "henry")).id, "northumbria")); expect(s.trade).toHaveLength(0);
     const f = order(d, (x) => endTrade(x, "scotland", "england")); expect(brokeUntil(f, "scotland")).toBe(0); expect(f.trade).toHaveLength(0); expect(f.cities.alba.unrest).toBe(calm); expect(() => order(f, (x) => march(x, "scotland", led(x, "henry").id, "northumbria"))).toThrow(/truce/); f.turn++; expect(peace(f, "scotland", "england")).toBe(false); expect(tradeBar(f, "scotland", "england")).toMatch(/Not until summer 1140/); f.turn += PARTED - 1; expect(tradeBar(f, "scotland", "england")).toBeNull();
     const g = order(d, (x) => march(x, "scotland", led(x, "fergus").id, "lothian")); expect(g.trade).toHaveLength(1);
     const h = order(d, (x) => { x.you = "england"; betray(x, "scotland", "england"); }); expect(h.news.at(-1)!.title).toMatch(/Scotland breaks/);

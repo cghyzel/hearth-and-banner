@@ -14,6 +14,7 @@ import { saveCampaign } from "../src/storage";
 import { mount } from "../src/ui/app";
 
 const start = (you: RealmId = "england", seed = 5) => newCampaign(seed, you);
+const five = (d: Campaign, a: Campaign["armies"][number]) => { while (a.companies.length < 5) a.companies.push({ id: d.nextId++, type: "menatarms", men: 100, arms: 0, armour: 0 }); return a; };
 const led = (c: Campaign, who: string) => c.armies.find((a) => a.companies.some((u) => u.type === who))!;
 /** Ends a turn, with any battle fought by the captains. */
 const turn = (d: Campaign) => { endTurn(d); while (d.fight) finish(d, autoBattle(begin(fightJourney(d)))); };
@@ -39,7 +40,7 @@ describe("campaign", () => {
   });
   it("R-203: an army marches once a turn, next door, with two generals at most", () => {
     const d = start(), a = led(d, "aumale");
-    expect(() => march(d, "england", a.id, "london")).toThrow(/Too far/);
+    expect(() => march(d, "england", a.id, "wessex")).toThrow(/Too far/);
     march(d, "england", a.id, "northumbria"); expect(a.at).toBe("northumbria");
     expect(() => march(d, "england", a.id, "york")).toThrow(/already/);
     const b = led(d, "espec"); transfer(d, "england", a.id, a.companies.find((u) => u.type === "spearmen")!.id, b.id); expect(b.companies).toHaveLength(5);
@@ -106,13 +107,13 @@ describe("cities", () => {
     const pays = income(d, "york"); d.crafts.england.push("clerks"); expect(income(d, "york")).toBeGreaterThan(pays);
   });
   it("R-254: winter costs an army men on the way to an attack, and more outside a besieged city", () => {
-    const lost = (turn: number, siege: boolean) => { const d = start(), a = led(d, "espec"); d.cities.mercia.owner = "anjou"; d.turn = turn; if (siege) besiege(d, "england", a.id, "lothian"); else march(d, "england", a.id, "lothian"); return 100 - a.companies[1].men; };
+    const lost = (turn: number, siege: boolean) => { const d = start(), a = led(d, "espec"); d.cities.mercia.owner = "anjou"; d.turn = turn; five(d, a); if (siege) besiege(d, "england", a.id, "lothian"); else march(d, "england", a.id, "lothian"); return 100 - a.companies[1].men; };
     expect(lost(0, false)).toBe(0); expect(lost(1, false)).toBe(8); expect(lost(0, true)).toBe(7); expect(lost(1, true)).toBe(14);
     const d = start(), a = led(d, "aumale"); d.turn = 1; march(d, "england", a.id, "northumbria"); expect(a.companies[1].men).toBe(100);
   });
   it("R-217: walls protect, a siege wears both sides down, and siege engines count against walls", () => {
     const d = start(), a = led(d, "aumale"); expect(defenders(d, "mercia").every((u) => u.armour >= 1)).toBe(true);
-    const men = a.companies[0].men, before = might(defenders(d, "mercia")); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); d.turn++; expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(0); d.turn--;
+    const men = a.companies[0].men, before = might(defenders(d, "mercia")); five(d, a); besiege(d, "england", a.id, "mercia"); expect(a.companies[0].men).toBeLessThan(men); d.turn++; expect(might(defenders(d, "mercia"))).toBeLessThan(before); expect(walls(d, "mercia")).toBe(0); d.turn--;
     expect(walls(d, "lothian")).toBe(2); expect(walls(d, "lothian", 1)).toBe(1);
     calm(d); turn(d); expect(d.cities.mercia.siege).not.toBeNull(); march(d, "england", a.id, "york"); expect(d.cities.mercia.siege).toBeNull();
   });
@@ -253,7 +254,7 @@ describe("round three", () => {
   });
   it("R-271: an army that has fought can't be refilled until next turn", () => {
     const d = start(), a = led(d, "aumale"); calm(d); d.silver.england = 2000; for (const u of a.companies) u.men = 60; refillOne(d, "england", a.id, a.companies[1].id); expect(a.companies[1].men).toBe(100);
-    besiege(d, "england", a.id, "mercia"); expect(() => refillOne(d, "england", a.id, a.companies[0].id)).toThrow(/own cities/); turn(d); const b = led(d, "aumale"); if (d.cities[b.at].owner === "england") expect(() => refillOne(d, "england", b.id, b.companies[0].id)).not.toThrow();
+    five(d, a); besiege(d, "england", a.id, "mercia"); expect(() => refillOne(d, "england", a.id, a.companies[0].id)).toThrow(/own cities/); turn(d); const b = led(d, "aumale"); if (d.cities[b.at].owner === "england") expect(() => refillOne(d, "england", b.id, b.companies[0].id)).not.toThrow();
   });
   it("R-262: a realm with no general at large turns out more townsfolk", () => {
     const d = start(), n = militia(d, "alba").length; d.armies = d.armies.filter((a) => a.owner !== "scotland"); expect(militia(d, "alba").length).toBe(n + 2); d.armies = d.armies.filter((a) => a.owner !== "england"); expect(militia(d, "york").length).toBe(n);
@@ -329,10 +330,10 @@ describe("round three", () => {
     d.todo = ["england", "close"]; run(d); expect(d.fight).toMatchObject({ side: "def", camp: camp.id, at: "northumbria" }); expect(fightJourney(d).custom).toMatchObject({ camp: true, attacking: false }); expect(a.acted || led(d, "aumale").acted).toBe(true);
     yieldCity(d); expect(x.owner).toBe("england"); expect(x.siege).toBeNull(); expect(camp.companies.map((u) => u.men)).toEqual(men.map((n) => Math.round(n * 0.85)));
   });
-  it("R-337: a siege takes three companies, gets worse each season, and costs a quarter of what the city pays", () => {
+  it("R-337, R-427: a siege takes five companies, gets worse each season, and costs a quarter of what the city pays", () => {
     const { d, x } = shut(), free = structuredClone(d); free.cities.northumbria.siege = null; expect(income(d, "northumbria") / income(free, "northumbria")).toBeCloseTo(0.75, 1);
     const by = () => unrestCauses(d, "northumbria").find(([w]) => w === "Under siege")![1]; expect(by()).toBe(6); x.siege!.turns = 2; expect(by()).toBe(9); x.siege!.turns = 3; expect(by()).toBe(12);
-    const e = start(), a = led(e, "espec"); a.companies.length = 2; expect(() => besiege(e, "england", a.id, "lothian")).toThrow(/3 companies/);
+    const e = start(), a = led(e, "espec"); five(e, a).companies.length = 4; expect(() => besiege(e, "england", a.id, "lothian")).toThrow(/5 companies/);
   });
   it("R-338: men too hungry to fight come home after a win, and a fresh army isn't hungry", () => {
     for (const who of ["in", "near"] as const) {
@@ -347,14 +348,14 @@ describe("round three", () => {
   });
   it("R-276: every siege that ends is told", () => {
     const { d, camp } = shut(); d.todo = ["scotland"]; march(d, "scotland", camp.id, "lothian"); expect(d.news.map((n) => n.title)).toEqual(["The siege of Durham is lifted"]);
-    const m = start(), a = led(m, "aumale"); calm(m); besiege(m, "england", a.id, "mercia"); turn(m); expect(m.news.some((n) => n.title === "You are besieging Chester")).toBe(true); a.companies.length = 2; turn(m); expect(m.news.some((n) => n.title === "The siege of Chester is over")).toBe(true);
+    const m = start(), a = led(m, "aumale"); calm(m); five(m, a); besiege(m, "england", a.id, "mercia"); turn(m); expect(m.news.some((n) => n.title === "You are besieging Chester")).toBe(true); a.companies.length = 2; turn(m); expect(m.news.some((n) => n.title === "The siege of Chester is over")).toBe(true);
   });
   it("R-334: rivals go for a camp sooner once the city is starving", () => {
     const goes = (turns: number) => { let n = 0; for (let s = 1; s <= 12; s++) { const { d, camp, in: a, x } = shut("scotland"); d.rng = s; d.turn = 6; x.siege = { army: camp.id, turns, on: 5 }; led(d, "aumale").acted = true; a.came = 5; const k = might(a.companies) / might(camp.companies) / 1.25; for (const u of camp.companies) u.men = Math.min(100, Math.round(u.men * k)); d.todo = ["england"]; run(d); n += +(d.fight?.camp !== undefined); } return n; };
     expect(goes(3)).toBeGreaterThan(goes(1));
   });
   it("R-290: a siege laid this turn helps nobody storm this turn, and the besiegers can't be merged away", () => {
-    const d = start(), a = led(d, "espec"), h = led(d, "aumale"), men = () => defenders(d, "cumbria").reduce((n, u) => n + u.men, 0), was = men(), w = walls(d, "cumbria"); besiege(d, "england", a.id, "cumbria"); expect(men()).toBe(was); expect(walls(d, "cumbria")).toBe(w); d.turn++; expect(men()).toBeLessThan(was); expect(walls(d, "cumbria")).toBeLessThan(w);
+    const d = start(), a = led(d, "espec"), h = led(d, "aumale"), men = () => defenders(d, "cumbria").reduce((n, u) => n + u.men, 0), was = men(), w = walls(d, "cumbria"); five(d, a); besiege(d, "england", a.id, "cumbria"); expect(men()).toBe(was); expect(walls(d, "cumbria")).toBe(w); d.turn++; expect(men()).toBeLessThan(was); expect(walls(d, "cumbria")).toBeLessThan(w);
     h.at = a.at; h.companies = h.companies.slice(0, 1); a.companies = a.companies.slice(0, 1); expect(() => transfer(d, "england", a.id, a.companies[0].id, h.id)).toThrow(/siege/); expect(d.cities.cumbria.siege).not.toBeNull();
   });
   it("R-253: a city can be let go, once its army has left", () => {
@@ -426,7 +427,7 @@ describe("war and growth", () => {
   });
   it("R-357: storms and sieges cost a city its people", () => {
     const d = start(), a = led(d, "aumale"); calm(d); d.cities.mercia.fort = 0; const was = d.cities.mercia.pop; for (const u of a.companies) Object.assign(u, { arms: 2, armour: 2 }); march(d, "england", a.id, "mercia"); d.armies = d.armies.filter((k) => k.owner !== "free"); autoFight(d); expect(d.cities.mercia.owner).toBe("england"); expect(d.cities.mercia.pop).toBe(Math.round(was * 0.85));
-    const e = start(); calm(e); const free = structuredClone(e); besiege(e, "england", led(e, "aumale").id, "mercia"); turn(e); turn(free); expect(e.cities.mercia.pop).toBeLessThan(was); expect(free.cities.mercia.pop).toBeGreaterThan(was);
+    const e = start(); calm(e); const free = structuredClone(e); besiege(e, "england", five(e, led(e, "aumale")).id, "mercia"); turn(e); turn(free); expect(e.cities.mercia.pop).toBeLessThan(was); expect(free.cities.mercia.pop).toBeGreaterThan(was);
   });
 });
 
@@ -487,8 +488,8 @@ describe("a city taken", () => {
 
 describe("what the QA tester broke", () => {
   it("R-364: a siege keeps its general and its ring, one army at a time", () => {
-    const d = start(), a = led(d, "aumale"); calm(d); besiege(d, "england", a.id, "mercia"); expect(() => rest(d, "england", a.id, "aumale")).toThrow(/siege/); while (a.companies.length > 3) dismiss(d, "england", a.id, a.companies.at(-1)!.id); expect(() => dismiss(d, "england", a.id, a.companies.at(-1)!.id)).toThrow(/siege/);
-    const b = led(d, "espec"); b.at = "york"; b.acted = false; expect(() => besiege(d, "england", b.id, "mercia")).toThrow(/Another army/);
+    const d = start(), a = five(d, led(d, "aumale")); calm(d); besiege(d, "england", a.id, "mercia"); expect(() => rest(d, "england", a.id, "aumale")).toThrow(/siege/); while (a.companies.length > 5) dismiss(d, "england", a.id, a.companies.at(-1)!.id); expect(() => dismiss(d, "england", a.id, a.companies.at(-1)!.id)).toThrow(/siege/);
+    const b = led(d, "espec"); five(d, b); b.at = "york"; b.acted = false; expect(() => besiege(d, "england", b.id, "mercia")).toThrow(/Another army/);
   });
   it("R-364: an army whose last company falls leaves the map, even if the city holds", () => {
     let empty = 0, tried = 0;
@@ -592,8 +593,8 @@ describe("generals and armies", () => {
     sendHome(d, "england", a.id); expect(wagesOf(d, "england")).toBe(was); expect(d.cities.london.pop).toBeGreaterThan(pop - 1); sendHome(d, "england", led(d, "aumale").id); expect(d.lords.aumale.state).toBe("court");
   });
   it("R-352: besiegers stand in the province they besiege, and go home when it is over", () => {
-    const d = start(), a = led(d, "aumale"); calm(d); besiege(d, "england", a.id, "mercia"); expect(a).toMatchObject({ at: "mercia", base: "york" }); expect(watch(d, "mercia")).toBe(0); a.acted = false; expect(() => march(d, "england", a.id, "severn")).toThrow(/Bring them home/); expect(() => march(structuredClone(d), "england", a.id, "london")).not.toThrow(); d.cities.mercia.siege = null; strays(d); expect(a.at).toBe("york"); expect(a.base).toBeUndefined();
-    const e = start(), b = led(e, "aumale"); calm(e); besiege(e, "england", b.id, "mercia"); e.turn++; b.acted = false; for (const u of b.companies) Object.assign(u, { men: 100, arms: 2, armour: 2 }); e.cities.mercia.fort = 0; march(e, "england", b.id, "mercia"); autoFight(e); expect(b.at).toBe("mercia"); if (e.cities.mercia.owner === "england") expect(b.base).toBeUndefined();
+    const d = start(), a = five(d, led(d, "aumale")); calm(d); besiege(d, "england", a.id, "mercia"); expect(a).toMatchObject({ at: "mercia", base: "york" }); expect(watch(d, "mercia")).toBe(0); a.acted = false; expect(() => march(d, "england", a.id, "severn")).toThrow(/Bring them home/); expect(() => march(structuredClone(d), "england", a.id, "york")).not.toThrow(); d.cities.mercia.siege = null; strays(d); expect(a.at).toBe("york"); expect(a.base).toBeUndefined();
+    const e = start(), b = five(e, led(e, "aumale")); calm(e); besiege(e, "england", b.id, "mercia"); e.turn++; b.acted = false; for (const u of b.companies) Object.assign(u, { men: 100, arms: 2, armour: 2 }); e.cities.mercia.fort = 0; march(e, "england", b.id, "mercia"); autoFight(e); expect(b.at).toBe("mercia"); if (e.cities.mercia.owner === "england") expect(b.base).toBeUndefined();
   });
   it("R-353: a city somebody else besieges can't be taken, but their camp can be attacked", () => {
     const d = start(), a = led(d, "espec"), camp = camped(d, "henry", "cumbria"); d.cities.cumbria.owner = "anjou"; expect(() => march(d, "england", a.id, "cumbria")).toThrow(/Beat that army first/); expect(() => besiege(d, "england", a.id, "cumbria")).toThrow(/Beat that army first/);
@@ -657,7 +658,7 @@ describe("campaign screens", () => {
   const begun = () => { hit("[data-do=story]"), hit("[data-do=pick]"); hit("[data-side=england]"); };
   it("R-201: all eleven provinces and every army can be tapped, and what an army can reach lights up", () => {
     begun(); expect(root.querySelectorAll(".land")).toHaveLength(11); expect(root.querySelectorAll(".army")).toHaveLength(7);
-    hit(`g[data-army="${led(now().campaign, "aumale").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["mercia", "northumbria"]);
+    hit(`g[data-army="${led(now().campaign, "aumale").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["london", "mercia", "northumbria"]);
   });
   it("R-410: what a choice costs or loses is on the screen that offers it", () => {
     begun(); let s = now(); const d = s.campaign, text = () => root.querySelector("aside")!.textContent!; hit("g[data-at=york]");
@@ -698,7 +699,7 @@ describe("campaign screens", () => {
     hit(`g[data-army="${id}"]`); hit("g[data-at=mercia]"); expect(root.querySelector("aside")!.textContent).toMatch(/Local spears.*Home ground/); hit("[data-do=attack]"); expect(root.querySelector(".ways")!.textContent).toMatch(/Close order\. Your companies take 14% less damage.*Home ground\. Their companies take 7% less damage, and lose 15% less morale/);
   });
   it("R-270: riot advice leaves out what has been done", () => {
-    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/^End the turn\?London will riot(More companies there would stop it|It would take|Nothing will stop it now)/); expect(t).not.toMatch(/feast|low taxes/);
+    begun(); const s = now(); Object.assign(s.campaign.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); saveCampaign(store(), s); open(); hit("[data-do=resume]"); hit("[data-do=end]"); const t = root.querySelector("aside")!.textContent!; expect(t).toMatch(/London will riot/); expect(t).toMatch(/^End the turn\?London will riot(More companies there would stop it|It would take|Nothing will stop it now|.* would stop it)/); expect(t).not.toMatch(/feast|low taxes/);
   });
   it("R-284, R-285: the end of the turn names an army that could stop a riot, and the map shows which way unrest is going", () => {
     begun(); const s = now(), d = s.campaign, h = led(d, "aumale"); h.at = "mercia"; d.cities.mercia.owner = "england"; Object.assign(d.cities.london, { unrest: 74, tax: 0, held: 0, feast: true }); d.armies = d.armies.filter((a: { at: string }) => a.at !== "london"); saveCampaign(store(), s); open(); hit("[data-do=resume]"); expect(root.querySelector(".map")!.textContent).toMatch(/Defiant ▲/); hit("[data-do=end]"); expect(root.querySelector("aside")!.textContent).toMatch(/Aumale's army from Chester/);
@@ -749,7 +750,7 @@ describe("campaign screens", () => {
     begun(); const d = now().campaign, a = led(d, "espec"); hit("g[data-at=york]"); hit("[data-tax='0']"); hit(`g[data-army="${a.id}"]`); hit("g[data-at=cumbria]"); expect(root.querySelector("[data-do=attack]")).toBeTruthy(); hit("[data-do=undo]"); expect(root.querySelector("[data-do=attack]")).toBeNull(); expect(root.querySelector("aside h2")!.textContent).toMatch(/army/);
   });
   it("R-341: a siege of the player's shows on the map, the army, the news and the realm page", () => {
-    const d = start(); calm(d); const a = led(d, "aumale"); besiege(d, "england", a.id, "mercia"); turn(d); map = new Map(); saveCampaign(store(), { campaign: d, battle: null }); open(); hit("[data-do=resume]"); const side = () => root.querySelector("aside")!.textContent!;
+    const d = start(); calm(d); const a = five(d, led(d, "aumale")); besiege(d, "england", a.id, "mercia"); turn(d); map = new Map(); saveCampaign(store(), { campaign: d, battle: null }); open(); hit("[data-do=resume]"); const side = () => root.querySelector("aside")!.textContent!;
     expect(root.querySelectorAll(".tent")).toHaveLength(1); expect(side()).toMatch(/You are besieging Chester/); hit("[data-go=realm]"); expect(side()).toMatch(/besieging Chester/); hit(`.chips [data-army="${a.id}"]`); expect(side()).toMatch(/Besieging Chester, 1 season so far/);
   });
   it("R-341: a besieged city isn't called idle, and says a truce would do", () => {

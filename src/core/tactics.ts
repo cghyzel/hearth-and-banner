@@ -20,7 +20,7 @@ export function worth(b: Battle, a: Action): number {
   if (a.kind === "rally") { const x = unit(b, a.target); return x.morale < 55 ? 200 - x.morale : -5; }
   if (a.kind === "skill") {
     const x = unit(b, a.target);
-    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? given(u, y, false) : y.row === x.row && Math.abs(y.col - x.col) === 1 ? given(u, y, true) : 0), 0) + (x.morale < 45 ? 12 : 3);
+    if (t.skill === "tend") return mates.reduce((n, y) => n + (y === x ? given(u, y, false) : y.row === x.row && Math.abs(y.col - x.col) === 1 && y.tended !== b.round ? given(u, y, true) : 0), 0) + (x.morale < 45 ? 12 : 3);
   }
   if (a.kind === "command" && t.general!.command === "hold") return defend(b, a);
   if (a.kind === "command" && t.general!.command === "whisper") {

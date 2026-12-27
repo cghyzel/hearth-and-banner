@@ -78,7 +78,7 @@ export function map(v: MapView): string {
     <g fill="none" stroke-linejoin="round" pointer-events="none"><path d="${all}" stroke="${W ? "#a3cbe0" : "#a9dcf5"}" stroke-width="38"/><path d="${all}" stroke="${W ? "#bcdbe9" : "#c3e8f8"}" stroke-width="24"/></g>
     <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" pointer-events="none">${wave}</g>
     <path d="${all}" fill="${INK}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>
-    <g pointer-events="none">${isle.map((k) => `<path d="${k.d}" fill="${k.fill}"/>`).join("")}</g>
+    <g class="isles" pointer-events="none">${isle.map((k) => `<path d="${k.d}" fill="${k.fill}"/>`).join("")}</g>
     ${order.map((p) => { const c = v.cities[p], can = v.reach.includes(p); return `<g class="land${can ? " can" : ""}${v.chosen === p ? " on" : ""}" data-at="${p}" role="button" tabindex="0" aria-label="${PROVINCES[p].city}, ${c.owner === "free" ? "independent" : REALMS[c.owner].name}, ${c.mood}${c.siege ? `, besieged by ${c.siege === "free" ? "nobody" : REALMS[c.siege].name}` : ""}${can ? ", in reach" : ""}"><path d="${SHAPE[p]}" fill="${land(c.owner, W)}"/><path class="edge-line" d="${SHAPE[p]}" fill="none"/></g>`; }).join("")}
     <g class="scenery" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><g stroke="${W ? "#8dbbd6" : "#6fbbe6"}" stroke-width="3.5">${rivers.map((l) => `<path d="${l}"/>`).join("")}</g><g stroke="${INK}" stroke-width="2" opacity=".45">${peaks}</g><g stroke="${INK}" stroke-width="1.6" opacity=".7">${wood}</g></g>
     <g pointer-events="none">${ships.map((s) => ship(...s)).join("")}${seas.map(([x, y, name]) => `<text x="${x}" y="${y}" class="sea">${name}</text>`).join("")}</g>

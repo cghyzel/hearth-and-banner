@@ -6,14 +6,14 @@ export type Row = 0 | 1; // 0 front, 1 back
 export type Gone = "fallen" | "fled" | "captured" | "wounded";
 export type Unit = {
   id: string; /** The company's own number in the campaign. Below zero for townsfolk. */ cid?: number; type: TypeId; /** R-266: whose people they are. */ folk?: Folk; /** R-277: townsfolk. */ town?: boolean; /** R-343: one of a realm's own companies, which looks to a general. */ soldier?: boolean; /** R-347, R-349 */ rank?: number; /** R-349: companies it has finished off. */ felled?: number; /** Still to make their first rush. */ rush?: boolean; side: Side; row: Row; col: number; troops: number; max: number; morale: number;
-  guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number; shot?: number };
+  guard: boolean; wall: string | null; brace: boolean; fury: boolean; ready: boolean; rest: { skill: number; command: number; rally: number; shot?: number }; /** R-424: the round a healer last tended them. */ tended?: number;
   gone: Gone | null; goneRound: number; arms: number; armour: number; struck: number; goneAt: number; waited?: boolean; dragged?: boolean;
   /** R-136: who is taking the blows meant for this company. */
   ward?: string | null;
   /** Cover given up when its turn came, handed back if it waits. */
   kept?: { guard: boolean; brace: boolean; walled: string[]; warded: string[] };
 };
-export type Field = { ford: boolean; rain: boolean; snow?: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean; /** Whose people stand on each side. */ folk?: Record<Side, Folk> };
+export type Field = { ford: boolean; /** R-430: walls stand between the sides, and riders can't get round them. */ walled?: boolean; rain: boolean; snow?: boolean; width?: 3 | 4; corner?: boolean; drilled?: boolean; /** Whose people stand on each side. */ folk?: Record<Side, Folk> };
 export type Placement = { type: TypeId; row: Row; col: number; troops?: number; arms?: number; armour?: number; id?: number; /** R-347: stars a general has earned. */ rank?: number };
 export type Outcome = "win" | "loss" | "retreat";
 export type Battle = {
@@ -184,7 +184,7 @@ export function reachable(b: Battle, u: Unit): Unit[] {
   if (reach === "ranged") return foes;
   if (reach === "melee" && u.row === 1) return [];
   const open = foes.filter((f) => exposed(b, f));
-  if (typeOf(u).mounted) return open; // R-133: riders go wherever nobody stands in the way
+  if (typeOf(u).mounted && !b.field.walled) return open; // R-133: riders go wherever nobody stands in the way
   const far = (f: Unit) => Math.abs(f.col - u.col), near = Math.max(1, Math.min(...open.map(far)));
   return open.filter((f) => far(f) <= near);
 }
@@ -198,14 +198,14 @@ export function targets(b: Battle, kind: "attack" | "skill" | "command" | "rally
     if (t.general.command === "hold") return alive(b, u.side).some((a) => a.row === 0) ? [u] : [];
     if (t.general.command === "cry") return [u];
     if (t.general.command === "relight") return alive(b, u.side).some((x) => x !== u && reloading(x)) ? [u] : [];
-    if (t.general.command === "ride") return alive(b, foe(u.side)).filter((f) => exposed(b, f)); // R-133
+    if (t.general.command === "ride") return alive(b, foe(u.side)).filter((f) => exposed(b, f) && (!b.field.walled || f.row === 0 || reachable(b, u).includes(f))); // R-133, R-430
     return alive(b, foe(u.side));
   }
   if (!t.skill || u.rest.skill || (u.dragged && (t.skill === "wall" || t.skill === "brace" || t.skill === "ward"))) return [];
   switch (t.skill) {
     case "wall": case "brace": return [u];
     case "ward": return alive(b, u.side).filter((a) => (a.row === u.row ? Math.abs(a.col - u.col) === 1 : a.col === u.col && a.row > u.row)); // R-136: never from behind
-    case "tend": return alive(b, u.side).filter((a) => a.id !== u.id && (a.troops < a.max || a.morale < 100));
+    case "tend": return alive(b, u.side).filter((a) => a.id !== u.id && a.tended !== b.round && (a.troops < a.max || a.morale < 100));
     case "hail": return reloading(u) ? [] : reachable(b, u).filter((f) => f.row === 0).slice(0, 1);
     default: return reachable(b, u);
   }
@@ -487,9 +487,9 @@ export function perform(before: Battle, a: Action): { battle: Battle; events: Ev
       const x = unit(b, a.target);
       for (const y of alive(b, u.side)) {
         const near = y.row === x.row && Math.abs(y.col - x.col) === 1;
-        if (y !== x && !near) continue;
+        if ((y !== x && !near) || y.tended === b.round) continue;
         const n = given(u, y, near);
-        y.troops += n;
+        y.troops += n; if (n || y === x) y.tended = b.round;
         b.mended ??= { player: 0, enemy: 0 };
         b.mended[u.side] += n;
         if (n) { ev.push({ kind: "heal", to: y.id, amount: n }); b.log.push(`${named(b, y)} ${does(y, "gets", "get")} ${n} back, ${y.troops} standing.`); }
