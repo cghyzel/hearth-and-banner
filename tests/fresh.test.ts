@@ -34,6 +34,16 @@ describe("companies raised this season", () => {
   });
 });
 
+describe("rivals look after their armies", () => {
+  it("R-404: a beaten army that got away is refilled, and the realm still sees to its cities", () => {
+    for (const marched of [false, true]) { const d = newCampaign(5, "england"), a = led(d, "henry"); d.silver.scotland = 400; for (const u of a.companies) u.men = 30; a.acted = marched; for (const x of d.armies) if (x.owner === "scotland" && x !== a) x.acted = true;
+      rival(d, "scotland"); expect(Math.min(...a.companies.filter((u) => u.raised === undefined).map((u) => u.men))).toBe(100); }
+  });
+  it("R-404: refills come before building, and only once a season", () => {
+    const d = newCampaign(5, "england"), a = led(d, "henry"); for (const x of d.armies) if (x !== a && x.owner === "scotland") for (const u of x.companies) u.men = 100; for (const u of a.companies) u.men = 60; d.silver.scotland = 90; rival(d, "scotland"); expect(a.companies.reduce((n, u) => n + u.men, 0)).toBeGreaterThan(60 * a.companies.length); expect(d.minded!.scotland).toBe(d.turn);
+  });
+});
+
 describe("companies raised this season, and crowded sieges, on screen", () => {
   let root: HTMLElement, saved: Map<string, string>;
   const store = () => ({ getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });

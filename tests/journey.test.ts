@@ -406,9 +406,10 @@ describe("balance", () => {
   const rateOf = (i: number, who: string) =>
     Array.from({ length: 40 }, (_, s) => +(play(i, PLAYERS[who], s * 31 + 7).outcome === "win")).reduce((a, b) => a + b) / 40;
   it("R-70: sensible play beats careless play, and no simple habit wins all three", () => {
-    const first = (who: string, i: number) => { const l = Array.from({ length: 24 }, (_, s) => campaign(HABITS["refill, hire"], s, "hild", "duncan", PLAYERS[who])).flatMap((r) => r.log.filter((x) => x.index === i && !x.tries));
+    const first = (who: string, ...of: number[]) => { const l = Array.from({ length: 24 }, (_, s) => campaign(HABITS["refill, hire"], s, "hild", "duncan", PLAYERS[who])).flatMap((r) => r.log.filter((x) => of.includes(x.index) && !x.tries));
       return l.filter((x) => x.win).length / l.length; };
-    for (const i of [1, 2]) expect(first("sensible", i)).toBeGreaterThan(first("careless", i));
+    // The third battle alone proves little: whoever gets there does so with a different army.
+    expect(first("sensible", 1, 2)).toBeGreaterThan(first("careless", 1, 2) + 0.05);
     expect(first("sensible", 0)).toBeGreaterThan(0.9);
     for (const who of ["attackFirst", "guardOnly", "skillFirst"]) expect(rateOf(2, who)).toBeLessThan(0.5);
   }, 60000);

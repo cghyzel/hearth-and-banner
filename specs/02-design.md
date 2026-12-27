@@ -26,7 +26,7 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 - Unit and general numbers live in `src/data/units.ts`, the only place they are written down.
 
 - A line has one or two generals. Front-row shields and spears start on guard. Set spears strike back, at 80%, for the units
-  beside them and the one in front, against anything but bows. Heal returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength.
+  beside them and the one in front, against anything but bows. Heal returns 25 troops, and 12 to those beside, scaled by the chaplain's own strength, and can be used every turn (R-403).
 - A side with three eighths of its companies and under a quarter of the other side's fighting troops yields.
 
 ## Taking a general
@@ -125,7 +125,7 @@ The min-maxer's scripts, 80 campaigns each: attacking partners at will wins outr
 **After eleven playtesters (December 2026).** Four of them hit the wall at six provinces, so the loss of city pay now grows: 20%, 30%, 40% at 6, 7 and 8, not a third at once. 144 computer campaigns before and after, same seeds: a realm reached 8 provinces in 35% and 36%, and was wiped out in 20% and 20%. A careful player, 64 campaigns: ahead 40 (35 before), outright 6 (7), wiped out 3 (5).
 Tried and dropped, because leaders ran away more often: 10%, 20% and a third with the league from 7 provinces (50% reached 8); less unrest in developed cities (40%); rivals leaving a city empty for an easy win.
 **Heard and left:** most reviewers find building weaker than conquest. Making it pay more feeds whoever is ahead, so it stays.
-**A city taken** is set back, not reset: one building burned, a level lost only with the people for it, unfinished work a season behind.
+**A city taken** is set back, not reset: one building burned, a level lost only with the people for it, and unfinished work lost.
 **Left as it was:** the history reader wanted slower growth in population. It would make a harder game harder still, so growth stays, and is listed among the liberties.
 
 ### Real generals

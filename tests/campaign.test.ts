@@ -476,8 +476,8 @@ describe("a city taken", () => {
     const d = storm(() => {}), x = d.cities.mercia; expect(x).toMatchObject({ dev: 3, buildings: ["market"], burned: ["smithy"], pop: 34 }); expect(d.news.some((n) => /smithy burned/.test(n.text))).toBe(true);
     const j = jobs(d, "mercia").find((k) => k.what === "smithy")!; expect(j).toMatchObject({ cost: Math.round(BUILDINGS.smithy.cost / 2), turns: 1 }); d.silver.england = 500; calm(d); startWork(d, "england", "mercia", "build", "smithy"); turn(d); expect(d.cities.mercia.buildings).toEqual(["market", "smithy"]); expect(d.cities.mercia.burned).toEqual([]);
   });
-  it("R-363: work goes on a season behind, and a level is lost only with the people for it", () => {
-    const d = storm((x) => { x.work = { kind: "build", what: "church", left: 1, paid: 110 }; }); expect(d.cities.mercia.work).toMatchObject({ what: "church", left: 2 }); expect(refund(d, "mercia")).toBe(0);
+  it("R-363, R-405: work is lost with the city, and a level only with the people for it", () => {
+    for (const work of [{ kind: "build", what: "church", left: 1, paid: 110 }, { kind: "develop", left: 2 }, { kind: "fortify", left: 1, begun: true }, { kind: "study", what: "mail", left: 1 }] as const) expect(storm((x) => { x.work = { ...work } as never; }).cities.mercia.work).toBeNull();
     expect(storm((x) => { x.pop = 24; }).cities.mercia).toMatchObject({ dev: 2, pop: 20 }); expect(storm((x) => { x.pop = 24; x.dev = 1; }).cities.mercia.dev).toBe(1);
   });
   it("R-363: a city yielded loses neither people nor buildings", () => {

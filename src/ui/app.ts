@@ -1,4 +1,4 @@
-import { adrift, DRILL, STAR, covers, restOf, brink, yielded, type Action, type Battle, type Event, type Placement, type Unit, WAVER, waiting as inReserve, gaps, newcomers, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, label, targets, typeOf, unit, wading, FREE, canSwap, breaks, canWait, columns, forced, loadState, reloading } from "../core/battle";
+import { adrift, DRILL, STAR, covers, restOf, brink, yielded, type Action, type Battle, type Event, type Placement, type Unit, WAVER, waiting as inReserve, gaps, newcomers, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, spearsBy, label, targets, typeOf, unit, wading, FREE, canSwap, breaks, canWait, columns, forced, loadState, reloading } from "../core/battle";
 import { startAt, ours, width, act, autoBattle, captainAction, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { LATER } from "../data/battles";
 import { AWAY, DUNCAN_FLED, LATE_CLOSING, TAKEN, WON, closing, type Choice } from "../data/story";
@@ -95,6 +95,8 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   /** R-384: somebody in reserve could come in now. */
   const waits = () => newcomers(b(), "player").length > 0 && gaps(b(), "player").length > 0;
   const states = (u: Unit): string[] => { const B = b(); return [u.morale < WAVER && "Wavering", B.units.some((x) => !x.gone && x.ward === u.id) && "Defending", u.ward && "Defended", u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.dragged && "Dragged out", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near", !!u.rush && u.folk === "scotland" && u.row === 0 && typeOf(u).reach !== "ranged" && "First rush"].filter((x): x is string => !!x); };
+  /** R-406: whose spears they are. */
+  const whose = (u: Unit, k: string) => (k === "Spears near" ? `${esc(and([...new Set(spearsBy(b(), u).map((x) => typeOf(x).name))]))} strike back for it` : null);
   /** R-141: the mark a blow leaves on each company it lands on. */
   const struck = (id: string) => { const e = marks.find((x) => x.kind === "hit" && !x.counter && !x.shared && x.to === id); return e?.kind === "hit" ? impact(typeOf(unit(b(), e.from))) : ""; };
   function tile(u: Unit | undefined, side: string, row: number, col: number): string {
@@ -160,7 +162,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       <button class="big" data-do="retreat-yes">Retreat</button><button data-do="leave-no">Keep fighting</button>`;
     if (looking) {
       const u = unit(B, looking), t = typeOf(u);
-      const now = [...states(u), ...(adrift(B, u) ? ["No general"] : [])].map((k) => effect(EFFECTS[k][0], k, STATES[k])).join("") + skilled(t, u.rank);
+      const now = [...states(u), ...(adrift(B, u) ? ["No general"] : [])].map((k) => effect(EFFECTS[k][0], k, whose(u, k) ?? STATES[k])).join("") + skilled(t, u.rank);
       return `<h2>${esc(label(u))} <small>${u.troops} of ${u.max} troops · morale ${u.morale}</small></h2>
         ${part("Description", `<p>${t.job}. ${t.general ? `${esc(t.general.epithet)}. ` : ""}${esc(t.note)}</p>`, "about")}
         ${part("Effects", effects(t, wet(t) + outOfReach(u) + now + (u.folk === "scotland" && !u.rush ? effect(false, "First rush", "already made.") : wayOf(u.folk)) + (t.general ? effect(true, "Leader", t.general.trait) : "") + (kitWords(u) ? effect(true, "Kit", kitWords(u)) : "")))}
@@ -187,7 +189,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     const verb = mode === "attack" ? "Attack" : mode === "skill" ? SKILLS[t.skill!].name : mode === "command" ? COMMANDS[t.general!.command].name : "Rally";
     return `<div class="who">${t.general ? portrait(t.id) : ""}<div><h2>${t.name}</h2><p>${u.troops} troops · morale ${u.morale}</p></div></div>
       ${part("Description", `<p>${t.job}.</p>`, "about")}
-      ${part("Effects", effects(t, wet(t) + [...states(u), ...(adrift(B, u) ? ["No general"] : [])].map((k) => effect(EFFECTS[k][0], k, EFFECTS[k][1])).join("") + nerve(u) + skilled(t, u.rank)), "fx")}
+      ${part("Effects", effects(t, wet(t) + [...states(u), ...(adrift(B, u) ? ["No general"] : [])].map((k) => effect(EFFECTS[k][0], k, whose(u, k) ?? EFFECTS[k][1])).join("") + nerve(u) + skilled(t, u.rank)), "fx")}
       ${brink(B, "player") ? `<p class="brink"><b>One more company lost, and the rest may give up.</b></p>` : ""}<section class="part acts"><h3>Actions</h3><div class="orders">${button("attack", "Attack", 0)}${t.skill ? button("skill", SKILLS[t.skill].name, u.rest.skill) : ""}
         ${t.general ? button("command", COMMANDS[t.general.command].name, u.rest.command) + button("rally", "Rally", u.rest.rally) : ""}
         <button data-do="guard" ${u.dragged ? "disabled" : ""}>Guard<small>${u.ready ? "take 45% less damage" : "next blow +50%"}</small></button>${knows("swap") ? `<button data-do="swap" ${canSwap(B, u) ? "" : "disabled"}>${(() => { if (!canSwap(B, u)) return "Change row<small>a cannon can't move</small>"; const o = alive(B, "player").find((x) => x.col === u.col && x.row !== u.row); return o ? `Swap with ${typeOf(o).name}` : u.row ? "Step forward" : "Fall back<small>stays exposed</small>"; })()}</button>` : ""}${knows("wait") && canWait(B) ? `<button data-do="wait">Wait${fresh("wait")}<small>${u.kept?.walled.length || u.kept?.warded.length ? "keeps the cover up" : "act last this round"}</small></button>` : ""}${back.length ? `<button data-do="bring" class="${room ? "ready" : ""}" ${room ? "" : "disabled"}>${room ? "Send in a reserve" : "Reserve"}<small>${room ? `${back.length} left, free` : `${back.length}, when somebody falls`}</small></button>` : ""}${level() < 3 ? `<button data-do="all-orders">Show every order</button>` : ""}</div></section>

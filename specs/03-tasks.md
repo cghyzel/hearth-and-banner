@@ -56,4 +56,8 @@
 | Fit soldiers | Every figure and portrait redrawn with broader shoulders, a waist, a neck and longer legs (R-400) | Owner's request; proportions checked by an art critic with an eye for Greek sculpture. |
 | New companies wait | A company can't march in the season it is raised; an army can leave it behind (R-401). Rivals now raise after they march | Owner's request. |
 | Besiegers in a crowd | With four armies or more in a province, a small besieging army was hidden behind the count and couldn't be chosen (R-402) | Owner's bug report. |
+| Healing every turn | Heal no longer rests a turn (R-403) | Owner's request. In even fights a line with a chaplain beat one with a fourth shooter 41% of the time, up from 19%. |
+| Rivals make good their losses | A beaten army that fell back had already marched, and that made its whole realm skip refills, levies and building for a season (R-404) | Owner's report. |
+| Work ends with the old ruler | Unfinished work is lost when a city changes hands (R-405) | Owner's request; it used to go on a season behind. |
+| Whose spears | A company's page names the spears covering it (R-406) | Owner's report. The mark never outlived its spears in 6,678 looks at the screen, but a second set often covered the same company. |
 | Four reviewers | The journal tells each battle and leaves out building work; damaged saves and faulty maps are caught; about 800 words cut across the game | Reviews by a QA tester, two simplicity critics and a Total War veteran. The owner finds the game over-explained: show what a thing does, not why. |

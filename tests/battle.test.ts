@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Action, type Battle, type Placement, MAX_ROUNDS, alive, createBattle, current, exposed, forecast, legalActions, perform, reachable, speed, unit } from "../src/core/battle";
+import { type Action, type Battle, type Placement, MAX_ROUNDS, alive, createBattle, current, exposed, forecast, legalActions, perform, reachable, speed, spearCover, unit } from "../src/core/battle";
 import { autoResolve, decide } from "../src/core/tactics";
 import type { TypeId } from "../src/data/units";
 
@@ -289,6 +289,22 @@ describe("morale and ending", () => {
       return after.mended!.player;
     };
     expect([heal(100), heal(4)]).toEqual([25, 1]);
+  });
+  it("R-406: set spears cover nobody once they are beaten, or routed", () => {
+    for (const end of ["troops", "morale"] as const) {
+      let b = createBattle([p("axemen", 0, 0), p("menatarms", 0, 1)], [p("spearmen", 0, 0), p("archers", 0, 1), p("axemen", 0, 3), p("axemen", 1, 3)], open, 3); b.units.find((u) => u.id === "e1")!.brace = true; expect(spearCover(b, b.units.find((u) => u.id === "e2")!)?.id).toBe("e1");
+      b.units.find((u) => u.id === "e1")![end] = 1; b = perform(turn(b, "p1"), attack("e1")).battle; expect(b.units.find((u) => u.id === "e1")!.gone).toBeTruthy(); expect(spearCover(b, b.units.find((u) => u.id === "e2")!)).toBeUndefined();
+      const x = perform(turn(b, "p2"), attack("e2")).events; expect(x.some((e) => e.kind === "hit" && e.from === "e1")).toBe(false);
+    }
+  });
+  it("R-403: a healer can heal every turn, whoever they serve", () => {
+    for (const folk of ["england", "anjou"] as const) {
+      let b = createBattle([p("aldith", 0, 0), p("chaplain", 1, 0)], [p("axemen", 0, 0)], { ...open, folk: { player: folk, enemy: "england" } }, 3);
+      for (let i = 0; i < 3; i++) {
+        while (current(b).id !== "p2") b = perform(b, { kind: "guard" }).battle;
+        b.units.find((u) => u.id === "p1")!.troops = 60; b = perform(b, { kind: "skill", target: "p1" }).battle; expect(b.units.find((u) => u.id === "p1")!.troops).toBe(85);
+      }
+    }
   });
   it("R-34: healing stops at the starting size", () => {
     const b = turn(createBattle([p("aldith", 0, 0), p("chaplain", 1, 1), { ...p("spearmen", 1, 0), troops: 60 }], [p("axemen", 0, 0)], open, 3), "p2");

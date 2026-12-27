@@ -319,12 +319,13 @@ export function whyLost(j: Journey): string {
   if (j.custom?.sides && total("enemy") > total("player") * 1.2) reasons.unshift(`They had ${total("enemy")} men to your ${total("player")}.`);
   if (j.custom?.sides?.[0] === "scotland" && b.units.some((u) => u.side === "player" && u.rush && typeOf(u).reach !== "ranged" && u.type !== "chaplain") && b.round >= 2) reasons.push("Some of your companies never made their first rush. Scots win early or not at all, so send them in together.");
   const cheapest = Math.min(...j.forHire.map((t) => UNITS[t].price), KIT_COST[0]);
-  if (j.silver >= Math.max(30, cheapest)) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);
+  const purse = j.silver >= Math.max(30, cheapest);
+  if (purse) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
   if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow or a gun can reach him.`);
   if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);
   const refilled = lost.some((u) => u !== first && u.col === first.col && u.row === 0);
-  if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. Move a back-row company into the gap."
+  if (reasons.length <= +purse) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. Move a back-row company into the gap."
     : "The rest went one after another. Guard whoever they're all hitting, and set your own companies on one of theirs together."}`);
   if (j.line.length <= foes - 3 && j.silver + helped(j) >= Math.min(...j.forHire.map((t) => UNITS[t].price))) reasons.splice(1, 0, `You had ${j.line.length} companies against ${foes}. Numbers tell, so fill another slot before you improve anyone.`);
   return reasons.slice(0, 2).join(" ");

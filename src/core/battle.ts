@@ -62,7 +62,7 @@ export const loadState = (b: Battle, u: Unit) => (!u.rest.shot ? null : u.rest.s
 export const forced = (b: Battle) => !b.outcome && legalActions(b).every((a) => a.kind === "guard" || a.kind === "retreat");
 export const typeOf = (u: Unit) => unitOf(u.type, u.town ? "town" : u.folk);
 /** R-266: turns until a skill can be used again. */
-export const restOf = (u: Unit) => { const n = SKILLS[typeOf(u).skill!].rest; return u.folk === "anjou" && n > 1 && typeOf(u).skill !== "tend" ? n - 1 : n; };
+export const restOf = (u: Unit) => { const n = SKILLS[typeOf(u).skill!].rest; return u.folk === "anjou" && n > 1 ? n - 1 : n; };
 /** R-266: English companies cover each other along the row. */
 export const closed = (b: Battle, u: Unit) => u.folk === "england" && alive(b, u.side).some((x) => x.row === u.row && Math.abs(x.col - u.col) === 1);
 export const label = (u: Unit) => `${u.side === "enemy" && !typeOf(u).general ? "Enemy " : ""}${typeOf(u).name}`;
@@ -343,7 +343,9 @@ function striker(b: Battle, s: Strike): Unit | undefined {
   return spearCover(b, s.to);
 }
 /** Set spears that would strike back on this unit's behalf. */
-export const spearCover = (b: Battle, u: Unit): Unit | undefined => alive(b, u.side).find((x) => x.brace && x !== u
+export const spearCover = (b: Battle, u: Unit): Unit | undefined => spearsBy(b, u)[0];
+/** R-406: every company whose set spears cover this one. */
+export const spearsBy = (b: Battle, u: Unit): Unit[] => alive(b, u.side).filter((x) => x.brace && x !== u
   && ((x.row === u.row && Math.abs(x.col - u.col) === 1) || (x.row === 1 && u.row === 0 && x.col === u.col)));
 
 /** R-13, R-102: what an action would do, played out once with the weakest blows and once with the strongest. */

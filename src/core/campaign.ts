@@ -24,6 +24,7 @@ export type Campaign = {
   silver: Record<RealmId, number>; crafts: Record<RealmId, CraftId[]>; truce: Record<string, number>; news: News[]; fight: Fight | null; todo: string[];
   /** R-313: pairs of realms that trade. */ trade: string[]; /** R-317: the big realm the other two have sworn against. */ league: RealmId | null; /** The turn it was sworn. */ swore?: number; /** What the player had when the turn ended. */ had?: { goods: ProvinceId[]; silver: number }; /** R-316: until when nobody trusts them. */ broke: Partial<Record<RealmId, number>>;
   /** The turn each pair last signed, or parted openly. */ dealt: Record<string, number>; /** R-318: what rivals are asking the player, and when each last asked. */ offers: { from: RealmId; kind: "trade" | "league" }[]; askedYou: Partial<Record<RealmId, number>>;
+  /** The season each rival last saw to its cities. */ minded?: Partial<Record<RealmId, number>>;
   over: Ending | null; nextId: number; won: number; lost: number;
 };
 
@@ -683,12 +684,11 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
   const low = b && x.dev > 1 && Math.round(x.pop * (1 - TOLL_OF_WAR.storm)) < DEVELOP.people[x.dev - 1], burnt = b ? x.buildings.at(-1) : undefined;
   if (burnt) { x.buildings = x.buildings.filter((k) => k !== burnt); x.burned = [...(x.burned ?? []), burnt]; }
   if (low) x.dev--;
-  const goes = x.work && x.work.kind !== "study" && !(x.work.kind === "develop" && low) ? { ...x.work, left: x.work.left + 1, paid: 0, begun: true } : null;
   const harm = [burnt && `The ${BUILDINGS[burnt].name.toLowerCase()} burned, and can be repaired for half the price`, low && `development fell to ${x.dev}`].filter(Boolean).join(", and ");
   const paid = loser === you ? income(d, f.at) : 0, earlier = loser === you && d.news.find((n) => n.title === `${city} is saved`);
   // R-375: two storms in one season are told as one story, in order.
   if (earlier) d.news = d.news.filter((n) => n !== earlier);
-  Object.assign(x, { owner: by, held: 0, worn: 0, unrest: Math.min(70, Math.max(35, x.unrest + 15)), pop: b ? Math.max(5, Math.round(x.pop * (1 - TOLL_OF_WAR.storm))) : x.pop, breach: b ? x.fort > 0 : x.breach, work: goes, tax: 1, raised: 0, siege: null });
+  Object.assign(x, { owner: by, held: 0, worn: 0, unrest: Math.min(70, Math.max(35, x.unrest + 15)), pop: b ? Math.max(5, Math.round(x.pop * (1 - TOLL_OF_WAR.storm))) : x.pop, breach: b ? x.fort > 0 : x.breach, work: null, tax: 1, raised: 0, siege: null });
   tell(d, `${city} falls to ${by === you ? "you" : ownerName(by).replace(/^The /, "the ")}`, `${earlier ? "The first attack was beaten off, and the second took it. " : ""}${caught(by === you ? SEE : "").trim()} ${loser === you ? `You have lost the city${paid ? `, and ${paid} silver a turn` : ""}.` : by === you ? "The city is yours, and not happy about it." : siegeWas ? "Your siege had weakened it, and they got there first." : ""}${harm && yours ? ` ${CAP(harm)}.` : ""}`.trim(), { at: f.at, big: yours, who: taken[0], tale: tell1() });
   if (b) for (const h of generals(a.companies)) named(h, "took");
   if (by === you) sixth(d);

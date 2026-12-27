@@ -29,7 +29,7 @@ export const SKILLS: Record<SkillId, { name: string; rest: number; text: string 
   hook: { name: "Hook and drag", rest: 2, text: "A full blow that ignores guarding and ends it, along with locked shields or set spears. They can't strike back, or take cover next turn." },
   ranks: { name: "Shoot in turns", rest: 2, text: "Half shoot while half load: 55% damage, even while reloading, and no reloading after." },
   hail: { name: "Hail shot", rest: 2, text: "Loose stones and scrap at the whole front row, for 65% damage each. Then reload." },
-  tend: { name: "Heal", rest: 2, text: "Return 25 men and 12 morale to a company, and half that to those beside it." },
+  tend: { name: "Heal", rest: 1, text: "Return 25 men and 12 morale to a company, and half that to those beside it." },
 };
 
 export const COMMANDS: Record<CommandId, { name: string; rest: number; text: string }> = {
@@ -136,7 +136,7 @@ export type Folk = "england" | "scotland" | "anjou" | "free";
 export const WAYS: Record<Folk, { name: string; /** On the page of one company. */ text: string; /** After "Your companies" or "Their companies", so nobody has to guess whose damage is meant. */ side: string }> = {
   england: { name: "Close order", text: "Takes 14% less damage while another company stands beside it.", side: "take 14% less damage while another company stands beside them" },
   scotland: { name: "First rush", text: "Its first blow hand to hand hits 25% harder.", side: "hit 25% harder with their first blow hand to hand" },
-  anjou: { name: "Paid soldiers", text: "Its special moves are ready a turn sooner, except healing.", side: "have special moves ready a turn sooner, except healing" },
+  anjou: { name: "Paid soldiers", text: "Its special moves are ready a turn sooner.", side: "have special moves ready a turn sooner" },
   free: { name: "Home ground", text: "Takes 7% less damage, and loses 15% less morale.", side: "take 7% less damage, and lose 15% less morale" },
 };
 export const WAY = { close: 0.86, rush: 1.25, home: 0.85, cover: 0.93 };
