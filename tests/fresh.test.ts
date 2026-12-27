@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { armiesAt, besiege, defenders, endTurn, march, muster, newCampaign, newIn, raise, relievers, run, split, transfer, type Campaign } from "../src/core/campaign";
+import { armiesAt, besiege, defenders, endTurn, fightJourney, march, muster, newCampaign, newIn, raise, relievers, run, split, transfer, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { PROVINCES } from "../src/data/realm";
+import { begin } from "../src/core/journey";
+import { mount } from "../src/ui/app";
 import { loadCampaign, saveCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
 
@@ -60,6 +62,13 @@ describe("companies raised this season, and crowded sieges, on screen", () => {
       hit(`g[data-army="${a.id}"]`); expect(side()).toMatch(/Storm Chester/); hit(".stay [data-at=mercia]"); expect(side()).toMatch(/Storm/);
       hit(".land[data-at=alba]"); hit(".land[data-at=mercia]"); hit(`aside [data-army="${a.id}"]`); expect(side()).toMatch(/Storm Chester/);
     }
+  });
+  it("R-406: a company's page names the spears that cover it, until they fall", () => {
+    const d = start(), a = led(d, "aumale"); a.companies = [a.companies.find((u) => u.type === "aumale")!, ...(["spearmen", "menatarms", "archers"] as const).map((type) => ({ id: d.nextId++, type, men: 100, arms: 0, armour: 0 }))];
+    d.turn = 0; march(d, "england", a.id, "mercia"); const j = begin(fightJourney(d)), b = j.battle!, s = b.units.find((u) => u.side === "player" && u.type === "spearmen")!, m = b.units.find((u) => u.side === "player" && u.type === "menatarms")!;
+    Object.assign(s, { row: 0, col: 0, brace: true }); Object.assign(m, { row: 0, col: 1 }); for (const u of b.units) if (u.side === "player" && u !== s && u !== m) u.row = 1; b.order = [b.units.find((u) => u.side === "player" && u.type === "archers")!.id, ...b.order.filter((x) => x !== b.units.find((u) => u.side === "player" && u.type === "archers")!.id)];
+    const page = () => { const el = document.createElement("div"); document.body.replaceChildren(el); const stop = mount(el, null, { battle: structuredClone(j), keep: () => {} }); vi.setSystemTime(Date.now() + 1000); el.querySelector<HTMLElement>(`[data-unit="${m.id}"]`)!.click(); const t = el.querySelector("aside")!.textContent!.replace(/\s+/g, " "); stop(); return t; };
+    expect(page()).toMatch(/Spears near ?Shire spears strike back for it/); Object.assign(s, { gone: "fallen", troops: 0 }); b.order = b.order.filter((x) => x !== s.id); expect(page()).not.toMatch(/Spears near/);
   });
   it("R-401: the army says so, nothing is lit, and one tap marches without them", () => {
     const d = start(), a = led(d, "aumale"); saveCampaign(store(), { campaign: d, battle: null } as never); root = document.createElement("div"); document.body.replaceChildren(root); play(root, store()); hit("[data-do=resume]");
