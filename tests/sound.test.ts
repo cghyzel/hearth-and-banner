@@ -85,7 +85,7 @@ describe("the sound button", () => {
     it("R-371: building, marching and ending a turn each have their sound, and Undo has none", async () => {
       await heard("[data-do=sound]"); expect(await heard('[data-at="york"]', "[data-go=work]")).toEqual([]);
       expect(await heard("[data-job=fortify]")).toEqual(["build"]); expect(await heard("[data-do=undo]")).toEqual([]);
-      const s = loadCampaign(store)!.campaign, a = s.armies.find((x) => x.owner === "england" && x.at === "york")!; expect(await heard(`[data-army="${a.id}"]`)).toEqual([]); expect(await heard('[data-at="northumbria"]')).toEqual(["march"]);
+      const s = loadCampaign(store)!.campaign, a = s.armies.find((x) => x.owner === "england" && x.at === "york")!; expect(await heard(`[data-army="${a.id}"]`)).toEqual([]); expect(await heard('[data-at="northumbria"]')).toEqual([]); expect(await heard("[data-do=march-here]")).toEqual(["march"]);
       expect(await heard("[data-do=end]")).toEqual([]); // it asks first
       expect(await heard("aside [data-do=end]")).toEqual(["turn"]);
     });

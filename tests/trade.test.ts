@@ -109,7 +109,7 @@ describe("leagues", () => {
   it("R-317: the other two unite against a big realm, and part when it shrinks", () => {
     const d = lopsided(); expect(leagueBar(start(), "scotland", "anjou")).toMatch(/Only against/); expect(leagueBar(d, "scotland", "england")).not.toBeNull();
     const slim = income(order(d, (x) => { x.cities.mercia.owner = x.cities.cumbria.owner = "free"; }), "london"), poor = income(d, "london"), folk = militia(d, "alba").length, theirs = militia(d, "york").length; swear(d, "scotland", "anjou"); expect(d.league).toBe("england"); expect(sworn(d, "scotland", "anjou")).toBe(true); expect(trading(d, "anjou", "scotland")).toBe(true); expect(sworn(d, "scotland", "england")).toBe(false);
-    expect(poor / slim).toBeCloseTo(2 / 3, 1); expect(income(d, "london")).toBe(poor); expect(militia(d, "alba")).toHaveLength(folk + 1); expect(militia(d, "york")).toHaveLength(theirs);
+    expect(poor / slim).toBeCloseTo(0.7, 1); expect(income(d, "london")).toBe(poor); expect(militia(d, "alba")).toHaveLength(folk + 1); expect(militia(d, "york")).toHaveLength(theirs);
     give(d, "scotland", "cumbria", "mercia"); d.armies.push({ ...structuredClone(led(d, "henry")), id: 900, at: "mercia" }); expect(() => march(d, "scotland", 900, "severn")).toThrow(/same league/);
     d.news = []; review(d); expect(d.league).toBeNull(); expect(truceLeft(d, "scotland", "anjou")).toBe(2); expect(d.news.at(-1)!.title).toMatch(/league against England is over/);
   });
@@ -183,7 +183,7 @@ describe("on the screen", () => {
   it("R-316, R-321: the attack page names the good to be won, and the word to be broken", () => {
     const d = start("scotland"); sign(d, "scotland", "england"); d.turn = 0; d.trade = []; const a = led(d, "henry"); open(d); tap(`[data-army="${a.id}"]`); tap(".land[data-at=northumbria]"); expect(side()).toContain("Wins you lead"); expect(side()).not.toContain("Breaks your trade");
     d.trade = ["england+scotland"]; open(d); tap(`[data-army="${a.id}"]`); tap(".land[data-at=northumbria]"); expect(side()).toContain("Breaks your trade"); expect(side()).toMatch(/you lose .*wool.*silver a turn.*No trade or truces for 8 seasons/);
-    const six = start("england"); give(six, "england", "wessex", "gwynedd"); const b = six.armies.find((k) => k.owner === "england" && k.at === "york")!; open(six); tap(`[data-army="${b.id}"]`); tap(".land[data-at=mercia]"); expect(side()).toMatch(/6 provinces your cities pay a third less \(−\d+ silver\)/);
+    const six = start("england"); give(six, "england", "wessex", "gwynedd"); const b = six.armies.find((k) => k.owner === "england" && k.at === "york")!; open(six); tap(`[data-army="${b.id}"]`); tap(".land[data-at=mercia]"); expect(side()).toMatch(/6 provinces your cities pay 20% less \(−\d+ silver\)/);
   });
   it("R-299, R-330: the main choice on the Talk page is along the bottom, and what can't happen isn't offered", () => {
     open(start("scotland")); tap("[data-go=realm]"); tap("[data-with=england]"); expect(root.querySelector("aside > .stay [data-trade=england]")).not.toBeNull(); expect(root.querySelector("[data-league]")).toBeNull(); expect(side()).toMatch(/“.+”/);

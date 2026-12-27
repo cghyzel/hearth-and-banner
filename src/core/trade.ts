@@ -1,4 +1,4 @@
-import { ANGER, BIG, FAITHLESS, GOODS, KEPT, PARTED, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TOLL, type Owner, type ProvinceId, type RealmId } from "../data/realm";
+import { ANGER, BIG, LEAGUE, FAITHLESS, GOODS, KEPT, PARTED, PROVINCES, PROVINCE_IDS, REALMS, REALM_IDS, TOLL, type Owner, type ProvinceId, type RealmId } from "../data/realm";
 import { RIOT, armyOf, strays, citiesOf, income, pair, seat, tell, truceLeft, whenOf, type Campaign } from "./campaign";
 
 /** Where a good comes from: a city of theirs, an independent neighbour, or a trade partner. */
@@ -12,6 +12,8 @@ const The = (r: RealmId) => REALMS[r].name;
 export const big = (c: Campaign, r: RealmId) => citiesOf(c, r).length >= BIG;
 /** R-325: merchants stay away from a big realm for as long as it has a rival left, league or no league. */
 export const shunned = (c: Campaign, r: Owner) => r !== "free" && big(c, r) && REALM_IDS.some((o) => o !== r && citiesOf(c, o).length);
+/** R-325: how much less the cities of a big realm pay: more with each province. */
+export const shunBy = (c: Campaign, r: Owner) => (shunned(c, r) ? LEAGUE.embargo[Math.min(LEAGUE.embargo.length, citiesOf(c, r).length - BIG + 1) - 1] : 0);
 /** R-326: who a realm trades with. One at a time. */
 export const partnerOf = (c: Campaign, r: RealmId) => REALM_IDS.find((o) => o !== r && c.trade.includes(pair(r, o)));
 /** A city of one of these two that the other is camped outside. */
@@ -124,7 +126,7 @@ export function swear(d: Campaign, a: RealmId, b: RealmId) {
   const bar = leagueBar(d, a, b); if (bar) no(bar);
   d.league = third(a, b); d.swore = d.turn; forget(d, a, b); lift(d, a, b);
   // Whoever has sold the player a truce keeps it.
-  if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${The(a)} and ${the(b)} keep the peace with each other now. ${free.length === 2 ? "Both will come for you, from next season." : free.length ? `${The(free[0])} will come for you from next season, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
+  if (d.league === d.you) { const free = [a, b].filter((r) => !truceLeft(d, r, d.you)); tell(d, SWORN, `${The(a)} and ${the(b)} keep the peace with each other now. ${free.length === 2 ? "Both can come for you as soon as you end this turn." : free.length ? `${The(free[0])} can come for you as soon as you end this turn, and the other when your truce ends.` : "They will come for you when your truces end."}`, { big: true }); }
 }
 const lift = (d: Campaign, a: RealmId, b: RealmId) => { for (const p of PROVINCE_IDS) { const x = d.cities[p], by = x.siege && d.armies.find((k) => k.id === x.siege!.army); if (by && [a, b].includes(by.owner as RealmId) && [a, b].includes(x.owner as RealmId)) { x.siege = null; if ([a, b].includes(d.you)) tell(d, `The siege of ${PROVINCES[p].city} is lifted`, "Friends now, for as long as it lasts.", { at: p }); } } strays(d); };
 
@@ -167,7 +169,7 @@ export function stakes(c: Campaign, r: RealmId, p: ProvinceId, camp = false): St
   if (camp) x.siege = { army: -1, turns: 1, on: d.turn }; else Object.assign(x, { owner: r, siege: null, unrest: Math.min(70, x.unrest) });
   if (big(d, r)) d.trade = d.trade.filter((k) => !k.split("+").includes(r));
   const pays = (k: Campaign) => citiesOf(c, r).reduce((n, q) => n + income(k, q), 0);
-  return { lost: goodsOf(c, r).map((g) => g.p).filter((q) => !has(d, r, q)), silver: Math.max(0, tolls(c, r) - tolls(d, r)), shun: Math.max(0, shunned(d, r) && !shunned(c, r) ? pays(c) - pays(d) : 0) };
+  return { lost: goodsOf(c, r).map((g) => g.p).filter((q) => !has(d, r, q)), silver: Math.max(0, tolls(c, r) - tolls(d, r)), shun: Math.max(0, shunBy(d, r) > shunBy(c, r) ? pays(c) - pays(d) : 0) };
 }
 /** R-320: what the player had before the others moved, told as news if it no longer comes, and why. */
 export const holdings = (c: Campaign) => ({ goods: goodsOf(c, c.you).map((g) => g.p), silver: tolls(c, c.you) });

@@ -28,7 +28,7 @@ export const PROVINCES: Record<ProvinceId, Province> = {
   alba: { name: "Alba", city: "Perth", owner: "scotland", pop: 26, dev: 2, fort: 1, unrest: 5, near: ["lothian"], home: "somerled", note: "One road in, and it's a long one." },
   lothian: { name: "Lothian", city: "Edinburgh", owner: "scotland", pop: 24, dev: 2, fort: 3, unrest: 5, near: ["alba", "cumbria", "northumbria"], home: "henry", note: "A rock with a castle on it, and Scotland behind it." },
   cumbria: { name: "Cumbria", city: "Carlisle", owner: "scotland", pop: 18, dev: 2, fort: 2, unrest: 20, near: ["lothian", "northumbria", "mercia"], home: "fergus", note: "It changes hands so often that the bells have two tunes." },
-  northumbria: { name: "Northumbria", city: "Durham", owner: "england", pop: 16, dev: 2, fort: 2, unrest: 10, near: ["lothian", "cumbria", "york"], home: "espec", note: "Walter Espec's castle at Wark watched the Tweed, until the Scots starved it out." },
+  northumbria: { name: "Northumbria", city: "Durham", owner: "england", pop: 16, dev: 2, fort: 2, unrest: 10, near: ["lothian", "cumbria", "york"], home: "espec", note: "Walter Espec's castle at Wark watches the Tweed, and the Scots mean to starve it out." },
   york: { name: "Yorkshire", city: "York", owner: "england", pop: 22, dev: 2, fort: 1, unrest: 10, near: ["northumbria", "mercia"], home: "aumale", note: "Wool, grain, and forty farms with long memories." },
   mercia: { name: "Mercia", city: "Chester", owner: "free", pop: 26, dev: 2, fort: 2, unrest: 15, near: ["cumbria", "york", "gwynedd", "severn", "london"], home: "ranulf", note: "Its earl has sworn to everybody, at one time or another." },
   gwynedd: { name: "Gwynedd", city: "Bangor", owner: "free", pop: 14, dev: 1, fort: 2, unrest: 15, near: ["mercia", "severn"], home: "cadwaladr", note: "Mountains, and people who know every one of them." },
@@ -98,10 +98,10 @@ export const HOUSES: Record<House, { short: string; realm: Owner | null; age: nu
   miles: { short: "Miles", realm: null, age: 41, talent: "raider", oath: "I've changed sides once. It gets no easier. Lead on.", heirs: [["Roger of Hereford", "Roger", "It was a hunting arrow, they say. I'll be careful of friends."], ["Walter of Hereford", "Walter", "My brother's gone to the monks. You have me."]] },
   mabel: { short: "Mabel", realm: null, age: 43, talent: "steward", oath: "I've had a king in my cellar. You don't frighten me.", heirs: [["Maud of Gloucester", "Maud", "She left me the keys, and a list of who mustn't have them."]] },
   ranulf: { short: "Ranulf", realm: null, age: 41, talent: "siege", oath: "Of course I'll swear. I'm very good at it.", heirs: [["Hugh of Chester", "Hugh", "Father swore to everybody. I've had to write them all letters."]] },
-  cadwaladr: { short: "Cadwaladr", realm: "free", age: 38, talent: "hardy", oath: "My brother took my land. Help me look at him from higher up.", heirs: [["Cadfan ap Cadwaladr", "Cadfan", "I know the passes, and which cousin is waiting in each."]] },
+  cadwaladr: { short: "Cadwaladr", realm: "free", age: 38, talent: "hardy", oath: "My brother has the most land. Help me look at him from higher up.", heirs: [["Cadfan ap Cadwaladr", "Cadfan", "I know the passes, and which cousin is waiting in each."]] },
   strongbow: { short: "Strongbow", realm: null, age: 37, talent: "raider", oath: "The king won't have me, and Ireland can wait. I'm yours.", heirs: [] },
 };
-type Coming = { who: House; when: [season: "summer" | "winter", year: number]; /** Whom they come to: a realm, whoever holds a province, or the smallest realm. */ to: RealmId | ProvinceId | "smallest"; /** Whom they go to if nobody holds that place. */ or?: RealmId; title: string; text: string };
+type Coming = { who: House; when: [season: "summer" | "winter", year: number]; /** Whom they come to: a realm, whoever holds a province, or the smallest realm. */ to: RealmId | ProvinceId | "smallest"; /** Whom they go to if nobody holds that place. */ or?: RealmId; title: string; text: string; /** Said when the game has gone another way. */ also?: string };
 /** R-344: generals who come through real events. What really happened is told first, and the offer follows. */
 export const COMING: Coming[] = [
   { who: "matilda", when: ["winter", 1138], to: "england", title: "The queen takes Dover", text: "Queen Matilda shut Dover in from the land while ships from Boulogne closed the sea. The castle gave up. She'd like another." },
@@ -110,7 +110,7 @@ export const COMING: Coming[] = [
   { who: "somerled", when: ["summer", 1140], to: "scotland", title: "Ships from Argyll", text: "Somerled has married the King of the Isles' daughter, and has more ships than he has work for." },
   { who: "ranulf", when: ["winter", 1140], to: "mercia", or: "anjou", title: "Lincoln taken by a trick", text: "Ranulf of Chester's wife went to call on the ladies at Lincoln castle. He came to fetch her home, and kept the castle." },
   { who: "ypres", when: ["summer", 1141], to: "england", title: "The queen's Flemings", text: "Stephen is a prisoner, and most of his friends have gone home. William of Ypres and his Flemings have not." },
-  { who: "mabel", when: ["winter", 1141], to: "anjou", title: "A king for an earl", text: "Robert of Gloucester has been captured. His countess, Mabel, had charge of King Stephen, and the two wives arranged the exchange." },
+  { who: "mabel", when: ["winter", 1141], to: "anjou", title: "A king for an earl", text: "Robert of Gloucester has been captured. His countess, Mabel, had charge of King Stephen, and the two wives arranged the exchange.", also: "Robert of Gloucester's countess has held castles and guarded a king's ransom. She'd sooner have an army of her own than wait for news." },
   { who: "strongbow", when: ["winter", 1166], to: "smallest", title: "An exiled king at Bristol", text: "Diarmait of Leinster is looking for soldiers, and Richard de Clare is looking for a fortune. He might be had for less than a kingdom." },
 ];
 export const HOUSE_IDS = Object.keys(HOUSES) as House[];
@@ -146,7 +146,7 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1139, "24 June 1139", "Two bishops arrested", "A brawl breaks out at Stephen's court in Oxford. He arrests the bishops of Salisbury and Lincoln, and takes their castles. The Church doesn't forget it."),
   e("winter", 1139, "30 September 1139", "A guest at Arundel", "The Empress Matilda lands with 140 knights to claim her father's crown. She isn't visiting."),
   e("winter", 1139, "20 March 1140", "Dark at dinner", "The sun goes out in mid-afternoon. The monks of Peterborough write that people lit candles to eat by."),
-  e("summer", 1140, "1140", "Talks about talks", "Stephen's brother Henry, the Bishop of Winchester, sits both sides down together. Stephen won't have the terms, and everybody goes back to the war."),
+  e("summer", 1140, "1140", "Talks near Bath", "Stephen's brother Henry, the Bishop of Winchester, sits both sides down together. Stephen won't have the terms, and everybody goes back to the war."),
   e("winter", 1140, "2 February 1141", "The king is taken", "Stephen fights on foot at Lincoln, and loses. He is kept at Bristol, later in chains."),
   e("summer", 1141, "24 June 1141", "London shuts her out", "The Empress asks the Londoners for money before she is even crowned. They ring the bells and chase her out at dinner."),
   e("summer", 1141, "2 August 1141", "Winchester burns", "The bishop's men set fire to Winchester. It was the bishop's city."),
@@ -161,7 +161,7 @@ export const CHRONICLE: Entry[] = [
   e("summer", 1144, "September 1144", "An arrow at Burwell", "Geoffrey de Mandeville, the earl in the abbey, attacks a royal castle in the Fens and is hit by an arrow. He dies of it, and no churchyard will have him."),
   e("winter", 1144, "24 December 1144", "Edessa falls", "Zengi of Mosul takes the Christian city of Edessa. It is a long way off, but the news will empty a good many castles."),
   e("summer", 1145, "1145", "The castle at Faringdon", "Earl Robert builds a new castle, and Stephen takes it. It was his son Philip's idea. Philip now joins the king."),
-  e("winter", 1145, "31 March 1146", "Crosses at Vézelay", "Bernard of Clairvaux preaches a new crusade in a field, because the church is too small. The King of France is the first to sign up."),
+  e("winter", 1145, "31 March 1146", "Crosses at Vézelay", "Bernard of Clairvaux preaches a new crusade in a field, because the church is too small. The King of France is the first to take the cross."),
   e("summer", 1146, "August 1146", "The earl asks a favour", "Ranulf, Earl of Chester, asks Stephen for help against the Welsh. Stephen has him put in chains until he gives his castles back."),
   e("winter", 1146, "Early 1147", "Trouble at York", "The Pope removes William, the Archbishop of York. William's friends have burned Fountains Abbey, which didn't help his case."),
   e("summer", 1147, "May 1147", "The fleet at Dartmouth", "Crusaders from England, Flanders and the Rhine sail for the Holy Land. They stop on the way to help the King of Portugal take Lisbon, and many of them stay."),
@@ -265,5 +265,5 @@ export const BIG = 6;
 export const TOLL = 10, FAITHLESS = 8, /** Unrest in every city of whoever does it. */ ANGER = 10;
 /** Seasons a rival keeps a new agreement at least, and seasons before two realms that parted openly will trade again. */
 export const KEPT = 2, PARTED = 4;
-/** R-317: while a league stands, its cities turn out this many more companies of townsfolk, and the big realm's pay this much less. */
-export const LEAGUE = { help: 1, embargo: 1 / 3 };
+/** R-317: while a league stands, its cities turn out this many more companies of townsfolk, and a big realm's pay this much less at 6, 7 and 8 provinces. */
+export const LEAGUE = { help: 1, embargo: [0.2, 0.3, 0.4] };

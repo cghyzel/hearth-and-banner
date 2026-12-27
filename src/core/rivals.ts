@@ -1,6 +1,6 @@
 import { HOUSE_IDS, PROVINCES, REALM_IDS, type ProvinceId, type RealmId } from "../data/realm";
 import { UNITS, unitOf, type TypeId } from "../data/units";
-import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, join, joinBar, breakers, random, ransom, refillOne, seat, setTax,
+import { FULL, MOST, MAX_RAISE, WAGES, armiesAt, askOath, balance, besiege, callUp, court, citiesOf, defenders, garrison, equip, equipCost, feast, generals, hunger, jobs, march, might, relieve, relievers, shutIn, armyOf, raise, raises, muster, campAt, penned, join, joinBar, breakers, random, ransom, refillOne, setTax,
   startWork, transfer, unrestChange, watch, tell, lordName, isWinter, type Army, type Campaign } from "./campaign";
 import { deal, giveNotice, peace, trading, wares } from "./trade";
 
@@ -11,6 +11,8 @@ const SIEGE = 0.65;
 const SURE = 1.4;
 /** How much stronger it wants to be before it goes for a camp outside its walls. */
 const RELIEF = 1.4, /** And once the city has starved for two seasons. */ DESPERATE = 1.1;
+/** R-377: several armies shut in together come out sooner, one after another. */
+const TOGETHER = 0.25;
 /** How much more it wants before leaving a threatened city empty, and before marching in winter. */
 const RISK = 1.5, SNOW = 0.15;
 /** How much surer it wants to be before it ends a trade, for each good the partner sends. */
@@ -55,7 +57,7 @@ function manage(d: Campaign, r: RealmId) {
       else if (d.turn - (l.since ?? 0) >= 4 && random(d) < 0.3) { Object.assign(l, { state: "court", holder: undefined, asked: 0 }); tell(d, `${lordName(d, h)} is gone`, "The cell is empty and so is the gaoler's house. Prisoners kept long enough find a way home.", { who: h, big: true }); }
     }
     if (l.state === "captive" && l.holder === r) { if (l.asked >= 2 && l.owner !== r && attempt(() => ransom(d, h))) continue; attempt(() => askOath(d, r, h)); }
-    if (l.state === "court" && l.owner === r && d.silver[r] > UNITS[h].price + 45 && balance(d, r) > UNITS[h].general!.wage!) { const at = seat(d, r); if (at) attempt(() => callUp(d, r, h, at)); }
+    if (l.state === "court" && l.owner === r && d.silver[r] > UNITS[h].price + 45 && balance(d, r) > UNITS[h].general!.wage!) { const at = court(d, r); if (at && l.rested !== d.turn) attempt(() => callUp(d, r, h, at)); }
   }
   for (const p of citiesOf(d, r)) { const n = d.cities[p].unrest; if (n > 60 && d.silver[r] > 200) attempt(() => feast(d, r, p)); setTax(d, r, p, n > 45 ? 0 : n < 12 ? 2 : 1); }
   // Unless somebody dangerous is next door, some turns the cities get the silver first.
@@ -109,7 +111,7 @@ function command(d: Campaign, r: RealmId, a: Army) {
   const targets = all.filter((t) => !t.partner);
   const risky = !a.base && alone && danger(d, r, a.at) > 0.9 * might(defenders(d, a.at).filter((u) => !a.companies.some((k) => k.id === u.id)));
   // R-334: a camp outside one of its own cities comes first, if it can be beaten. From next door, only when its own city is safe.
-  const camp = [a.at, ...near].filter((p) => relievers(d, r, p).includes(a) && (d.cities[p].owner === r || !trading(d, r, campAt(d, r, p)!.owner as RealmId)) && (p === a.at || !risky) && (d.cities[p].owner === r || !giant || campAt(d, r, p)!.owner === giant)).map((p) => ({ p, odds: (mine * (p === a.at ? 1 - shutIn(d, a) : 1)) / Math.max(1, might(armyOf(d, d.cities[p].siege!.army)!.companies)) })).filter((t) => t.odds > (d.cities[t.p].owner !== r ? RELIEF + ABROAD : hunger(d, d.cities[t.p]) >= 2 ? DESPERATE : RELIEF)).sort((x, y) => y.odds - x.odds)[0];
+  const camp = [a.at, ...near].filter((p) => relievers(d, r, p).includes(a) && (d.cities[p].owner === r || !trading(d, r, campAt(d, r, p)!.owner as RealmId)) && (p === a.at || !risky) && (d.cities[p].owner === r || !giant || campAt(d, r, p)!.owner === giant)).map((p) => ({ p, odds: (mine * (p === a.at ? 1 - shutIn(d, a) : 1)) / Math.max(1, might(armyOf(d, d.cities[p].siege!.army)!.companies)) })).filter((t) => t.odds > (d.cities[t.p].owner !== r ? RELIEF + ABROAD : (hunger(d, d.cities[t.p]) >= 2 ? DESPERATE : RELIEF) - (t.p === a.at ? TOGETHER * Math.min(2, armiesAt(d, a.at, r).length - 1) : 0))).sort((x, y) => y.odds - x.odds)[0];
   if (camp && a.companies.length >= 3 && attempt(() => relieve(d, r, a.id, camp.p))) return;
   // R-282: nobody sits outside hungry walls for ever.
   if (penned(d, a)) return; // R-280: nobody marches out past a camp.

@@ -14,7 +14,7 @@ export type Journey = Purse & {
   /** A battle from the campaign, with its own enemy and ground. */
   custom?: Custom;
 };
-export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean; /** The city defended has nowhere for its generals to run. */ cornered?: boolean; /** R-334: a fight over a besiegers' camp, not a city. */ camp?: boolean; /** Whose colours each side wears: yours, then theirs. */ sides?: [string, string]; /** R-272: how likely the captains are to hold, when defending. */ hope?: number; /** R-362: whom the other side keeps in reserve. */ spare?: Placement[] };
+export type Custom = Scenario & { late: boolean; attacking: boolean; /** Nobody has a general here, so nobody has to lead. */ leaderless: boolean; /** The city defended has nowhere for its generals to run. */ cornered?: boolean; /** R-334: a fight over a besiegers' camp, not a city. */ camp?: boolean; /** Whose colours each side wears: yours, then theirs. */ sides?: [string, string]; /** R-386: walls still standing at the city, so that they can be drawn. */ walls?: number; /** R-272: how likely the captains are to hold, when defending. */ hope?: number; /** R-362: whom the other side keeps in reserve. */ spare?: Placement[] };
 
 const FULL = 100;
 /** R-80: hired companies arrive a little short of full strength. */
@@ -324,7 +324,7 @@ export function whyLost(j: Journey): string {
   if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow or a gun can reach him.`);
   if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);
   const refilled = lost.some((u) => u !== first && u.col === first.col && u.row === 0);
-  if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. A reserve can step into any gap in the front."
+  if (!reasons.length) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. Move a back-row company into the gap."
     : "The rest went one after another. Guard whoever they're all hitting, and set your own companies on one of theirs together."}`);
   if (j.line.length <= foes - 3 && j.silver + helped(j) >= Math.min(...j.forHire.map((t) => UNITS[t].price))) reasons.splice(1, 0, `You had ${j.line.length} companies against ${foes}. Numbers tell, so fill another slot before you improve anyone.`);
   return reasons.slice(0, 2).join(" ");

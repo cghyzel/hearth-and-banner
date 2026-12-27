@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { joined, joining, GROWN, draws, oathChance, GENTLE, dismiss, keeperIn, garrison, refund, stopWork, room, armyName, drilled, FORGE, hire, join, joinBar, muster, raisePrice, rank, rest, sendHome, split, strays, SUPPLY, toNextStar, upkeep, wagesOf, WAGES, SIEGED, campAt, relieve, relievers, armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
+import { late, joined, joining, GROWN, draws, oathChance, GENTLE, dismiss, keeperIn, garrison, refund, stopWork, room, armyName, drilled, FORGE, hire, join, joinBar, muster, raisePrice, rank, rest, sendHome, split, strays, SUPPLY, toNextStar, upkeep, wagesOf, WAGES, SIEGED, campAt, relieve, relievers, armiesAt, armyOf, askOath, autoFight, balance, besiege, buyTruce, callOff, callUp, citiesOf, defenders, endTurn, equip, equipCost, feast, fightJourney, finish, income, jobs, lordName, playOn, march, might, newCampaign, order, raise, raises, ransom, refillOne,
   run, setTax, startWork, transfer, truceLeft, unrestCauses, trucePrice, unrestChange, walls, whenOf, yearOf, yieldCity, letGo, penned, leaving, prospects, shutIn, raising, holding, chances, feastCost, watch, exposed, brewing, fame, marchLoss, strain, militia, MOST, RAISE_MEN, type Campaign } from "../src/core/campaign";
 import { rival } from "../src/core/rivals";
 import { autoBattle, begin, lineProblem } from "../src/core/journey";
-import { BUILDINGS, CHRONICLE, DEVELOP, END_TURN, HAPPENINGS, HOUSE_IDS, HOUSES, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, chronicle, realRulers, turnAt, type ProvinceId, type RealmId } from "../src/data/realm";
+import { BUILDINGS, CHRONICLE, DEVELOP, END_TURN, HAPPENINGS, HOUSE_IDS, HOUSES, PROVINCES, PROVINCE_IDS, REALM_IDS, TO_WIN, chronicle, realRulers, turnAt, type House, type ProvinceId, type RealmId } from "../src/data/realm";
 import { UNITS, unitOf } from "../src/data/units";
 import { adrift, brink, waiting, gaps, legalActions, current, perform, createBattle, damage, restOf, typeOf } from "../src/core/battle";
 import { company, scene as ground, setColours } from "../src/art/figures";
@@ -19,6 +19,8 @@ const led = (c: Campaign, who: string) => c.armies.find((a) => a.companies.some(
 const turn = (d: Campaign) => { endTurn(d); while (d.fight) finish(d, autoBattle(begin(fightJourney(d)))); };
 /** R-352: an army camped outside a city, having come from the province it stood in. */
 const camped = (d: Campaign, who: string, p: ProvinceId, turns = 1, on = d.turn) => { const a = led(d, who); a.base = a.at; a.at = p; d.cities[p].siege = { army: a.id, turns, on }; return a; };
+/** R-376: a campaign in which this general comes without delay. */
+const prompt = (h: House) => Array.from({ length: 99 }, (_, i) => i + 5).find((n) => !late(start("england", n), h))!;
 const calm = (d: Campaign) => { for (const r of REALM_IDS) if (r !== d.you) for (const a of d.armies) if (a.owner === r) a.companies.length = 1; };
 
 describe("campaign", () => {
@@ -138,7 +140,7 @@ describe("sieges and storms", () => {
   });
   it("R-247: a city can be yielded, and the army gets away", () => {
     const d = start(), a = led(d, "espec"), men = a.companies.reduce((n, u) => n + u.men, 0); d.fight = { at: "northumbria", from: "lothian", army: led(d, "henry").id, side: "def", seed: 1, rain: false }; d.todo = [];
-    yieldCity(d); expect(d.cities.northumbria).toMatchObject({ owner: "scotland", breach: true }); expect(a.at).toBe("york"); expect(a.companies.reduce((n, u) => n + u.men, 0)).toBe(men);
+    yieldCity(d); expect(d.cities.northumbria).toMatchObject({ owner: "scotland", breach: false }); expect(a.at).toBe("york"); expect(a.companies.reduce((n, u) => n + u.men, 0)).toBe(men);
   });
   it("R-247: a stormed city isn't lost before it starts", () => {
     let held = 0, all = 0;
@@ -463,7 +465,7 @@ describe("holding a city", () => {
     const d = attacked(), a = led(d, "espec"); while (a.companies.length < 7) a.companies.push({ id: d.nextId++, type: "spearmen", men: 90, arms: 0, armour: 0 });
     const j = begin(fightJourney(d)), b = j.battle!, dead = b.units.find((u) => u.side === "player" && u.id !== b.order[0] && !UNITS[u.type].general)!; dead.gone = "fallen"; dead.troops = 0; b.order = b.order.filter((id) => id !== dead.id); while (current(b).side !== "player") b.order = [...b.order.slice(1), b.order[0]];
     const el = document.createElement("div"); document.body.append(el); let last = j; const stop = mount(el, null, { battle: j, keep: (x) => { last = x; } }); vi.setSystemTime(Date.now() + 1000);
-    const press = (q: string) => { const e = el.querySelector<HTMLElement>(q); if (!e) throw new Error(`no ${q}`); e.click(); }; expect(el.querySelector("[data-do=bring]")!.textContent).toMatch(/Reserve: \d/); press("[data-do=bring]"); const n = waiting(b, "player").length; press("[data-who]"); if (el.querySelector("[data-bring]")) press("[data-bring]");
+    const press = (q: string) => { const e = el.querySelector<HTMLElement>(q); if (!e) throw new Error(`no ${q}`); e.click(); }; expect(el.querySelector("[data-do=bring]")!.textContent).toMatch(/Send in a reserve/); press("[data-do=bring]"); const n = waiting(b, "player").length; press("[data-who]"); if (el.querySelector("[data-bring]")) press("[data-bring]");
     expect(waiting(last.battle!, "player")).toHaveLength(n - 1); stop(); el.remove(); vi.useRealTimers(); vi.unstubAllGlobals();
   });
 });
@@ -509,7 +511,7 @@ describe("what the UI critic and the historian changed", () => {
     const d = start(); expect(oathChance(d, "matilda", "anjou")).toBe(0); expect(oathChance(d, "matilda", "england")).toBeGreaterThan(0); d.lords.matilda.gen = 2; expect(oathChance(d, "matilda", "anjou")).toBeGreaterThan(0);
   });
   it("R-367: Ranulf joins whoever holds Chester, or the Angevins", () => {
-    const joins = (who: RealmId | "free") => { const d = start(); calm(d); d.cities.mercia.owner = who; d.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; for (const h of HOUSE_IDS) if (h !== "ranulf" && d.lords[h].state === "away") d.lords[h].state = "court"; d.turn = turnAt("winter", 1140) - 1; d.todo = ["close"]; run(d); expect(d.turn).toBe(turnAt("winter", 1140)); return d.callers.some((x) => x.who === "ranulf") ? "england" : d.lords.ranulf.owner; };
+    const joins = (who: RealmId | "free") => { const d = start("england", prompt("ranulf")); calm(d); d.cities.mercia.owner = who; d.truce = { "anjou+england": 99, "england+scotland": 99, "anjou+scotland": 99 }; for (const h of HOUSE_IDS) if (h !== "ranulf" && d.lords[h].state === "away") d.lords[h].state = "court"; d.turn = turnAt("winter", 1140) - 1; d.todo = ["close"]; run(d); expect(d.turn).toBe(turnAt("winter", 1140)); return d.callers.some((x) => x.who === "ranulf") ? "england" : d.lords.ranulf.owner; };
     expect(joins("free")).toBe("anjou"); expect(joins("scotland")).toBe("scotland"); expect(joins("england")).toBe("england");
   });
 });
@@ -526,7 +528,7 @@ describe("what the gamer and the min-maxer changed", () => {
     expect(() => ransom(d, "henry")).toThrow(/next season/); d.turn++; ransom(d, "henry"); expect(d.lords.henry.state).toBe("court");
   });
   it("R-370: the upkeep shown before hiring or joining is what is paid after", () => {
-    const d = start(); calm(d); turn(d); d.silver.england = 500; const more = joining(d, "england", "matilda"), was = wagesOf(d, "england"); hire(d, "england", "matilda", "london"); expect(wagesOf(d, "england") - was).toBe(more);
+    const d = start("england", prompt("matilda")); calm(d); turn(d); d.silver.england = 500; const more = joining(d, "england", "matilda"), was = wagesOf(d, "england"); hire(d, "england", "matilda", "london"); expect(wagesOf(d, "england") - was).toBe(more);
     const q = led(d, "matilda"), a = led(d, "aumale"); q.at = a.at; const saves = joined(d, q, a), now = wagesOf(d, "england"); join(d, "england", q.id, a.id); expect(now - wagesOf(d, "england")).toBe(saves); expect(saves).toBeGreaterThan(0);
   });
   it("R-334: an army shut in an angry city still breaks out when it is much stronger", () => {
@@ -561,7 +563,7 @@ describe("generals and armies", () => {
     expect(blow(line("archers"))).toBeLessThan(blow(line("espec")));
   });
   it("R-344: real people arrive by real events, wait three seasons, and then go elsewhere", () => {
-    const d = start(); calm(d); expect(d.lords.matilda.state).toBe("away"); turn(d); expect(d.turn).toBe(1); expect(d.callers.map((k) => k.who)).toEqual(["matilda"]); expect(d.news.some((n) => n.title === "The queen takes Dover")).toBe(true);
+    const d = start("england", prompt("matilda")); calm(d); expect(d.lords.matilda.state).toBe("away"); turn(d); expect(d.turn).toBe(1); expect(d.callers.map((k) => k.who)).toEqual(["matilda"]); expect(d.news.some((n) => n.title === "The queen takes Dover")).toBe(true);
     const e = structuredClone(d); e.silver.england = 500; hire(e, "england", "matilda", "london"); expect(e.silver.england).toBe(500 - UNITS.matilda.price); expect(led(e, "matilda")).toMatchObject({ owner: "england", at: "london" }); expect(e.callers).toEqual([]); expect(() => hire(e, "england", "ypres", "london")).toThrow(/waiting/);
     for (let i = 0; i < 3 && !d.over; i++) { calm(d); turn(d); } expect(d.lords.matilda.owner).not.toBe("england"); expect(d.callers.some((k) => k.who === "matilda")).toBe(false);
   });
@@ -650,7 +652,7 @@ describe("campaign screens", () => {
     begun(); const a = now().campaign.armies.find((k) => k.owner === "england" && k.companies.length > 2)!, [x, y] = a.companies.slice(-2).map((u) => u.id), n = a.companies.length;
     hit(`g[data-army="${a.id}"]`); hit("[data-go=split]"); const button = () => root.querySelector<HTMLButtonElement>("[data-do=split]")!; expect(button().disabled).toBe(true);
     for (const u of a.companies) hit(`[data-company="${u.id}"]`); expect(button().disabled).toBe(true);
-    for (const u of a.companies) if (![x, y].includes(u.id)) hit(`[data-company="${u.id}"]`); expect(button().textContent).toMatch(/\+\d+ silver/); hit("[data-do=split]");
+    for (const u of a.companies) if (![x, y].includes(u.id)) hit(`[data-company="${u.id}"]`); expect(button().textContent).toMatch(/−\d+ silver a turn more/); hit("[data-do=split]");
     const l = now().campaign.armies, b = l.at(-1)!; expect(b.companies.map((u) => u.id)).toEqual([x, y]); expect(l.find((k) => k.id === a.id)!.companies).toHaveLength(n - 2); expect(b).toMatchObject({ at: a.at, acted: false });
   });
   it("R-358: the work page can stop what is being built", () => {

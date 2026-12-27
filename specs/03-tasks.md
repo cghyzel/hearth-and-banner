@@ -47,3 +47,4 @@
 | Second thoughts | Work can be stopped and armies split (R-358, R-359) | Owner's requests. |
 | Normal made gentler | The other realms collect 15% less (R-365) | The new rules favour whoever defends, and outright wins had almost gone. |
 | Five playtesters | Developing pays more, refills take people, true upkeep on every offer, sieges keep their general, empty armies leave the map (R-363 to R-370) | One round with a UI critic, a historian, a min-maxer, a gamer and a QA tester. |
+| Eleven playtesters | True figures for silver everywhere, a tap on your own city only looks, a general can't fight twice in a season, walls in the picture, a gentler sixth province (R-372 to R-386) | One round with all eleven reviewers. |

@@ -311,7 +311,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-321** The attack page SHALL say which new good winning the city would bring.
 - **R-322** With trade and treaties, computer campaigns SHALL end closer than without them: fewer realms at 8 provinces, and a smaller gap between first and second.
 - **R-323** A campaign saved before there was trade SHALL go on.
-- **R-325** WHILE a realm holds 6 provinces or more and has a rival left, its cities SHALL pay a third less, whether or not there is a league.
+- **R-325** WHILE a realm holds 6 provinces or more and has a rival left, its cities SHALL pay a fifth less at 6, 30% less at 7 and 40% less at 8 or more, whether or not there is a league.
 - **R-326** Each realm SHALL have one trade partner at a time. Two realms SHALL NOT sign while either besieges the other, nor for 4 seasons after either takes a city from the other. Whatever stands in the way SHALL be said, with the date it ends where there is one.
 - **R-327** The attack page SHALL say, first and in figures, which goods and how much silver the attack or the siege would cost.
 - **R-328** A truce SHALL cost double while the other side is camped outside one of the buyer's cities, and SHALL NOT be sold by realms sworn against the buyer.
@@ -359,7 +359,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-364** A besieging army SHALL NOT lose its only general or drop below 3 companies by order. One army at a time SHALL besiege a city. An army with nobody left SHALL leave the map. The siege button SHALL say when a general inside keeps hunger away.
 - **R-365** On Normal, the other realms SHALL collect 15% less from a city than the player would. The page where a realm is chosen SHALL say so.
 - **R-366** The cost shown for each army SHALL add up to what all the armies cost. The news SHALL put losses and riots first.
-- **R-367** Queen Matilda SHALL NOT swear to anybody but Stephen; her heirs may. Ranulf of Chester SHALL join whoever holds Chester, or the Angevins if nobody does.
+- **R-367** Queen Matilda SHALL NOT swear to anybody but Stephen, nor Robert of Gloucester to anybody but his sister while she holds a city; their heirs may. Ranulf of Chester SHALL join whoever holds Chester, or the Angevins if nobody does.
 - **R-368** Each development level SHALL add a quarter to the silver a city pays.
 - **R-369** Refilling a company SHALL take people from the city it stands in, at the same rate as raising one. A prisoner asked for an oath SHALL NOT be ransomed in the same season.
 - **R-370** The game SHALL say what a general really adds to upkeep before the player takes them on, and what joining two armies saves.
@@ -371,3 +371,21 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-305** A general lost, a battle won and a battle lost SHALL each have a sound of their own.
 - **R-371** The campaign map SHALL have the same Sound button, sharing the battle screen's choice. WHEN sound is on, ending a turn SHALL ring a church bell, moving an army SHALL be heard marching, and starting work on a city, its walls or a building SHALL be heard as a mallet. Refused orders, crafts and Undo SHALL be silent. (The owner picked each sound.)
 - **R-306** WHEN a sound cannot be loaded or played, the game SHALL carry on without it.
+
+### What eleven playtesters changed
+
+- **R-372** A city SHALL be defended by its two generals with the most stars, and SHALL say how many companies inside won't fight.
+- **R-373** A general sent to court SHALL NOT take the field again until the next season. Nobody SHALL be raised or sent out in a besieged city.
+- **R-374** WHEN a city is yielded, its walls SHALL stay whole.
+- **R-375** WHEN the player beats off an attack, the news SHALL name any general captured. Two attacks on one city in a season SHALL be told once, in order. Losing a city SHALL say what it paid.
+- **R-376** Generals SHALL arrive up to two seasons after the event that brings them, differently in each campaign. Mabel of Gloucester SHALL offer to serve whomever her husband serves.
+- **R-377** Rivals' armies shut in a city together SHALL break out at closer odds than one alone.
+- **R-378** WHEN an army without a general is beaten, the game SHALL say that it is gone, show what went wrong, and give the last word to a company that was there.
+- **R-379** WHEN an army is chosen, a tap on one of the player's own cities SHALL show the city and offer to march there. Only that button, or a second tap, SHALL march.
+- **R-380** The raise page SHALL show what one more company really does to the silver each turn, and warn when the city would lose the people it needs to develop.
+- **R-381** News of losses and danger SHALL have a red edge.
+- **R-382** In a city close to riot, whatever calms it SHALL come first on the page.
+- **R-383** Refilling SHALL say how many stars the fresh men will cost.
+- **R-384** WHILE somebody waits in reserve, a tap on a gap SHALL offer the reserve first, and the acting company second.
+- **R-385** The map SHALL show at most two armies and a count where four or more stand together, and SHALL draw its words over everything else.
+- **R-386** Battles at a walled city SHALL show the wall. Households with crossbows SHALL pierce armour as crossbows do.

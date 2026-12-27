@@ -98,10 +98,10 @@ const HOUSEHOLDS = {
   light: { kind: "riders", job: "Rides down bowmen", beats: ["shooters"], reach: "melee", attack: 23, armour: 11, speed: 14, morale: 84, mounted: true, skill: "charge", note: "Light riders, quick but not sturdy. They ride round to anyone left uncovered." },
   knights: { kind: "riders", job: "Rides down bowmen", beats: ["shooters"], reach: "melee", attack: 24, armour: 17, speed: 12, morale: 92, mounted: true, skill: "charge", note: "A household of knights. They ride round to anyone left uncovered." },
   bows: { kind: "shooters", job: "Shoots down axemen", beats: ["blades"], reach: "ranged", attack: 20, armour: 6, speed: 12, morale: 80, skill: "picked", note: "Bow company. Best in the back row." },
-  crossbows: { kind: "shooters", job: "Pierces armour", beats: ["shields"], reach: "ranged", attack: 23, armour: 8, speed: 9, morale: 82, skill: "aimed", note: "Crossbow company. Best in the back row. Their bolts ignore half of any armour." },
+  crossbows: { kind: "shooters", job: "Pierces armour", beats: ["shields"], reach: "ranged", attack: 23, armour: 8, speed: 9, morale: 82, skill: "aimed", pierce: 0.5, note: "Crossbow company. Best in the back row. Their bolts ignore half of any armour." },
   axes: { kind: "blades", job: "Breaks shields", beats: ["shields"], reach: "melee", attack: 25, armour: 11, speed: 11, morale: 74, skill: "cleave", note: "Axe company. Wants the front." },
   spears: { kind: "spears", job: "Stops horses", beats: ["riders"], reach: "reach", attack: 20, armour: 14, speed: 11, morale: 84, skill: "brace", note: "Spear company. Strongest in the front row, but they strike from the back too." },
-} satisfies Record<string, Pick<UnitType, "kind" | "job" | "beats" | "reach" | "attack" | "armour" | "speed" | "morale" | "mounted" | "skill" | "note">>;
+} satisfies Record<string, Pick<UnitType, "kind" | "job" | "beats" | "reach" | "attack" | "armour" | "speed" | "morale" | "mounted" | "skill" | "pierce" | "note">>;
 export type Household = keyof typeof HOUSEHOLDS;
 const lord = (id: House, name: string, household: Household, command: CommandId, gift: Gift, price: number, wage: number, epithet: string, bio: string): UnitType => ({ id, name, price, ...HOUSEHOLDS[household], household, general: { epithet, command, gift, trait: TRAITS[gift], bio, wage } });
 /** R-344: real people of the 1100s. What their household carries, and what they say, is ours. */

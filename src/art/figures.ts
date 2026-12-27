@@ -163,8 +163,9 @@ function horse(type: TypeId, d: Dye, coat: string, who = ""): string {
     + S("M-19-10q-10 1-10 13 6-2 11-8z", INK, 1)
     + S("M-20-4Q-20-13-8-13H8Q13-14 17-24L19-30 22-25Q30-22 32-14L28-11.6 22-14Q20-4 14 0L20 13h-6L7 3H-8L-15 14h-6L-17 1Q-20 0-20-4z", coat, 1.9)
     + ink("M16-25q-6 6-8 11", 4) + `<circle cx="24" cy="-19" r="1.2" fill="${INK}"/>` + L("M28-14Q18-9 8-11", C.leather, 1)
+    + S("M-17-12q-3-7 0-12l3.4 1q-1.4 5 .6 11zM5-12q1.6-4 .6-8l3.4-1.4q2 5 .6 9.4z", C.leather, 1.5)
     + S("M-13-13H8l3 15q-13 6-26 0z", d.trim, 1.7) + shade("M-13-13h5L-9 4q-4-.6-6-2z", 0.25) + S("M-3-10l5 6-5 6-5-6z", d.coat, 1.3)
-    + `<g transform="translate(-3 -13)">${HERO[type] ? cape(d.coat) : ""}${torso(d.coat)}${S("M0 2l7 8 -3 5 5 1 3-6L8 0z", light ? C.hose : iron, 1.4)}${rider}${arm(lance(d) + L("M4-8l4 3", type === "wymond" || type === "ypres" || light ? d.coat : iron, 3.2) + hand(9, -5), "couch")}${era || type === "wymond" ? "" : `${light ? round(who === "free" ? "#b9854c" : d.trim, d.coat, 7.4) : `<g transform="translate(3 3) scale(.92)">${kite(who === "anjou" ? { coat: d.trim, trim: d.coat } : d)}</g>`}`}</g>`;
+    + `<g transform="translate(-3 -13)">${HERO[type] ? cape(d.coat) : ""}${light || era ? torso(d.coat) : mail()}${S("M0 2l7 8 -3 5 5 1 3-6L8 0z", light ? C.hose : iron, 1.4)}${rider}${arm(lance(d) + L("M4-8l4 3", type === "wymond" || type === "ypres" || light ? d.coat : iron, 3.2) + hand(9, -5), "couch")}${era || type === "wymond" ? "" : `${light ? round(who === "free" ? "#b9854c" : d.trim, d.coat, 7.4) : `<g transform="translate(3 3) scale(.92)">${kite(who === "anjou" ? { coat: d.trim, trim: d.coat } : d)}</g>`}`}</g>`;
 }
 
 const RIDERS: TypeId[] = ["knights", ...Object.keys(HERO).filter((t) => HERO[t as TypeId] === "knights") as TypeId[]];
