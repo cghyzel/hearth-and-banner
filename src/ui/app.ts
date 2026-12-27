@@ -1,4 +1,4 @@
-import { adrift, DRILL, STAR, covers, restOf, brink, yielded, type Action, type Battle, type Event, type Placement, type Unit, WAVER, waiting as inReserve, gaps, newcomers, alive, current, exposed, forecast, mends, openings, sheltered, spearCover, spearsBy, label, targets, typeOf, unit, wading, FREE, canSwap, breaks, canWait, columns, forced, loadState, reloading } from "../core/battle";
+import { adrift, DRILL, STAR, covers, restOf, brink, yielded, type Action, type Battle, type Event, type Placement, type Unit, WAVER, waiting as inReserve, gaps, newcomers, alive, current, exposed, forecast, mends, tending, openings, sheltered, spearCover, spearsBy, label, targets, typeOf, unit, wading, FREE, canSwap, breaks, canWait, columns, forced, loadState, reloading } from "../core/battle";
 import { startAt, ours, width, act, autoBattle, captainAction, begin, captured, choose, enemyAction, feedbackText, isPlayersTurn, lineProblem, newJourney, next, rate, arrange, company as companyOf, hire, improve, kitCost, refill, refillAll, refillCost, spent, bare, crowded, spoiled, numbers, waiting, thinned, weak, wages, takeBack, GREEN, type Kit, scenario, scene, setLine, aftermath, fragile, idle, whyLost, type Journey } from "../core/journey";
 import { LATER } from "../data/battles";
 import { AWAY, DUNCAN_FLED, LATE_CLOSING, TAKEN, WON, closing, type Choice } from "../data/story";
@@ -94,7 +94,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   const kitWords = (k: { arms?: number; armour?: number }) => [k.arms && `${KIT[k.arms]} arms`, k.armour && `${KIT[k.armour]} armour`].filter(Boolean).join(", ");
   /** R-384: somebody in reserve could come in now. */
   const waits = () => newcomers(b(), "player").length > 0 && gaps(b(), "player").length > 0;
-  const states = (u: Unit): string[] => { const B = b(); return [u.morale < WAVER && "Wavering", B.units.some((x) => !x.gone && x.ward === u.id) && "Defending", u.ward && "Defended", u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.dragged && "Dragged out", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near", !!u.rush && u.folk === "scotland" && u.row === 0 && typeOf(u).reach !== "ranged" && "First rush"].filter((x): x is string => !!x); };
+  const states = (u: Unit): string[] => { const B = b(); return [u.morale < WAVER && "Wavering", B.units.some((x) => !x.gone && x.ward === u.id) && "Defending", u.ward && "Defended", u.guard && "Guarding", u.wall && "Shields locked", u.brace && "Spears set", u.fury && "Fired up", loadState(B, u), u.ready && "Ready", u.tended === B.round && "Healed", u.dragged && "Dragged out", u.row === 1 && exposed(B, u) && "Exposed", wading(B, u) && "Wading", sheltered(B, u) && "Shielded", spearCover(B, u) && "Spears near", !!u.rush && u.folk === "scotland" && u.row === 0 && typeOf(u).reach !== "ranged" && "First rush"].filter((x): x is string => !!x); };
   /** R-406: whose spears they are. */
   const whose = (u: Unit, k: string) => (k === "Spears near" ? `${esc(and([...new Set(spearsBy(b(), u).map((x) => typeOf(x).name))]))} strike back for it` : null);
   /** R-141: the mark a blow leaves on each company it lands on. */
@@ -182,7 +182,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${fresh(m)}${rest ? `<small>ready in ${rest}</small>` : !off && (m === "rally" || (m === "command" && FREE.includes(t.general!.command))) ? "<small>free, then act</small>" : off ? `<small>${reloading(u) && t.gun && m !== "rally" && m !== "command" ? "reloading" : m === "command" && t.general?.command === "relight" ? "guns are loaded" : "no target"}</small>` : ""}</button>`;
     };
     const text = mode === "attack" ? reach(t)
-      : mode === "skill" ? SKILLS[t.skill!].text + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20.${again(3)}`;
+      : mode === "skill" ? (t.skill === "tend" ? SKILLS.tend.text.replace("25 men", `${tending(u, false)} men`) : SKILLS[t.skill!].text) + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20.${again(3)}`;
     const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
     const chosen = target ?? (self ? u.id : null);
     const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];

@@ -232,7 +232,7 @@ export const britain: World = {
     },
     at: { alba: [385, 98], lothian: [412, 206], cumbria: [398, 345], northumbria: [523, 300], york: [552, 425], mercia: [490, 522], gwynedd: [345, 512], severn: [455, 636], wessex: [556, 682], devon: [330, 706], london: [676, 612] },
     /** Where a camp is pitched, when the usual place is in the water. */
-    camps: { wessex: [-60, 32] },
+    column: ["cumbria"], camps: { wessex: [-60, 32] },
     /** Bristol's words go above it, on the left: Exeter and Winchester are in the way below. */
     west: ["severn"],
     /** Every road's own way, after the real ones. Points under 48 apart get no wiggle of their own. */

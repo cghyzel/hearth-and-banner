@@ -435,11 +435,11 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-421** The journal's count of provinces SHALL be how the year ended, or how things stand now.
 - **R-422** WHILE an army is chosen, provinces in reach SHALL keep their owner's colour inside a lit border, and trade roads SHALL be drawn as plain ones.
 - **R-423** WHEN the iPad is upright, effects on companies in battle SHALL be pictures only, so that they don't cover the soldiers.
-- **R-424** A company SHALL be healed at most once a round, however many healers its side has.
+- **R-424** A company SHALL be healed at most once a round, however many healers its side has. It SHALL show as healed until the round ends, and the healer's page SHALL give the men it can really bring back.
 - **R-425** WHEN no city has been attacked or besieged for a year, rivals SHALL ask for less before they march, until somebody does.
 - **R-426** A keeper inside a besieged city SHALL halve what hunger does to it, not prevent it.
 - **R-427** A siege SHALL take a general and 5 companies. A siege already under way in an older save SHALL keep the 3 it began with.
-- **R-428** An army next door to a camp of its own realm SHALL be able to join the siege, up to 8 companies and 2 generals. They become one army, and those who come share the season's losses. Rivals SHALL do the same.
+- **R-428** An army next door to a camp of its own realm SHALL be able to join the siege, up to 8 companies and 2 generals. They become one army, and those who come share the season's losses. Rivals SHALL do the same. The besieged city's page SHALL lead to it, and the button SHALL give the men and the losses of both together.
 - **R-429** A rival's beaten army SHALL make good half its losses in the first season it can refill, and the rest in the next.
 - **R-430** WHILE walls stand, riders on either side SHALL reach only whom foot could reach, and "Round the flank" SHALL reach the front row. The attack page and a rider's page SHALL say so.
 - **R-431** A road SHALL join York and London, along the Great North Road, through land of their own: Lincolnshire belongs to York. Armies, sieges, trade, goods and the beaten SHALL use it both ways like any other road.

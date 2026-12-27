@@ -206,6 +206,7 @@ export const STATES: Record<string, string> = {
   "Nearly loaded": "It can fire on its next turn.",
   "No general": "Nobody leads them: they hit 10% less hard, and lose 25% more morale.",
   Wading: "In the water, it hits 20% less hard for the first two rounds.", Shielded: "With two companies close by, a general takes 20% less damage.",
+  Healed: "A healer can tend it again next round.",
   Defending: "Standing in front of a neighbour: takes half of any blow aimed at it alone, until its next turn.",
   Defended: "A neighbour takes half of any blow aimed at it alone.",
   "First rush": "Its first blow hand to hand hits 25% harder.",
@@ -214,7 +215,7 @@ export const STATES: Record<string, string> = {
 /** R-135: each state in a few words, and whether it helps or hurts. */
 export const EFFECTS: Record<string, [good: boolean, short: string]> = {
   Guarding: [true, "takes 45% less damage"], "Shields locked": [true, "takes 45% less damage"], "Spears set": [true, "strikes back"],
-  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Shielded: [true, "takes 20% less damage"], Defending: [true, "takes half a neighbour's blows"], Defended: [true, "a neighbour takes half"], "Spears near": [true, "they strike back"], "First rush": [true, "first blow +25%"],
+  "Fired up": [true, "next attack +20%"], Ready: [true, "next blow +50%"], Healed: [true, "not again this round"], Shielded: [true, "takes 20% less damage"], Defending: [true, "takes half a neighbour's blows"], Defended: [true, "a neighbour takes half"], "Spears near": [true, "they strike back"], "First rush": [true, "first blow +25%"],
   Wavering: [false, "hits 20% less"], Exposed: [false, "nobody in front"], "Dragged out": [false, "can't guard next turn"],
   "No general": [false, "hits 10% less, loses 25% more morale"], Reloading: [false, "can't shoot yet"], "Nearly loaded": [false, "fires next turn"], Wading: [false, "hits 20% less"],
 };

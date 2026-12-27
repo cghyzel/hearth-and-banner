@@ -107,6 +107,12 @@ describe("the eight rules on screen", () => {
     const d = start(), a = fill(d, led(d, "aumale"), 5); besiege(d, "england", a.id, "mercia"); d.turn++; a.companies.length = 4; a.acted = a.spent = false; open(d); tap("[data-go=realm]"); tap(`[data-army="${a.id}"]`); expect(side()).toMatch(/4 companies: the siege ends this season\. It takes 5\./); tap("[data-do=end]"); expect(side()).toMatch(/The siege of Chester will end/);
     const e = start(), k = fill(e, led(e, "aumale"), 5), b = led(e, "espec"); besiege(e, "england", k.id, "mercia"); b.at = "york"; b.companies[0].type = "somerled"; b.companies.length = 3; for (const u of b.companies) u.men = 100; open(e); tap("[data-go=realm]"); tap(`[data-army="${b.id}"]`); tap(".land[data-at=mercia]"); const says = Number(side().match(/in one camp, \d+ men, you (\d+)%/)![1]); expect(Math.abs(armyOf(order(e, (x) => reinforce(x, "england", b.id, "mercia")), k.id)!.companies.at(-1)!.men - (100 - says))).toBeLessThanOrEqual(1);
   });
+  it("R-270: the turn can end when a city is about to riot and the army next door has a new company", () => {
+    const d = start(), a = led(d, "aumale"); d.turn = 3; a.at = "mercia"; d.cities.mercia.owner = "england"; Object.assign(d.cities.london, { unrest: 73, tax: 2, held: 0 }); a.companies.push({ id: d.nextId++, type: "spearmen", men: 80, arms: 0, armour: 0, raised: 3 }); open(d); tap("[data-go=realm]"); tap("[data-do=end]"); expect(side()).toMatch(/London will riot/); expect(side()).not.toMatch(/Aumale's army from Chester/);
+  });
+  it("R-428: the besieged city's own page leads to joining", () => {
+    const d = start(), a = fill(d, led(d, "aumale"), 5), b = led(d, "espec"); besiege(d, "england", a.id, "mercia"); b.at = "york"; b.companies.length = 3; open(d); tap("[data-go=realm]"); tap(".land[data-at=mercia]"); expect(side()).toMatch(/Join the siegewith Espec's army from York/); tap("[data-relieve]"); tap("[data-do=reinforce]"); expect(side()).toMatch(/Besieging Chester/);
+  });
   it("R-426, R-427, R-430: the attack page says what the keeper, the ring and the walls mean", () => {
     const d = start("scotland"), a = fill(d, led(d, "henry"), 4), k = led(d, "aumale"); d.cities.northumbria.fort = 3; k.at = "northumbria"; open(d); tap("[data-go=realm]"); tap(`[data-army="${a.id}"]`); tap(".land[data-at=northumbria]"); const t = side(); expect(t).toMatch(/Aumale is inside: hunger weakens them half as much/); expect(t).toMatch(/Besiegeit takes 5 companies/); expect(t).toMatch(/riders can't get round them/);
   });
