@@ -55,4 +55,5 @@
 | Sieges go on by themselves | One order starts a siege, and it lasts until the army storms or leaves (R-399) | Owner's request. |
 | Fit soldiers | Every figure and portrait redrawn with broader shoulders, a waist, a neck and longer legs (R-400) | Owner's request; proportions checked by an art critic with an eye for Greek sculpture. |
 | New companies wait | A company can't march in the season it is raised; an army can leave it behind (R-401). Rivals now raise after they march | Owner's request. |
+| Besiegers in a crowd | With four armies or more in a province, a small besieging army was hidden behind the count and couldn't be chosen (R-402) | Owner's bug report. |
 | Four reviewers | The journal tells each battle and leaves out building work; damaged saves and faulty maps are caught; about 800 words cut across the game | Reviews by a QA tester, two simplicity critics and a Total War veteran. The owner finds the game over-explained: show what a thing does, not why. |

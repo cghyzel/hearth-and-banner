@@ -26,14 +26,14 @@ const town = (fort: number, colour: string) => {
     ${fort >= 2 ? `<path d="M-8 6v-24h3v3h4v-3h4v3h4v-3h3v24z" fill="${wall}"/><path d="M-2 6v-7q3-4 6 0v7z" fill="${INK}"/>` : house(-6)}
     ${fort >= 4 ? `<path d="M-26 8v-13h4v3h4v-3h4v13zM12 8v-13h4v3h4v-3h4v13z" fill="${wall}"/>` : ""}<path d="M1 ${fort >= 2 ? -18 : -8}v-17" /><path d="M1 ${fort >= 2 ? -35 : -25}l16 5-16 5z" fill="${colour}"/></g>`;
 };
-export type Token = { id: number; owner: Owner; at: ProvinceId; size: number; spent: boolean; mine: boolean };
+export type Token = { id: number; owner: Owner; at: ProvinceId; size: number; spent: boolean; mine: boolean; /** It is besieging the city. */ camped?: boolean };
 export type MapView = { cities: Record<ProvinceId, { owner: Owner; fort: number; mood: string; /** Whether unrest is on its way up or down. */ trend?: number; siege: Owner | null; /** Companies of townsfolk, for cities that aren't yours. */ folk: number }>; tokens: Token[]; chosen: ProvinceId | null; army: number | null; reach: ProvinceId[]; winter: boolean; /** Goods the player has. */ goods: ProvinceId[]; /** R-320: roads that carry the player's trade. */ trade: ProvinceId[][] };
 const colour = (o: Owner) => (o === "free" ? "#8c7a4d" : REALMS[o].colour);
 
 /** R-201: the whole island. Provinces, cities and armies are all things to tap. */
 const west = (p: ProvinceId) => MAP.art.west.includes(p);
-/** R-385: at most two shields and a count, so that a crowd doesn't climb over the next city. */
-const crowd = (l: MapView["tokens"], on: number | null) => { if (l.length < 4) return l.map((t) => ({ ...t, more: 0 })); const s = [...l].sort((a, b) => +(b.id === on) - +(a.id === on) || b.size - a.size); return [...s.slice(0, 2).map((t) => ({ ...t, more: 0 })), { ...s[2], more: l.length - 2 }]; };
+/** R-385: at most two shields and a count, so that a crowd doesn't climb over the next city. R-402: besiegers and the player's own armies come first. */
+const crowd = (l: MapView["tokens"], on: number | null) => { if (l.length < 4) return l.map((t) => ({ ...t, more: 0 })); const s = [...l].sort((a, b) => +(b.id === on) - +(a.id === on) || +!!b.camped - +!!a.camped || +b.mine - +a.mine || b.size - a.size); return [...s.slice(0, 2).map((t) => ({ ...t, more: 0 })), { ...s[2], more: l.length - 2 }]; };
 export function map(v: MapView): string {
   const { at: AT, view, ships, seas, waves } = MAP.art, SHAPE = shapes();
   const roads = PROVINCE_IDS.flatMap((p) => PROVINCES[p].near.filter((q) => p < q).map((q) => `<path d="M${AT[p].join(" ")}L${AT[q].join(" ")}"/>`)).join("");

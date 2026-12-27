@@ -34,13 +34,23 @@ describe("companies raised this season", () => {
   });
 });
 
-describe("companies raised this season, on screen", () => {
+describe("companies raised this season, and crowded sieges, on screen", () => {
   let root: HTMLElement, saved: Map<string, string>;
   const store = () => ({ getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) });
   const hit = (q: string) => { const e = root.querySelector(q); if (!e) throw new Error(`no ${q}`); e.dispatchEvent(new MouseEvent("click", { bubbles: true })); };
   const side = () => root.querySelector("aside")!.textContent!.replace(/\s+/g, " ");
   beforeEach(() => { saved = new Map(); vi.useFakeTimers(); vi.stubGlobal("matchMedia", () => ({ matches: true })); });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.replaceChildren(); });
+  it("R-402: a besieging army can be chosen and told to storm, however crowded the province", () => {
+    for (const others of [1, 2, 3, 5]) {
+      const d = start(), a = led(d, "aumale"); d.cities.mercia.owner = "scotland"; a.companies = a.companies.slice(0, 5); while (a.companies.length < 5) a.companies.push({ id: d.nextId++, type: "spearmen", men: 100, arms: 0, armour: 0 });
+      for (let i = 0; i < others; i++) d.armies.push({ id: d.nextId++, owner: "scotland", at: "mercia", acted: false, companies: Array.from({ length: 8 }, () => ({ id: d.nextId++, type: "spearmen" as const, men: 100, arms: 0, armour: 0 })) });
+      besiege(d, "england", a.id, "mercia"); d.turn++; for (const x of d.armies) x.acted = x.spent = false;
+      saveCampaign(store(), { campaign: d, battle: null } as never); root = document.createElement("div"); document.body.replaceChildren(root); play(root, store()); hit("[data-do=resume]");
+      hit(`g[data-army="${a.id}"]`); expect(side()).toMatch(/Storm Chester/); hit(".stay [data-at=mercia]"); expect(side()).toMatch(/Storm/);
+      hit(".land[data-at=alba]"); hit(".land[data-at=mercia]"); hit(`aside [data-army="${a.id}"]`); expect(side()).toMatch(/Storm Chester/);
+    }
+  });
   it("R-401: the army says so, nothing is lit, and one tap marches without them", () => {
     const d = start(), a = led(d, "aumale"); saveCampaign(store(), { campaign: d, battle: null } as never); root = document.createElement("div"); document.body.replaceChildren(root); play(root, store()); hit("[data-do=resume]");
     hit(`g[data-army="${a.id}"]`); expect(root.querySelector(".land.can")).toBeTruthy(); hit("[data-go=raise]"); expect(side()).toMatch(/can't march until next season/); hit("[data-raise=spearmen]"); hit("[data-go=army]");
