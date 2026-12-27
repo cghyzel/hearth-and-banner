@@ -20,7 +20,7 @@ const shapes = () => (SHAPES[MAP.id] ??= Object.fromEntries(Object.entries(MAP.a
 const ship = (x: number, y: number, colour: string) => `<g transform="translate(${x} ${y})" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"><path d="M0 4v-46"/><path d="M-20-38q20 8 40 0q5 15 0 30q-20-7-40 0q5-15 0-30z" fill="#fff6df"/><path d="M-5-35.500q5 1 10 0v29q-5-1.500-10 0z" fill="${colour}"/><path d="M-32 2q32 9 64 0q-3 18-14 20h-36q-11-2-14-20z" fill="#a8683a"/><path d="M-38 24q10-8 19 0t19 0t19 0t19 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`;
 
 /** A town with as much wall as it has. */
-const town = (fort: number, colour: string) => {
+export const town = (fort: number, colour: string) => {
   const wall = fort >= 3 ? "#c9cdd6" : "#c08a4e", house = (x: number) => `<path d="M${x} 6v-8l6-6 6 6v8z" fill="#fff6df"/><path d="M${x - 1} -2l7-7 7 7z" fill="#c2562f"/>`;
   return `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round">${fort >= 1 ? `<path d="M-24 8q24-10 48 0l3 5h-54z" fill="#7fae4b"/>` : ""}${fort < 4 ? house(-20) : ""}${house(8)}
     ${fort >= 2 ? `<path d="M-8 6v-24h3v3h4v-3h4v3h4v-3h3v24z" fill="${wall}"/><path d="M-2 6v-7q3-4 6 0v7z" fill="${INK}"/>` : house(-6)}

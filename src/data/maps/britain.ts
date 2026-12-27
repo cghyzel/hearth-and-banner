@@ -202,7 +202,7 @@ export const britain: World = {
     sides: {
       england: { who: "King Stephen", text: "William the Conqueror's grandson. Brave, generous and well liked. He has the crown, and has to keep it." },
       scotland: { who: "King David", text: "He grew up at the English court, and rules Scotland with what he learned there. He is Matilda's uncle, and Stephen's wife's uncle too." },
-      anjou: { who: "The Empress Matilda", text: "Married at eleven to the Emperor in Germany, then to Geoffrey of Anjou. Her half-brother Robert fights for her in England until she can cross the sea." },
+      anjou: { who: "The Empress Matilda", text: "King Henry's daughter, married to Geoffrey of Anjou. Her half-brother Robert leads her side in England: the Angevins." },
     },
   },
   words: {

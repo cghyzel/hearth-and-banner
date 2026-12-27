@@ -657,6 +657,13 @@ describe("campaign screens", () => {
     begun(); expect(root.querySelectorAll(".land")).toHaveLength(11); expect(root.querySelectorAll(".army")).toHaveLength(7);
     hit(`g[data-army="${led(now().campaign, "aumale").id}"]`); expect([...root.querySelectorAll<HTMLElement>(".land.can")].map((e) => e.dataset.at).sort()).toEqual(["mercia", "northumbria"]);
   });
+  it("R-410: what a choice costs or loses is on the screen that offers it", () => {
+    begun(); let s = now(); const d = s.campaign, text = () => root.querySelector("aside")!.textContent!; hit("g[data-at=york]");
+    expect([...root.querySelectorAll("[data-tax]")].map((e) => /\+\d+ silver.*unrest/.test(e.textContent!))).toEqual([true, true, true]);
+    d.silver.england = 5; const a = led(d, "espec"); a.companies = a.companies.filter((u) => !UNITS[u.type].general); saveCampaign(store(), s); open(); hit("[data-do=resume]");
+    hit("g[data-at=york]"); hit("[data-go=muster]"); expect(text()).toMatch(/\d+ short/);
+    hit(`g[data-army="${a.id}"]`); hit("g[data-at=cumbria]"); expect(text()).toContain("If beaten, the army is gone");
+  });
   it("R-359: an army is split by tapping the companies that leave", () => {
     begun(); const a = now().campaign.armies.find((k) => k.owner === "england" && k.companies.length > 2)!, [x, y] = a.companies.slice(-2).map((u) => u.id), n = a.companies.length;
     hit(`g[data-army="${a.id}"]`); hit("[data-go=split]"); const button = () => root.querySelector<HTMLButtonElement>("[data-do=split]")!; expect(button().disabled).toBe(true);

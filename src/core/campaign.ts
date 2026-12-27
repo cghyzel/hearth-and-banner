@@ -494,6 +494,8 @@ export function militia(c: Campaign, p: ProvinceId): Company[] {
 }
 /** R-256: cities of yours that will riot when this turn ends, if nothing is done. */
 export const brewing = (c: Campaign) => citiesOf(c, c.you).filter((p) => c.cities[p].unrest < RIOT && c.cities[p].unrest + unrestChange(c, p) >= RIOT);
+/** Where a led army goes when the city it is in is lost. */
+export const fleeTo = (c: Campaign, p: ProvinceId, r: RealmId): ProvinceId | undefined => PROVINCES[p].near.filter((q) => c.cities[q].owner === r).sort((a, b) => c.cities[b].fort - c.cities[a].fort)[0];
 /** R-250: your cities with no army in them, and an enemy army next door. */
 export const exposed = (c: Campaign) => citiesOf(c, c.you).filter((p) => !armiesAt(c, p, c.you).length && c.armies.some((a) => a.owner !== c.you && a.owner !== "free" && PROVINCES[p].near.includes(a.at) && !peace(c, c.you, a.owner)));
 /** Everybody who would defend a province: at most eight, and two generals. */
@@ -676,7 +678,7 @@ function settle(d: Campaign, b: Battle | null, lines: { att: Placement[]; def: P
   if (b) won(d, [a]);
   if (gifted(a.companies, "raider") && by !== "free") d.silver[by] += RAID;
   // The beaten fall back to a friendly city. With none in reach, their generals are taken and the rest go home.
-  const refuge = loser === "free" ? undefined : PROVINCES[f.at].near.filter((p) => d.cities[p].owner === loser).sort((p, q) => d.cities[q].fort - d.cities[p].fort)[0];
+  const refuge = loser === "free" ? undefined : fleeTo(d, f.at, loser);
   for (const k of defending) if (refuge && generals(k.companies).length) { k.at = refuge; k.acted = true; } else { taken.push(...generals(k.companies)); d.armies = d.armies.filter((z) => z !== k); }
   for (const k of defending) disband(d, k);
   // R-389

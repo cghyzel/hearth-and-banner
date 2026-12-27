@@ -16,7 +16,7 @@ export type Realm = { name: string; ruler: string; capital: ProvinceId; colour: 
 export type Province = { name: string; city: string; owner: Owner; pop: number; dev: number; fort: number; unrest: number; near: ProvinceId[]; home?: House; note: string };
 export const BUILDINGS: Record<BuildingId, { name: string; cost: number; turns: number; text: string; opens: TypeId[] }> = {
   market: { name: "Market", cost: 130, turns: 2, text: "This city pays 40% more.", opens: [] },
-  church: { name: "Abbey", cost: 110, turns: 2, text: "Unrest −5 a turn. Trains a healer.", opens: ["chaplain"] },
+  church: { name: "Abbey", cost: 110, turns: 2, text: "Unrest −5 a turn.", opens: ["chaplain"] },
   barracks: { name: "Garrison", cost: 110, turns: 2, text: "", opens: ["menatarms", "axemen"] },
   yard: { name: "Archery yard", cost: 110, turns: 2, text: "", opens: ["crossbows"] },
   stables: { name: "Stables", cost: 145, turns: 2, text: "", opens: ["knights"] },

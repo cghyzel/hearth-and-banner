@@ -21,8 +21,14 @@ const L = (d: string, colour: string, w: number) => `<path d="${d}" fill="none" 
 const hand = (x: number, y: number, c = C.skin) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`;
 /** R-409: shoulder, elbow, fist. Upper arm about 9, forearm about 8.5, a little thinner at the wrist. All the ink goes down first, so no line cuts the elbow. */
 type Joints = [sx: number, sy: number, ex: number, ey: number, hx: number, hy: number];
-const limb = ([a, b, x, y, h, k]: Joints, colour: string) => { const one = `M${a} ${b}L${x} ${y}`, two = `M${x} ${y}L${h} ${k}`, l = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-  return l(one, INK, 7) + l(two, INK, 6.4) + l(one, colour, 4.5) + l(two, colour, 3.8); };
+let mantled = false;
+const limb = ([a, b, x, y, h, k]: Joints, colour: string) => { const l = (q: string, c: string, w: number) => `<path d="${q}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, d = `M${a} ${b}L${x} ${y}L${h} ${k}`;
+  // Plate, and an arm over a mantle, is a piece of its own and keeps its edge all round.
+  if (mantled || colour === C.steel) return l(d, INK, 6.8) + l(d, colour, 4.3);
+  // Otherwise the sleeve grows out of the coat: ink on the outside of the shoulder, and none across it.
+  const m = Math.hypot(x - a, y - b), u = (x - a) / m, v = (y - b) / m, s = v * Math.sign(a) - -u > 0 ? 1 : -1, nx = v * s * 2.8, ny = -u * s * 2.8, r = (n: number) => +n.toFixed(2), g = 0.42;
+  return l(`M${a} ${b}L${r(a + (x - a) * g)} ${r(b + (y - b) * g)}`, colour, 5.6) + l(`M${r(a + (x - a) * g)} ${r(b + (y - b) * g)}L${x} ${y}L${h} ${k}`, INK, 6.8)
+    + l(`M${a} ${r(b - 2.8)}${nx * a > 0 ? `A2.8 2.8 0 0 ${a > 0 ? 1 : 0}` : "L"} ${r(a + nx)} ${r(b + ny)}L${r(x + nx)} ${r(y + ny)}`, INK, 1.25) + l(d, colour, 4.3); };
 /** R-143: what people wore. 0 is 1138, 1 is 1432, 2 is 1464. */
 let era: 0 | 1 | 2 = 0;
 export const setEra = (battle: number) => { era = battle < 3 ? 0 : battle === 3 ? 1 : 2; };
@@ -51,15 +57,16 @@ export const weapons = {
 /** Puts a weapon in the hand at x, y, tipped a degrees to the right. */
 const held = (w: keyof typeof weapons, x: number, y: number, a: number, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${weapons[w]}</g>`;
 /** The bow at full draw. The string is a part of its own, since it runs behind the head. */
-const LINE = -10.5;
+const LINE = -12;
 const string = (len: number) => { const a = LINE - len / 2, z = LINE + len / 2; return arm(`<g class="drawn">${ink(`M14 ${a}L-2 ${LINE} 14 ${z}`, 0.9)}</g><g class="slack">${ink(`M14 ${a}V${z}`, 0.9)}</g>`, "loose"); };
 const bow = (len: number, coat: string) => { const y = LINE, a = y - len / 2, z = y + len / 2;
-  return arm(`<g class="drawn">${L(`M-1 ${y}H26`, C.bone, 0.7)}${S(`M25 ${y - 1.8}l6 1.8-6 1.8z`, C.steel, 1)}${S(`M0 ${y}l2-1.8h4.4l-1 1.8 1 1.8H2z`, "#fff", 0.9)}</g>` + L(`M14 ${a}Q${18 + len / 9} ${y - len / 4} 23 ${y}Q${18 + len / 9} ${y + len / 4} 14 ${z}`, C.wood, 1.8) + `<path d="M14 ${a}l-1.4-2.4M14 ${z}l-1.4 2.4" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
-    + limb([8.5, -9.5, 15.5, -8.6, 22.5, y], coat) + limb([-8.5, -9.5, -13.5, -13, -2, y], coat) + hand(22.5, y) + hand(-2, y), "loose"); };
+  return arm(L(`M14 ${a}Q${18 + len / 9} ${y - len / 4} 23 ${y}Q${18 + len / 9} ${y + len / 4} 14 ${z}`, C.wood, 1.8) + `<path d="M14 ${a}l-1.4-2.4M14 ${z}l-1.4 2.4" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
+    + limb([8.5, -8.6, 15.5, -6.4, 22.5, y + 3.4], coat) + limb([-8.5, -9.5, -13.5, -12.6, -2.6, y], coat) + hand(22.8, y + 3.4)
+    + `<g class="drawn">${L(`M-1 ${y}H27`, C.bone, 0.9)}${S(`M26.4 ${y - 2}l6 2-6 2z`, C.steel, 1)}${S(`M1.4 ${y}l-1.6-2.3h5l1.8 2.3-1.8 2.3h-5z`, "#fff", 0.9)}</g>` + hand(-2.6, y), "loose"); };
 /** Stock at the shoulder, seen a little from the front so the bow across it reads as a bow. */
 const crossbow = (coat: string) => arm(L("M1-10L-4-5.4", IRON, 1) + S("M-9-14.4L24-13.4V-10.4L10-9.8-9-8.6z", C.wood, 1.4) + `<g transform="translate(4 0)">${L("M11-22Q18.6-19 18.6-12T13-2", C.leather, 2.3)}${ink("M11-22L4-13.6 13-2", 0.9)}${L("M5-14H19", C.bone, 0.8)}${S("M18-15.8l5 1.8-5 1.8z", C.steel, 1)}${era ? ink("M20-13.6h3.4v3.4H20", 1.6) : ""}</g>` + limb([8.5, -9, 13, -2, 17.5, -9.2], coat) + limb([-8.5, -8.5, -7, -.6, 0, -7.6], coat) + hand(17.5, -9.2) + hand(0, -7.6), "kick");
-/** A short iron tube strapped to a long stock clamped under the arm; the other hand brings the match. */
-const handgun = (coat: string) => arm(`<g transform="translate(-2 4)">` + L("M-17 3L9-7.4", C.wood, 2.8) + `<g transform="translate(7 -7) rotate(-21)">${S("M-1-2.4H10V2.4H-1z", IRON, 1.5)}${S("M9-3.2h3v6.4h-3z", IRON, 1.4)}${shade("M-1 0H11V2.4H-1z", 0.35)}${ink("M3-2.4v4.8", 1.3)}</g></g>` + limb([8.5, -9.5, 18, -10.5, 12, -15], coat) + `<path d="M12-15q-6 2-5.6 7.4" fill="none" stroke="${C.bone}" stroke-width="1.3"/><circle cx="6.4" cy="-7" r="1.4" fill="#ff7a2f"/>` + hand(12, -15) + limb([-8.5, -9, -9, 0.3, -1, -0.2], coat) + hand(-1, -0.2), "kick");
+/** A short iron tube strapped to a long stock clamped under the arm; the other hand holds it up, with the match lit at the touch-hole. */
+const handgun = (coat: string) => arm(limb([8.5, -9.5, 15.5, -3.5, 9, 1], coat) + `<g transform="translate(-2 4)">` + L("M-17 3L9-7.4", C.wood, 2.8) + `<g transform="translate(7 -7) rotate(-21)">${S("M-1-2.4H10V2.4H-1z", IRON, 1.5)}${S("M9-3.2h3v6.4h-3z", IRON, 1.4)}${shade("M-1 0H11V2.4H-1z", 0.35)}${ink("M3-2.4v4.8", 1.3)}</g></g>` + limb([-8.5, -9, -9, 0.3, -1, -0.2], coat) + hand(-1, -0.2) + hand(7.4, -3.6) + `<path d="M7.6-6.2q-.6-3.4 2.4-3.6" fill="none" stroke="${C.bone}" stroke-width="1.4"/><circle cx="10.2" cy="-9.6" r="1.4" fill="#ff7a2f"/>`, "kick");
 /** The far arm holds a weapon out; the near one is behind the shield, so only its shoulder shows. */
 const near = (c: string) => limb([-8.5, -9.5, -11.5, -1.5, -10, 1], c);
 const sword = (c: string) => arm(limb([8.5, -9.5, 11, -1, 18.5, -6], c) + held("sword", 18.5, -6, 25) + hand(18.5, -6)) + near(c);
@@ -148,6 +155,7 @@ function native(type: TypeId, d: Dye, who: string): string | null {
   return null;
 }
 function foot(type: TypeId, d: Dye, who = ""): string {
+  mantled = type === "duncan" || type === "fergus" || (!era && who === "scotland" && (type === "spearmen" || type === "axemen"));
   const own = era ? null : native(type, d, who);
   if (own) return own;
   const man = legs(era && type === "menatarms" ? C.steel : C.hose) + torso(d.coat, BUILD[type]), g = DRESS[type];
@@ -157,12 +165,12 @@ function foot(type: TypeId, d: Dye, who = ""): string {
     case "menatarms": return era ? man + head(plate()) + both("poleaxe", C.steel, .94, C.steel) : man + head(face(), helm) + sword(d.coat) + kite(d);
     case "aldith": return cape(d.trim) + man + head(face("#f0b98c"), S("M-7-10Q-13-31 1-34 14-31 9-10L6-14Q9-27 1-27.4-6-27-4-13z", C.bone), L("M-5.6-27Q1-31 8-27", C.gold, 1.5)) + sword(d.coat) + `<g transform="translate(-1 0) scale(1.08)">${kite(d)}</g>`;
     case "spearmen":
-      return era ? man + S("M-6.4-10.8H6.4L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + both("spear", d.coat, .96, C.skin, "lunge") : man + head(face(), helm) + spearArm(d.coat) + `<circle cx="-9" cy="1" r="8.2" fill="${d.trim}" stroke="${INK}" stroke-width="1.9"/><circle cx="-9" cy="1" r="2.8" fill="${C.steel}" stroke="${INK}" stroke-width="1.4"/>` + ink("M-15 3q1 4.6 5.4 5.4", 1.2);
+      return era ? man + S("M-5.2-10.8H5.2L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + both("spear", d.coat, .96, C.skin, "lunge") : man + head(face(), helm) + spearArm(d.coat) + `<circle cx="-9" cy="1" r="8.2" fill="${d.trim}" stroke="${INK}" stroke-width="1.9"/><circle cx="-9" cy="1" r="2.8" fill="${C.steel}" stroke="${INK}" stroke-width="1.4"/>` + ink("M-15 3q1 4.6 5.4 5.4", 1.2);
     case "axemen": case "duncan": case "fergus": { const red = type !== "axemen"; return (red ? cape("#4f7a4a") : "") + man + (red ? S("M-10-10Q1-18 10-10 2-3-10-4z", "#4f7a4a") + `<circle cx="6" cy="-9" r="2.2" fill="${C.gold}" stroke="${INK}" stroke-width="1.2"/>` : "") + (red ? head(face(), mop("#e8591c"), beard("#e8591c")) : head(face(), S("M-7-20Q-8-31 1-31t8 11Q1-25-7-20z", C.leather), beard("#6d4326"))) + both("axe", d.coat, red ? 1.06 : 1); }
     case "archers": return man + S("M-12-14l5-2 3 13-5 2z", C.leather, 1.4) + string(38) + head(face(), hood(d.trim)) + bow(38, d.coat);
     case "hild": return cape(d.coat) + man + S("M-6-15q-8 6-6 18l4-1q-1-9 5-14z", C.gold, 1.4) + string(42) + head(face("#f7c79c"), mop(C.gold)) + bow(42, d.coat);
-    case "billmen": return man + S("M-6.4-10.8H6.4L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + both("bill", d.coat, .92);
-    case "longbowmen": return man + S("M-6.4-10.8H6.4L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + string(52) + head(face(), kettle) + bow(52, d.coat);
+    case "billmen": return man + S("M-5.2-10.8H5.2L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + head(face(), kettle) + both("bill", d.coat, .92);
+    case "longbowmen": return man + S("M-5.2-10.8H5.2L4.4 1.6 5.8 7.6Q0 9.2-5.8 7.6L-4.4 1.6z", d.trim, 1.4) + belt() + string(52) + head(face(), kettle) + bow(52, d.coat);
     case "handgunners": case "maud": return (type === "maud" ? cape("#8a4b2c") : "") + man + (type === "maud" ? head(face("#d99a6c"), S("M-7-13Q-11-32 1-33.6 12-32 9-20 6-27.4 1-27.4-5-27-4.4-13z", C.bone), ink("M-4-30q5-2 9 0", 1)) : head(face(), hood(d.trim))) + handgun(d.coat);
     case "mabel": return cape("#5b3a78") + man + S("M-7-12Q1-17 9-12L8-7Q1-10-6-7z", C.gold, 1.4) + head(face("#e3a981"), S("M-7-13Q-11-32 1-33 12-32 9-19 6-26 1-26.4-5-26-4.4-13z", "#5a2d1c"), L("M-6-26Q1-30 8-26", C.steel, 1.6)) + crossbow(d.coat);
     case "matilda": return cape("#c8382c") + man + head(face("#f0c39c"), S("M-7-10Q-13-31 1-34 14-31 9-10L6-14Q9-27 1-27.4-6-27-4-13z", C.bone), L("M-5.6-27Q1-31 8-27", C.gold, 2)) + crossbow(d.coat);

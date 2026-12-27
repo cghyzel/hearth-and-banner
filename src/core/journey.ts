@@ -323,7 +323,7 @@ export function whyLost(j: Journey): string {
   if (purse) reasons.unshift(`You still had ${j.silver} silver. More men or better armour would have been worth it.`);
   if (hurt >= 3) reasons.push(`${hurt} of their companies were hurt but still fighting. Finishing one is worth more than bruising three.`);
   if (healed >= 50) reasons.push(`Their chaplain put ${healed} men back on their feet. A bow or a gun can reach him.`);
-  if (fled >= 3) reasons.push(`${fled} of your companies ran with men still standing. Rally the ones whose morale runs short.`);
+  if (fled >= 3) reasons.push(`${fled} of your companies ran. ${b.units.some((u) => u.side === "player" && typeOf(u).general) ? "Rally them sooner." : "Bring a general, to rally them."}`);
   const refilled = lost.some((u) => u !== first && u.col === first.col && u.row === 0);
   if (reasons.length <= +purse) reasons.push(`${name} went first, in round ${first.goneRound}. ${first.row === 0 && !refilled ? "That slot stayed empty. Move a back-row company into the gap."
     : "The rest went one after another. Guard whoever they're all hitting, and set your own companies on one of theirs together."}`);
