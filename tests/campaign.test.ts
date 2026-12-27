@@ -751,7 +751,7 @@ describe("campaign screens", () => {
   });
   it("R-341: a siege of the player's shows on the map, the army, the news and the realm page", () => {
     const d = start(); calm(d); const a = five(d, led(d, "aumale")); besiege(d, "england", a.id, "mercia"); turn(d); map = new Map(); saveCampaign(store(), { campaign: d, battle: null }); open(); hit("[data-do=resume]"); const side = () => root.querySelector("aside")!.textContent!;
-    expect(root.querySelectorAll(".tent")).toHaveLength(1); expect(side()).toMatch(/You are besieging Chester/); hit("[data-go=realm]"); expect(side()).toMatch(/besieging Chester/); hit(`.chips [data-army="${a.id}"]`); expect(side()).toMatch(/Besieging Chester, 1 season so far/);
+    expect(root.querySelectorAll(".tent")).toHaveLength(1); expect(side()).toMatch(/You are besieging Chester/); hit("[data-go=realm]"); expect(side()).toMatch(/besieging Chester/); hit(`.chips [data-army="${a.id}"]`); expect(side()).toMatch(/Besieging Chester, for 1 season/);
   });
   it("R-341: a besieged city isn't called idle, and says a truce would do", () => {
     const d = start(); calm(d); d.cities.northumbria.siege = { army: led(d, "henry").id, turns: 1, on: 0 }; d.silver.england = 900; map = new Map(); saveCampaign(store(), { campaign: d, battle: null }); open(); hit("[data-do=resume]"); hit("[data-go=realm]"); expect(root.querySelector(".chips [data-at=northumbria][data-tab=work]")).toBeNull();

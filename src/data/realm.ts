@@ -118,7 +118,7 @@ export type World = {
   /** R-408: how it began, told before the player chooses a realm. A map without one goes straight to the choice. */
   story?: { title: string; past: { date: string; title: string; text: string }[]; sides: Record<RealmId, { who: string; text: string }> };
   words: { intro: string; span: string; nearly: string; ends: Record<End, [title: string, text: string]> };
-  art: { view: string; heads: House[]; land: Record<ProvinceId, P[]>; at: Record<ProvinceId, P>; west: ProvinceId[]; ships: [x: number, y: number, colour: string][]; seas: [x: number, y: number, name: string][]; waves: P[]; /** Scenery nobody can tap: islands (in the colours of a province, or nobody's), hills, woods and rivers, and the middle of any road that has to go round water. */ isles?: { of?: ProvinceId; shape: P[] }[]; hills?: P[]; woods?: P[]; rivers?: string[]; bends?: Record<string, P[]> };
+  art: { view: string; heads: House[]; land: Record<ProvinceId, P[]>; at: Record<ProvinceId, P>; camps?: Partial<Record<ProvinceId, P>>; west: ProvinceId[]; ships: [x: number, y: number, colour: string][]; seas: [x: number, y: number, name: string][]; waves: P[]; /** Scenery nobody can tap: islands (in the colours of a province, or nobody's), hills, woods and rivers, and the middle of any road that has to go round water. */ isles?: { of?: ProvinceId; shape: P[] }[]; hills?: P[]; woods?: P[]; rivers?: string[]; bends?: Record<string, P[]> };
 };
 export const MAPS: Record<string, World> = { [britain.id]: britain };
 /** A campaign saved before there were maps was played on this one. */

@@ -51,7 +51,7 @@ export const britain: World = {
   houses: {
     espec: { short: "Espec", realm: "england", age: 50, talent: "calm", oath: "I've buried three kings' worth of friends. I'll stand where you put me.", heirs: [["Robert de Ros", "Ros", "My uncle left the monks his money and me his border. I'll manage."]] },
     aumale: { short: "Aumale", realm: "england", age: 32, talent: "keeper", oath: "Yorkshire has had worse lords than you. Very well.", heirs: [["William de Mandeville", "Mandeville", "I married the daughter and got the castle. Show me the walls."]] },
-    matilda: { short: "Queen Matilda", realm: null, age: 33, talent: "steward", oath: "I've won back one king already. Let's see what you're worth.", heirs: [["Marie of Boulogne", "Marie", "My mother kept lists. I have them all."]] },
+    matilda: { short: "Queen Matilda", realm: null, age: 33, talent: "steward", oath: "I've won back one castle already. Let's see what you're worth.", heirs: [["Marie of Boulogne", "Marie", "My mother kept lists. I have them all."]] },
     ypres: { short: "Ypres", realm: null, age: 44, talent: "recruiter", oath: "My Flemings go where the silver goes. So far, so do I.", heirs: [["Faramus of Boulogne", "Faramus", "The Flemings know me. They'll want paying on the same day as before."]] },
     henry: { short: "Henry", realm: "scotland", age: 24, talent: "calm", oath: "My father taught me to keep my word. I'll keep it to you.", heirs: [["William of Scotland", "William", "I've my father's horse and more of a temper."], ["David of Huntingdon", "David", "Third choice, they tell me. Let's see."]] },
     fergus: { short: "Fergus", realm: "scotland", age: 40, talent: "recruiter", oath: "Galloway follows me, and I'll follow you. For now.", heirs: [["Uhtred of Galloway", "Uhtred", "My brother wanted this. Watch him for me."], ["Gille Brigte of Galloway", "Gille Brigte", "It should have been mine to begin with."]] },
@@ -231,6 +231,8 @@ export const britain: World = {
       london: [[643, 541], [658, 541], [670, 525], [728, 528], [758, 546], [762, 566], [749, 599], [727, 618], [704, 641], [664, 654], [692, 666], [739, 665], [733, 686], [704, 705], [674, 711], [650, 720], [591, 715], [596, 693], [584, 669], [561, 658], [550, 642], [539, 620], [532, 602], [550, 588], [573, 568], [606, 554]],
     },
     at: { alba: [385, 98], lothian: [412, 206], cumbria: [398, 345], northumbria: [523, 300], york: [552, 425], mercia: [490, 522], gwynedd: [345, 512], severn: [455, 636], wessex: [556, 682], devon: [330, 706], london: [676, 612] },
+    /** Where a camp is pitched, when the usual place is in the water. */
+    camps: { wessex: [-60, 32] },
     /** Bristol's words go above it, on the left: Exeter and Winchester are in the way below. */
     west: ["severn"],
     /** Every road's own way, after the real ones. Points under 48 apart get no wiggle of their own. */
