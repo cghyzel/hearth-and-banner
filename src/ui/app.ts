@@ -367,8 +367,11 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   function draw() {
     setEra(j.index); setColours(...(j.custom?.sides ?? []));
     root.dataset.us = j.custom?.sides?.[0] ?? ""; root.dataset.them = j.custom?.sides?.[1] ?? "";
+    // R-439: on a phone the line-up is taller than the screen, and stays where it was scrolled to.
+    const slid = root.querySelector(".muster")?.scrollTop ?? 0, along = root.querySelector(".reserve")?.scrollLeft ?? 0;
     root.innerHTML = inPeriod(j.stage === "battle" || last ? battle() : j.stage === "muster" ? muster() : j.stage === "result" ? result() : j.stage === "story" ? story() : done(), late());
     if (j.stage === "battle" || last) lunge();
+    if (slid) root.querySelector(".muster")?.scrollTo?.(0, slid); if (along) root.querySelector(".reserve")?.scrollTo?.(along, 0);
     steady();
   }
 

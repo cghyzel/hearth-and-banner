@@ -26,3 +26,6 @@
 - [ ] R-319 On the iPad, the goods on the map can be told apart at arm's length, and a trade road is easy to follow.
 - [ ] R-397 On the iPad, writing in the journal: the keyboard doesn't hide what is being written, and the text stays if another page is opened first.
 - [ ] R-400 On the iPad, the soldiers in battle and the generals' portraits look strong, not heavy, and each kind of troop is still told apart at a glance.
+- [ ] R-438 On an iPhone 13, upright and on its side: play a season, a line-up and a battle. Nothing is cut off, and everything can be tapped with a thumb.
+- [ ] R-440 On an iPhone 13, every city's name and every army's number can be read, and armies side by side can each be chosen.
+- [ ] R-441 On an iPhone 13, a whole battle can be fought without scrolling the field.

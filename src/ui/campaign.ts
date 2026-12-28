@@ -324,10 +324,10 @@ export function play(root: HTMLElement, store: Store | null): void {
   function screen(): string {
     const d = c!, a = view.at === "army" || view.at === "target" ? armyOf(d, view.id) : view.at === "city" && view.march !== undefined ? armyOf(d, view.march) : undefined, mine = d.armies.filter((x) => x.owner === you());
     return `<main class="realm"><header><div><h1>${cap(whenOf(d))}</h1><span>${REALMS[you()].name}${d.hard ? " (Hard)" : ""} · ${progress()}</span></div>
-        <nav><span class="purse">${d.silver[you()]} silver <small>${signed(balance(d, you()))}</small></span>${past.length ? `<button data-do="undo">Undo</button>` : ""}${noise()}<button data-go="realm">Realm</button><button class="end" data-do="end">End turn</button></nav></header>
+        <nav><span class="purse">${d.silver[you()]} silver <small>${signed(balance(d, you()))}</small></span>${past.length ? `<button data-do="undo">Undo</button>` : ""}${noise()}<button class="tomap" data-do="slide">Map</button><button data-go="realm">Realm</button><button class="end" data-do="end">End turn</button></nav></header>
       <section class="island">${map({ cities: Object.fromEntries(PROVINCE_IDS.map((p) => { const x = d.cities[p]; return [p, { owner: x.owner, fort: x.fort, mood: mood(x.unrest), trend: x.owner === you() ? Math.sign(unrestChange(d, p)) : 0, siege: x.siege ? armyOf(d, x.siege.army)?.owner ?? null : null, folk: x.owner === you() ? 0 : militia(d, p).length }]; })) as never, winter: isWinter(d), goods: goodsOf(d, you()).map((g) => g.p), trade: REALM_IDS.filter((r) => trading(d, you(), r)).flatMap((r) => [...wares(d, you(), r), ...wares(d, r, you())].flatMap((w) => (w.road && w.road.length > 1 ? [w.road] : []))), chosen: view.at === "target" ? view.to : view.at === "city" ? spot : null, army: a?.id ?? null, reach: a && (view.at === "army" || view.at === "city") ? reach(a) : [],
         tokens: d.armies.map((x) => ({ id: x.id, owner: x.owner, at: x.at, size: x.companies.length, spent: x.owner === you() && x.acted, mine: x.owner === you(), camped: d.cities[x.at].siege?.army === x.id })) })}</section>
-      <aside aria-live="polite">${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}${sure === "end" ? `<h2>End the turn?</h2>${loose(mine)}${exposed(c!).length && !/>No army in /.test(loose(mine)) ? `<p class="alarm"><b>No army, enemy next door:</b> ${and(exposed(c!).map((p) => PROVINCES[p].city))}</p>` : ""}<div class="stay"><button class="big" data-do="end">End the turn</button><button data-do="stay">Not yet</button></div>` : `<div class="flow">${panel()}</div>`}</aside></main>`;
+      <aside aria-live="polite"><button class="grip" data-do="slide" aria-label="Show or hide the map"></button>${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}${sure === "end" ? `<h2>End the turn?</h2>${loose(mine)}${exposed(c!).length && !/>No army in /.test(loose(mine)) ? `<p class="alarm"><b>No army, enemy next door:</b> ${and(exposed(c!).map((p) => PROVINCES[p].city))}</p>` : ""}<div class="stay"><button class="big" data-do="end">End the turn</button><button data-do="stay">Not yet</button></div>` : `<div class="flow">${panel()}</div>`}</aside></main>`;
   }
   /** What is still undone this turn, each with the way to see to it. Empty when nothing is. */
   function loose(mine = c!.armies.filter((x) => x.owner === you())): string {
@@ -365,11 +365,21 @@ export function play(root: HTMLElement, store: Store | null): void {
     useMap(c?.map); setEra(0); names();
     // The choosing screen shows people as they are when a campaign begins.
     if (page === "pick") { useMap(on); rename(Object.fromEntries(HOUSE_IDS.map((h) => [h, [REAL[h], HOUSES[h].short]]))); }
-    const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot]);
+    const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot]), slid = root.querySelector(".realm")?.scrollTop ?? 0;
     root.innerHTML = page === "title" ? front() : page === "changes" ? changes() : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
     if (page === "map") for (const e of root.querySelectorAll(".hire small, .flow p")) e.innerHTML = e.innerHTML.replace("axes and bills", "axes");
-    const side = root.querySelector("aside"); if (side) { /* R-299: the choices sit under everything else, whichever way up. */ const stay = side.querySelector(".flow > .stay"); if (stay) side.append(stay); side.dataset.view = now; if (was === now) side.scrollTop = top; }
+    const side = root.querySelector("aside"); if (side) { /* R-299: the choices sit under everything else, whichever way up. */ const stay = side.querySelector(".flow > .stay"); if (stay) side.append(stay); side.dataset.view = now; if (was === now) side.scrollTop = top;
+slide(slid, was, now); }
     if (wrote) { wrote = false; [...root.querySelectorAll(".pen")].filter((e) => e.textContent === (c!.journal ?? []).filter((k) => k.by === "pen").at(-1)?.title).at(-1)?.scrollIntoView?.({ block: "center" }); }
+  }
+  /** R-439: on a phone the panel slides up over the map. Pages to read open in full, a city opens beside its place on the map, and choosing an army brings the whole map back. */
+  function slide(slid: number, was: string | undefined, now: string) {
+    const all = root.querySelector<HTMLElement>(".realm")!, full = all.querySelector("aside")!.offsetTop - all.querySelector("header")!.offsetHeight; if (all.scrollHeight <= all.clientHeight || full <= 0) return;
+    const old = was ? (JSON.parse(was) as [View])[0] : null, part = Math.min(full, 200), city = view.at === "city" && view.tab === "city" && spot;
+    if (city) { const box = all.querySelector(".map")!.getBoundingClientRect(), [, top, , tall] = MAP.art.view.split(" ").map(Number); all.style.setProperty("--shift", `${Math.round(Math.max(0, Math.min(part, (MAP.art.at[city][1] - top) / tall * box.height - (all.clientHeight - (all.querySelector("header")!.offsetHeight)) * 0.3)))}px`); }
+    const up = () => all.classList.toggle("up", all.scrollTop > full - 40);
+    all.scrollTop = was === now ? (note ? Math.min(slid, full) : slid) : view.at === "army" && view.tab === "army" && !view.company ? (old?.at === "army" && old.id === view.id ? Math.min(slid, full) : 0) : view.at === "news" || city ? Math.max(part, Math.min(slid, full)) : full;
+    all.onscroll = up; up();
   }
   /** Hands the screen to the battle, and takes it back after. */
   function fight() {
@@ -475,6 +485,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     if (page === "battle" || !root.contains(e.target as Node)) return;
     const sum = (e.target as Element).closest("summary"); if (sum) { const d = sum.parentElement as HTMLDetailsElement; folds.set(d.dataset.fold!, !d.open); return; }
     const el = (e.target as Element).closest<HTMLElement>("button, [data-army], [data-at]");
+    if (el?.dataset.do === "slide") { const all = root.querySelector<HTMLElement>(".realm")!; all.scrollTo({ top: all.classList.contains("up") ? 0 : all.scrollHeight - all.clientHeight > 0 ? all.querySelector("aside")!.offsetTop - all.querySelector("header")!.offsetHeight : 0, behavior: "smooth" }); return; }
     if (el && !(el as HTMLButtonElement).disabled) press(el.dataset);
   });
   root.addEventListener("input", (e) => { const el = e.target as HTMLTextAreaElement; if (el.dataset.draft !== undefined) draft = el.value; });
