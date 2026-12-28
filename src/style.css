@@ -289,3 +289,4 @@ small:empty { display: none; }
 }
 /* Three marks and a plus: the company's own page names them all. */
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) { .tags .tag:nth-child(n+4) { display: none; } .tags:has(:nth-child(4))::after { content: "+"; font-weight: 900; font-size: 15px; line-height: 17px; text-shadow: 0 0 2px #fff, 0 0 2px #fff; } }
+@media (min-width: 601px) and (min-height: 501px) { .title > .foot > button:not(.big) { min-height: 62px; } }
