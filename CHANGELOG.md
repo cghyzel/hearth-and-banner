@@ -1,0 +1,51 @@
+# Changelog
+
+What changed for the player, newest first. The game shows this file under "What's new", so keep each line short: the effect, not the reason.
+
+## Version 1.0 · 27 December 2026
+
+The campaign is complete: eleven provinces, three kingdoms, 1138 to 1170.
+
+- Rivals march on a player who only builds.
+- Refilling a company costs about a quarter more.
+- A siege takes a general and 5 companies of 40 men or more.
+- An army next door can join a siege.
+- Townsfolk don't recover while their city is besieged.
+- Riders can't get round city walls.
+- A company is healed once a round at most.
+- A road joins York and London, and every road winds.
+- Islands take the colour of the nearest province.
+
+## 26 December 2026
+
+- Britain drawn from its true coast, with new icons.
+- Soldiers and generals redrawn.
+- How the war began, told before you choose a kingdom.
+- Trade, treaties, and goods from every province.
+- Real people as generals, with wages to pay.
+- Sieges go on by themselves, and can be broken.
+- Armies can be split, merged and sent home.
+- New companies march the season after they are raised.
+- Holding every province for three seasons wins.
+- A journal of your campaign.
+- Sounds on the campaign map.
+
+## 25 December 2026
+
+- Battle sounds. Turn them on with the Sound button.
+
+## 24 December 2026
+
+- Simpler screens.
+- A Hard setting.
+
+## 23 December 2026
+
+- The campaign begins: England, Scotland and the Angevins, a summer and a winter at a time.
+- Each kingdom has its own troops.
+- Comic book art, and weapons that move.
+- Longbows, handguns and cannon in the later single battles.
+
+## 22 December 2026
+
+- The first battles.

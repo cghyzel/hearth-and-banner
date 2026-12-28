@@ -224,3 +224,5 @@ small:empty { display: none; }
 @media (max-width: 700px) { .sides { grid-template-columns: 1fr; } }
 /* R-410 */
 .lack { color: #b3261e; white-space: nowrap; } button:disabled .lack { opacity: 1; } .taxes button { padding: 6px 4px; line-height: 1.15; } .taxes small { display: block; }
+/* R-437: what's new, newest first. */
+.page.changes { justify-content: flex-start; padding-bottom: 0; } .changes .chronicle { padding: 14px 24px; font-size: 18px; } .changes h3 { margin: 18px 0 4px; font-size: 21px; } .changes .chronicle p { margin: 0 0 4px; } .changes ul { margin: 0; padding-left: 22px; } .changes li { margin: 5px 0; } .changes .stay { position: sticky; bottom: 0; margin: auto -24px 0; padding: 8px 24px; background: var(--linen); border-top: 3px solid var(--ink); }

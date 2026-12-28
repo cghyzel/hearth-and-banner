@@ -2,6 +2,7 @@ import { goodIcon } from "../art/goods";
 import { map } from "../art/map";
 import { company, portrait, setColours, setEra } from "../art/figures";
 import { DRILL, STAR } from "../core/battle";
+import { RELEASES } from "../changes";
 import { camping, campLoss, draws, fleeTo, inTheWay, REAL, newIn, putAway, journalOf, write, yearOf, NOTE, type Entry, appoint, recall, decide, governorOf, governors, governing, wage, armyName, court, joined, joining, keeperIn, garrison, loyal, offerOf, supplies, refund, stopWork, sendHome, upkeep, watch, breakers, drilled, hire, join, joinBar, LEARNT, muster, raisePrice, rank, rest, shortName, split, toNextStar, campAt, relieve, relievers, CHASED, RING, WHOLE, ringers, siegeUnrest, hunger, starved, together, tooFew, reinforce, reinforceBar, pair, prospects, penned, leaving, shutIn, holding, placed, raising, FULL, MOST, armiesAt, armyOf, askOath, balance, besiege, buyTruce, callOff, callUp, citiesOf, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
   mood, newCampaign, oathChance, order, playOn, raise, raises, ransom, realmMight, refillOne, refillPrice, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, wagesOf, walls, whenOf, isWinter, engines, marchLoss, siegeLoss, fame, yieldCity, letGo, exposed, brewing, militia, strain, MAX_RAISE, RAISE_MEN, GENERAL_MEN, RANSOM, feastCalm, RIOT, TRUCE_TURNS, trucePrice, truceBar, camped, keepOf,
   type Army, type Campaign, type Job, type News } from "../core/campaign";
@@ -24,7 +25,7 @@ const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and $
 export function play(root: HTMLElement, store: Store | null): void {
   const saved = loadCampaign(store);
   let c: Campaign | null = saved?.campaign ?? null, battle: Journey | null = saved?.battle ?? null;
-  let page: "title" | "story" | "pick" | "map" | "battle" = "title", view: View = { at: "news" }, spot: ProvinceId | null = null, note = "", stop: (() => void) | null = null, sure: string | null = null;
+  let page: "title" | "changes" | "story" | "pick" | "map" | "battle" = "title", view: View = { at: "news" }, spot: ProvinceId | null = null, note = "", stop: (() => void) | null = null, sure: string | null = null;
   /** Earlier states this turn, for Undo. A battle or a promise can't be undone. */
   let past: Campaign[] = [], /** How things stood before the attack now being mustered, so that turning back costs nothing. Saved too: a tablet may reload the page at any time. */ before: Campaign | null = saved?.before ?? null;
   const you = () => c!.you, keep = () => saveCampaign(store, c && { campaign: c, battle, ...(before && c.fight ? { before } : {}) });
@@ -346,7 +347,9 @@ export function play(root: HTMLElement, store: Store | null): void {
       + (idle.length ? part("Idle cities", `<div class="chips">${idle.map((p) => `<button data-at="${p}" data-tab="work">${PROVINCES[p].city}</button>`).join("")}</div>`) : "");
   }
   const front = () => `<main class="page title"><h1>Hearth & Banner</h1><div class="heads">${MAP.art.heads.map((h) => portrait(h)).join("")}</div><p>${MAP.words.intro}</p>
-    ${c ? `<button class="${!c.over || c.over === "win" ? "big" : ""}" data-do="resume">${!c.over ? "Continue" : c.over === "win" ? "Back to your victory" : "How it ended"}: ${REALMS[you()].name}, ${whenOf(c)}</button>` : ""}<button class="${c && (!c.over || c.over === "win") ? "" : "big"}" data-do="${MAPS[on].story ? "story" : "pick"}">New campaign<small>${MAP.words.span}</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button></main>`;
+    ${c ? `<button class="${!c.over || c.over === "win" ? "big" : ""}" data-do="resume">${!c.over ? "Continue" : c.over === "win" ? "Back to your victory" : "How it ended"}: ${REALMS[you()].name}, ${whenOf(c)}</button>` : ""}<button class="${c && (!c.over || c.over === "win") ? "" : "big"}" data-do="${MAPS[on].story ? "story" : "pick"}">New campaign<small>${MAP.words.span}</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button><button data-do="changes">What's new<small>${esc(RELEASES[0].name)}</small></button></main>`;
+  /** R-437: what changed, version by version. */
+  const changes = () => `<main class="page title changes"><section class="chronicle"><h1>What's new</h1>${RELEASES.map((r) => `<h3>${esc(r.name)}</h3>${r.intro ? `<p>${esc(r.intro)}</p>` : ""}<ul>${r.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</section><div class="stay"><button data-do="title">Back</button></div></main>`;
   /** R-408: how it began. */
   const story = () => { const m = MAPS[on], s = m.story!; return `<main class="page title story"><section class="chronicle"><h1>${s.title}</h1><div class="past">${s.past.map((x) => `<p><time>${esc(x.date)}</time><b>${esc(x.title)}</b> ${esc(x.text)}</p>`).join("")}</div><h3>${m.years[0]}: the three sides</h3><div class="sides">${Object.entries(s.sides).map(([r, x]) => `<p style="--o:${m.realms[r].colour}"><b>${esc(x.who)}</b> ${esc(x.text)}</p>`).join("")}</div></section><button class="big" data-do="pick">Choose your kingdom</button><button data-do="title">Back</button></main>`; };
   const WHO: Record<string, string> = { england: "Foot knights hold the line, and companies side by side are hard to hurt.", scotland: "The first blow hits hardest. Galwegians charge without armour.", anjou: "Special moves are ready sooner. Gwent bows pick off one company at a time." };
@@ -363,7 +366,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     // The choosing screen shows people as they are when a campaign begins.
     if (page === "pick") { useMap(on); rename(Object.fromEntries(HOUSE_IDS.map((h) => [h, [REAL[h], HOUSES[h].short]]))); }
     const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot]);
-    root.innerHTML = page === "title" ? front() : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
+    root.innerHTML = page === "title" ? front() : page === "changes" ? changes() : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
     if (page === "map") for (const e of root.querySelectorAll(".hire small, .flow p")) e.innerHTML = e.innerHTML.replace("axes and bills", "axes");
     const side = root.querySelector("aside"); if (side) { /* R-299: the choices sit under everything else, whichever way up. */ const stay = side.querySelector(".flow > .stay"); if (stay) side.append(stay); side.dataset.view = now; if (was === now) side.scrollTop = top; }
     if (wrote) { wrote = false; [...root.querySelectorAll(".pen")].filter((e) => e.textContent === (c!.journal ?? []).filter((k) => k.by === "pen").at(-1)?.title).at(-1)?.scrollIntoView?.({ block: "center" }); }
@@ -434,6 +437,7 @@ export function play(root: HTMLElement, store: Store | null): void {
       case "close-journal": reading = false; break;
       case "write": give((x) => write(x, draft)); if (!note) { draft = ""; folds.set("write", false); folds.set(`year ${yearOf(c!)}`, true); wrote = true; } break;
       case "story": page = "story"; break;
+      case "changes": page = "changes"; break;
       case "pick": page = "pick"; break;
       case "normal": hard = false; break;
       case "hard": hard = true; break;

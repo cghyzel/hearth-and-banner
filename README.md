@@ -15,9 +15,9 @@ npx vite-node scripts/simulate-campaign.ts -- 1 60   # whole campaigns, first se
 
 Built spec-first: start with [specs/00-vision.md](specs/00-vision.md).
 
-Play it at https://cghyzel.github.io/hearth-and-banner/. It is an early prototype, and balance is still being tuned.
+Play it at https://cghyzel.github.io/hearth-and-banner/. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), which the game also shows under "What's new".
 
-All characters are invented. Names, art, rules and text are original to this project. MIT licensed.
+The campaign's generals are based on real people where possible; those of the single battles are invented. Art, rules and text are original to this project. MIT licensed.
 
 ## Sounds
 
