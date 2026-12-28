@@ -176,16 +176,19 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     if (bringing !== null && back.length) return `<h2>Reserve</h2><p class="prompt">${bringing === "who" ? "Who comes in? It's free." : "Tap a lit place."}</p>
       <div class="orders">${newcomers(B, "player").map((p) => `<button data-who="${p.id}" class="${bringing === p.id ? "on" : ""}">${company(p.type, "player", p.troops ?? 100, 100, !!UNITS[p.type].general, p.troops ?? 100, folkOf(p, ours(j)))}${unitOf(p.type, folkOf(p, ours(j))).name}<small>${p.troops ?? 100} men${kitWords(p) ? ` · ${kitWords(p)}` : ""}</small></button>`).join("")}${gap && canSwap(B, u) && openings(B, u).includes(Number(gap[1])) ? `<button data-step="${gap[1]}">${t.name}<small>steps in, and ends its turn</small></button>` : ""}</div><button data-do="bring-no">Not now</button>`;
     const fresh = (k: keyof typeof SINCE) => (!prefs.taught && !j.index && !j.tries && SINCE[k] > 1 && SINCE[k] === B.round ? `<em class="new">New</em>` : "");
+    const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
+    const chosen = target ?? (self ? u.id : null);
+    const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];
+    /** R-446: on a phone the order itself says what the blow would do, and gives it. */
+    const blow = () => { const x = f[0]; return f.length > 1 ? `${f.length} companies hit` : x ? `${breaks(unit(B, x.target), x.min) ? "beats them" : `${x.min}–${x.max} lost`}${x.counter && x.cost[1] ? `, you lose ${x.cost[0]}–${x.cost[1]}` : ""}` : mode === "skill" && t.skill === "tend" && chosen ? `+${mends(B, chosen)} men` : mode === "skill" && t.skill === "wall" ? `covers ${covers(B, u).length}` : mode === "skill" && t.skill === "ward" ? "takes half of any blow" : "tap to do it"; };
     const button = (m: Mode, name: string, rest: number) => {
       if (!knows(m)) return "";
       const off = !targets(B, m).length;
+      if (m === mode && chosen) return `<button data-mode="${m}" class="on aimed">${name}</button><button class="on strike" data-do="commit">${name}<small>${blow()}</small></button>`;
       return `<button data-mode="${m}" class="${m === mode && !off ? "on" : ""}" ${off ? "disabled" : ""}>${name}${fresh(m)}${rest ? `<small>ready in ${rest}</small>` : !off && (m === "rally" || (m === "command" && FREE.includes(t.general!.command))) ? "<small>free, then act</small>" : off ? `<small>${reloading(u) && t.gun && m !== "rally" && m !== "command" ? "reloading" : m === "command" && t.general?.command === "relight" ? "guns are loaded" : "no target"}</small>` : ""}</button>`;
     };
     const text = mode === "attack" ? reach(t)
       : mode === "skill" ? (t.skill === "tend" ? SKILLS.tend.text.replace("25 men", `${tending(u, false)} men`) : SKILLS[t.skill!].text) + again(restOf(u)) : mode === "command" ? COMMANDS[t.general!.command].text + again(COMMANDS[t.general!.command].rest) : `Raise one company's morale by 20.${again(3)}`;
-    const self = targets(B, mode).length === 1 && targets(B, mode)[0].id === u.id;
-    const chosen = target ?? (self ? u.id : null);
-    const f = chosen ? forecast(B, { kind: mode, target: chosen }) : [];
     const tipped = j.index === 0 && !j.tries && !prefs.taught && B.round <= 3 && !target && mode === "attack", verb = mode === "attack" ? "Attack" : mode === "skill" ? SKILLS[t.skill!].name : mode === "command" ? COMMANDS[t.general!.command].name : "Rally";
     return `<div class="who">${t.general ? portrait(t.id) : ""}<div><h2>${t.name}</h2><p>${u.troops} troops · morale ${u.morale}</p></div></div>
       ${part("Effects", effects(t, wet(t) + [...states(u), ...(adrift(B, u) ? ["No general"] : [])].map((k) => effect(EFFECTS[k][0], k, whose(u, k) ?? EFFECTS[k][1])).join("") + nerve(u) + skilled(t, u.rank)), "fx")}
@@ -212,7 +215,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     const hits = marks.flatMap((e) => (e.kind === "hit" ? [e] : [])), B = b();
     if (!hits.length) {
       const w = deed(), up = marks.reduce((n, e) => n + (e.kind === "heal" ? e.amount : 0), 0), to = marks.find((e) => e.kind === "heal") as { to: string } | undefined;
-      return w ? `<p class="blow quiet ${unit(B, w.from).side}"><b>${esc(label(unit(B, w.from)))}</b>: ${esc(w.text)}${to ? ` · ${esc(typeOf(unit(B, to.to)).name)} <b>+${up}</b>` : ""}${heart()}</p>` : "";
+      return w ? `<p class="blow quiet ${unit(B, w.from).side}">${to && to.to !== w.from ? `<b>${esc(typeOf(unit(B, w.from)).short ?? typeOf(unit(B, w.from)).name)}</b> heals ${esc(typeOf(unit(B, to.to)).short ?? typeOf(unit(B, to.to)).name)} <b>+${up}</b>${heart()}</p>` : `<b>${esc(label(unit(B, w.from)))}</b>: ${esc(w.text)}${to ? ` · ${esc(typeOf(unit(B, to.to)).name)} <b>+${up}</b>` : ""}${heart()}</p>`}` : "";
     }
     const from = [...new Set(hits.filter((e) => !e.counter).map((e) => e.from))];
     const tell = (l: typeof hits) => { const lost = new Map<string, number>(); for (const e of l) lost.set(e.to, (lost.get(e.to) ?? 0) + e.troops); return [...lost]; };
@@ -344,9 +347,9 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
       ${away ? "" : aftermath(j).map((l) => `<p>${l}</p>`).join("")}
       ${win || folkOnly ? "" : `<p><b>What went wrong.</b> ${whyLost(j)}</p>`}
       ${j.index === 1 && win && !captured(j, "duncan") ? `<p>${DUNCAN_FLED}</p>` : ""}
-      ${away ? `<div class="foot"><button class="big" data-do="next">Back to the map</button></div></main>` : `<h2>How was that one?</h2>${scale("fun", "Fun", "Dull", "Great")}${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("clear", "Did you know what was going on?", "Lost", "Clear")}
-      <label>Anything to add?<textarea rows="2" maxlength="600">${esc(note)}</textarea></label>
-      <button class="big" data-do="next">${win ? "March on" : "Muster again"}</button>${sharing()}</main>`}`;
+      ${away ? `<div class="foot"><button class="big" data-do="next">Back to the map</button></div></main>` : `<details class="fold"${Object.keys(ratings).length || note || sent ? " open" : ""}><summary><b>Feedback</b></summary><div><h2>How was that one?</h2>${scale("fun", "Fun", "Dull", "Great")}${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("clear", "Did you know what was going on?", "Lost", "Clear")}
+      <label>Anything to add?<textarea rows="2" maxlength="600">${esc(note)}</textarea></label>${sharing()}</div></details>
+      <div class="foot"><button class="big" data-do="next">${win ? "March on" : "Muster again"}</button></div></main>`}`;
   }
   function story(): string {
     const s = scene(j)!;

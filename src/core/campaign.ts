@@ -129,8 +129,6 @@ export const court = (c: Campaign, r: RealmId): ProvinceId | null => { const at 
 /** Whether a city has been ruled by these people before. */
 const known = (x: City, p: ProvinceId) => PROVINCES[p].owner === x.owner || !!x.knew?.includes(x.owner as RealmId);
 const CAP = (t: string) => t[0].toUpperCase() + t.slice(1);
-/** What hasn't been tried yet in any of these cities. */
-const calmers = (c: Campaign, l: ProvinceId[]) => { const w = ["a feast", ...(l.some((p) => watch(c, p) < 9) ? ["an army"] : []), ...(l.some((p) => c.cities[p].tax > 0) ? ["low taxes"] : [])]; return w.length > 1 ? `${w.slice(0, -1).join(", ")} or ${w.at(-1)}` : w[0]; };
 /** What armies take off unrest: 3 for each company, up to 9, and 3 more if a general is there (R-350). */
 export const watch = (c: Campaign, p: ProvinceId) => { const each = c.hard && c.cities[p].owner === c.you ? REALMS[c.you].guard : 3, l = armiesAt(c, p, c.cities[p].owner); return Math.min(9, each * l.reduce((n, a) => n + a.companies.length, 0)) + (l.some((a) => generals(a.companies).length) ? each : 0); };
 /** R-213: everything that moves unrest this turn, by name. */
@@ -881,7 +879,7 @@ function close(d: Campaign) {
     if (x.work && r !== "free" && !x.siege && --x.work.left <= 0) { finishWork(d, r, p, x.work); x.work = null; }
   }
   if (riots.length) { const one = riots.length === 1, names = riots.map((p) => PROVINCES[p].city), last = names.pop();
-    tell(d, `Riots in ${names.length ? `${names.join(", ")} and ` : ""}${last}`, `${one ? "The city pays" : "They pay"} nothing until ${one ? "it calms" : "they calm"}. At 100 ${one ? "it throws" : "they throw"} you out unless there's an army. ${CAP(calmers(d, riots))} will help${strain(citiesOf(d, you).length) > strain(citiesOf(d, you).length - 1) + 1 ? ", and letting one go calms them all" : ""}.`, { at: riots[0], big: true }); }
+    tell(d, `Riots in ${names.length ? `${names.join(", ")} and ` : ""}${last}`, `No silver until ${one ? "it calms" : "they calm"}. At 100, a city with no army is lost.`, { at: riots[0], big: true }); }
   for (const r of REALM_IDS) {
     d.silver[r] += toll[r] - bill[r]; const short = d.silver[r] < 0;
     if (d.silver[r] < 0) { d.silver[r] = 0; for (const a of d.armies) if (a.owner === r) for (const u of a.companies) if (!isHouse(u.type)) u.men = Math.max(10, u.men - 12); if (r === you) tell(d, "The army goes unpaid", "There wasn't silver for the wages, and men are walking home.", { big: true }); }

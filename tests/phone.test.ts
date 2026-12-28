@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fightJourney, march, newCampaign } from "../src/core/campaign";
 import { begin } from "../src/core/journey";
-import { current } from "../src/core/battle";
+import { current, targets } from "../src/core/battle";
 import { mount } from "../src/ui/app";
 import { saveCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
@@ -56,5 +56,18 @@ describe("on a phone", () => {
     const c = newCampaign(5, "england"); c.turn = 4; saveCampaign(store, { campaign: c, battle: null }); play(root, store); const hit = (q: string) => root.querySelector<HTMLElement>(q)!.click(), begin = () => { hit("[data-do=story]"); hit("[data-do=pick]"); hit("[data-side=scotland]"); };
     begin(); expect(root.textContent).toMatch(/Start again\?.*campaign as England in the summer of 1140/s); hit("[data-do=title]"); expect(root.querySelector("[data-do=resume]")!.textContent).toMatch(/England/);
     begin(); hit("[data-side=scotland]"); expect(root.querySelector("header")!.textContent).toMatch(/Scotland/);
+  });
+  it("R-447: before a turn ends, besieged and rioting cities are named first", () => {
+    document.body.innerHTML = `<div id="app"></div>`; const root = document.querySelector<HTMLElement>("#app")!, map = new Map<string, string>(), store = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as Storage;
+    const c = newCampaign(5, "england"); c.turn = 4; c.cities.london.unrest = 80; saveCampaign(store, { campaign: c, battle: null }); play(root, store); root.querySelector<HTMLElement>("[data-do=resume]")!.click(); root.querySelector<HTMLElement>("[data-do=end]")!.click();
+    expect(root.querySelector("aside h2 + *")!.textContent).toBe("Riot: London");
+  });
+  it("R-446: with an enemy chosen, the order in hand says what the blow would do, and strikes", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true })); Element.prototype.animate = vi.fn() as never;
+    const c = newCampaign(5, "england"), a = c.armies.find((x) => x.companies.some((u) => u.type === "aumale"))!; c.truce = {} as never; march(c, "england", a.id, "mercia");
+    const j = begin(fightJourney(c)), b = j.battle!, us = b.units.find((u) => u.side === "player" && u.row === 0)!; b.order = [us.id, ...b.order.filter((x) => x !== us.id)];
+    const root = document.createElement("div"); mount(root, null, { battle: j, keep: () => {}, done: () => {}, leave: () => {} } as never); expect(root.querySelector(".strike")).toBeNull();
+    const foe = targets(b, "attack")[0], men = () => [...root.querySelectorAll(".log li, .blow")].length; root.querySelector<HTMLElement>(`[data-unit="${foe.id}"]`)!.click();
+    expect(root.querySelector(".strike small")!.textContent).toMatch(/lost|beats them/); expect(root.querySelector("[data-do=guard]")).toBeTruthy(); const before = men(); root.querySelector<HTMLElement>(".strike")!.click(); expect(root.querySelector(".strike")).toBeNull(); expect(men()).toBeGreaterThan(before); vi.unstubAllGlobals();
   });
 });

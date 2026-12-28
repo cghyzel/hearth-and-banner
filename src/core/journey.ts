@@ -234,7 +234,7 @@ export function aftermath(j: Journey): string[] {
   const home = b.outcome === "win" ? homecoming(j) : [];
   const hurt = b.units.filter((u) => u.gone === "wounded").map((u) => typeOf(u).name);
   const runaway = b.units.find((u) => u.side === "enemy" && typeOf(u).general && u.gone === "fled");
-  return [...(yielded(b) ? [b.outcome === "win" ? "What was left of them saw no way to win, and yielded." : "There were too few of yours left to go on, and they yielded."] : []),
+  return [...(yielded(b) ? [b.outcome === "win" ? "What was left of them saw no way to win, and yielded." : ""].filter(Boolean) : []),
     ...(b.outcome === "win" && b.gaveUp && runaway && !j.battle!.units.some((u) => u.gone === "captured") ? [`${typeOf(runaway).name} rode away.`] : []),
     ...(!home.length || !scenario(j).prize ? [] : b.units.filter((u) => u.gone === "wounded").map((u) => `${typeOf(u).name} will live, but with only ${home.find((c) => c.type === u.type)!.men} of 100 men fit to fight. Refill them, or leave them in camp to recover.`)),
     ...(hurt.length && b.outcome === "win" && !scenario(j).prize ? [`${hurt.join(" and ")} ${hurt.length > 1 ? "were" : "was"} wounded, but will mend.`] : []),

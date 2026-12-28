@@ -452,8 +452,10 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-438** The whole game SHALL be playable on a phone 390 wide, upright in Safari (390×664), upright from the Home Screen (390×763) and on its side (750×342): nothing sticks out sideways, buttons are at least 44px high, body text at least 15px, small print and names on companies at least 12px. The iPad's own sizes (R-60, R-61, R-241) don't change.
 - **R-439** WHILE a phone is upright, the panel SHALL slide up over the map with a finger. Pages to read SHALL open in full with a Map button in the bar, a city SHALL open with its place on the map still in sight, and choosing an army SHALL show the whole map. A new page SHALL start at its top, and an order SHALL NOT move the page.
 - **R-440** On a phone the map SHALL show the whole island, with larger names and shields, and without goods and the names of seas.
-- **R-441** On a phone a battle SHALL fit one screen, with the orders under the field and the blow's forecast and its button always in sight once an enemy is chosen. The attack order SHALL be one line that slides sideways.
+- **R-441** On a phone a battle SHALL fit one screen, with the orders under the field, none of them covered. The attack order SHALL be one line that slides sideways.
 - **R-442** WHEN a company for hire is chosen and an empty place in the line is tapped, THE GAME SHALL hire it into that place, if there is silver for it.
 - **R-443** WHILE a healer's order is chosen, every company it can heal SHALL show how many men it would bring back.
 - **R-444** After a battle, the news SHALL begin with the city it was fought over, until the turn ends.
 - **R-445** WHERE a campaign is under way, choosing a kingdom for a new one SHALL ask before the old one ends, and offer to keep playing it.
+- **R-446** On a phone, WHEN an enemy is chosen, the order in hand SHALL show what the blow would do, and a tap on it SHALL strike, without covering any other order.
+- **R-447** WHEN the game asks whether to end the turn, it SHALL name the player's besieged and rioting cities first.
