@@ -292,3 +292,4 @@ small:empty { display: none; }
 @media (min-width: 601px) and (min-height: 501px) { .title > .foot > button:not(.big) { min-height: 62px; } }
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) { .battle .strike { display: block; box-shadow: 2px 3px 0 var(--ink), 0 0 0 3px var(--weld); } .battle .aimed:not(p), .battle .aiming { display: none; } }
 @media (max-height: 500px) and (orientation: landscape) { .page:has(> .foot) { padding-bottom: 0; } .page > .foot { display: grid; grid-auto-flow: column; grid-template-columns: 2.4fr; grid-auto-columns: 1fr; gap: 7px; position: sticky; bottom: 0; z-index: 2; margin: auto -16px 0; padding: 5px 16px; background: var(--linen); border-top: 2.5px solid var(--ink); } .fought { display: none; } }
+.stay:empty { display: none; }

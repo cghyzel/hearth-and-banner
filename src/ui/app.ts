@@ -214,8 +214,8 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   function blows(): string {
     const hits = marks.flatMap((e) => (e.kind === "hit" ? [e] : [])), B = b();
     if (!hits.length) {
-      const w = deed(), up = marks.reduce((n, e) => n + (e.kind === "heal" ? e.amount : 0), 0), to = marks.find((e) => e.kind === "heal") as { to: string } | undefined;
-      return w ? `<p class="blow quiet ${unit(B, w.from).side}">${to && to.to !== w.from ? `<b>${esc(typeOf(unit(B, w.from)).short ?? typeOf(unit(B, w.from)).name)}</b> heals ${esc(typeOf(unit(B, to.to)).short ?? typeOf(unit(B, to.to)).name)} <b>+${up}</b>${heart()}</p>` : `<b>${esc(label(unit(B, w.from)))}</b>: ${esc(w.text)}${to ? ` · ${esc(typeOf(unit(B, to.to)).name)} <b>+${up}</b>` : ""}${heart()}</p>`}` : "";
+      const w = deed(), up = marks.reduce((n, e) => n + (e.kind === "heal" ? e.amount : 0), 0), to = marks.flatMap((e) => (e.kind === "heal" ? [e] : [])).sort((m, n) => n.amount - m.amount)[0];
+      return w ? `<p class="blow quiet ${unit(B, w.from).side}">${to && to.to !== w.from ? `<b>${esc(typeOf(unit(B, w.from)).short ?? typeOf(unit(B, w.from)).name)}</b> heals ${esc(typeOf(unit(B, to.to)).short ?? typeOf(unit(B, to.to)).name)} <b>+${to.amount}</b></p>` : `<b>${esc(label(unit(B, w.from)))}</b>: ${esc(w.text)}${to ? ` · ${esc(typeOf(unit(B, to.to)).name)} <b>+${up}</b>` : ""}${heart()}</p>`}` : "";
     }
     const from = [...new Set(hits.filter((e) => !e.counter).map((e) => e.from))];
     const tell = (l: typeof hits) => { const lost = new Map<string, number>(); for (const e of l) lost.set(e.to, (lost.get(e.to) ?? 0) + e.troops); return [...lost]; };
@@ -265,7 +265,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     const row = (side: "enemy" | "player", r: 0 | 1) => `<div class="row ${side} r${r}">${columns(B.field).map((c) => tile(alive(B, side).find((u) => u.row === r && u.col === c), side, r, c)).join("")}</div>`;
     return `<main class="battle${B.field.rain ? " rain" : ""}${B.field.ford ? " ford" : j.custom?.walls ? " walled" : ""}${j.narrow ? " narrow" : ""}${quick() ? " fast" : ""}">
       <header><div><h1>${s.name}</h1><span>Round ${B.round} of 15${B.round === 1 ? " · first blows −20%" : ""}${B.field.rain ? " · rain, shots −30%" : ""}</span></div>${heads("player") || heads("enemy") ? `<div class="leads" aria-label="Generals and morale">${heads("enemy")}${heads("player")}</div>` : ""}
-        <nav>${auto ? `${noise()}<button data-do="take-over">Take over</button><button data-do="auto-skip">Skip to the result</button>` : `<button data-do="fast" aria-pressed="${fast}">Speed: ${fast ? "fast" : "normal"}</button>${noise()}<button data-do="auto">Auto</button><button data-do="retreat">Retreat</button>`}</nav></header>
+        <nav>${auto ? `${noise()}<button data-do="take-over">Take over</button><button data-do="auto-skip">Skip to the result</button>` : `<button data-do="fast" aria-pressed="${fast}">Speed: ${fast ? "fast" : "normal"}</button>${noise()}<button data-do="auto">Auto</button><button data-do="retreat"${mine() ? "" : " disabled"}>Retreat</button>`}</nav></header>
       <div class="order${B.units.length > 11 ? " many" : ""}${B.units.length > 13 ? " tall" : ""}"><b>Attack order</b><ol aria-label="Attack order, next first">${B.order.map((id, n) => { const u = unit(B, id); return `<li class="${u.side}"><i>${n + 1}</i>${typeOf(u).short ?? (typeOf(u).general ? u.type[0].toUpperCase() + u.type.slice(1) : typeOf(u).name)}</li>`; }).join("")}</ol></div>
       <section class="field" aria-label="Battlefield">${view(B.field.ford, B.field.snow)}${row("enemy", 1)}${row("enemy", 0)}<div class="between">${blows()}</div>${row("player", 0)}${row("player", 1)}${moment ? `<div class="moment" role="status">${portrait(moment.who)}<div><h2>${esc(moment.title)}</h2><p>${esc(moment.text)}</p></div></div>` : ""}</section>
       <aside aria-live="polite"${looking && !confirmLeave ? ` class="look"` : ""}>${panel()}</aside></main>`;
@@ -326,7 +326,7 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
   const scale = (key: "fun" | "hard" | "clear", title: string, low: string, high: string) => `<fieldset><legend>${title}</legend><div class="scale"><span>${low}</span>${[1, 2, 3, 4, 5].map((n) => `<button data-rate="${key}${n}" aria-pressed="${ratings[key] === n}">${n}</button>`).join("")}<span>${high}</span></div></fieldset>`;
   const rated = () => rate(j, { ...ratings, ...(note.trim() ? { note: note.trim() } : {}) });
   const report = () => feedbackText(j.stage === "result" ? rated() : j);
-  const sharing = () => `<div class="actions"><button data-do="copy">Copy feedback</button>${"share" in navigator ? `<button data-do="share">Share feedback</button>` : ""}<span role="status">${sent}</span></div>`;
+  const sharing = () => `<div class="actions"><button data-do="copy">${sent.startsWith("Copied") ? "Copied" : "Copy feedback"}</button>${"share" in navigator ? `<button data-do="share">Share feedback</button>` : ""}<span role="status">${sent.startsWith("Copied") ? "" : sent}</span></div>`;
 
   function result(): string {
     const B = b(), win = B.outcome === "win";
@@ -372,8 +372,10 @@ export function mount(root: HTMLElement, store: Store | null, host: Host = {}): 
     root.dataset.us = j.custom?.sides?.[0] ?? ""; root.dataset.them = j.custom?.sides?.[1] ?? "";
     // R-439: on a phone the line-up is taller than the screen, and stays where it was scrolled to.
     const slid = root.querySelector<HTMLElement>(".muster")?.dataset.line === `${j.seed}` ? root.querySelector(".muster")!.scrollTop : 0, along = root.querySelector(".reserve")?.scrollLeft ?? 0;
+    const read = root.querySelector(".page"), title = read?.querySelector("h1")?.textContent, down = read?.scrollTop ?? 0;
     root.innerHTML = inPeriod(j.stage === "battle" || last ? battle() : j.stage === "muster" ? muster() : j.stage === "result" ? result() : j.stage === "story" ? story() : done(), late());
     if (j.stage === "battle" || last) lunge();
+    /* A page that is only drawn again stays where it was. */ if (down && title && root.querySelector(".page h1")?.textContent === title) root.querySelector(".page")!.scrollTop = down;
     if (slid) root.querySelector(".muster")?.scrollTo?.(0, slid); if (along) root.querySelector(".reserve")?.scrollTo?.(along, 0);
     steady();
   }

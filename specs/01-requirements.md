@@ -459,3 +459,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-445** WHERE a campaign is under way, choosing a kingdom for a new one SHALL ask before the old one ends, and offer to keep playing it.
 - **R-446** On a phone, WHEN an enemy is chosen, the order in hand SHALL show what the blow would do, and a tap on it SHALL strike, without covering any other order.
 - **R-447** WHEN the game asks whether to end the turn, it SHALL name the player's besieged and rioting cities first.
+- **R-448** WHEN the player loses a city, to an enemy or to its own people, the news SHALL begin with it, and on a phone the map SHALL show it.

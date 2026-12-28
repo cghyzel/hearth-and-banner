@@ -2,6 +2,15 @@
 
 What changed for the player, newest first. The game shows this file under "What's new", so keep each line short: the effect, not the reason.
 
+## Version 1.2 · 27 December 2026
+
+- On a phone, the order button says what the blow would do. Tap it to strike.
+- Before a turn ends, besieged and rioting cities are named first.
+- A city you lose comes first in the news, and the map shows it.
+- A besieged city says so under its name.
+- Play again is always in sight after a single battle. Feedback folds away below it.
+- Cities with nothing left to build are no longer called idle.
+
 ## Version 1.1 · 27 December 2026
 
 The game now fits a phone.

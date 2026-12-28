@@ -70,4 +70,9 @@ describe("on a phone", () => {
     const foe = targets(b, "attack")[0], men = () => [...root.querySelectorAll(".log li, .blow")].length; root.querySelector<HTMLElement>(`[data-unit="${foe.id}"]`)!.click();
     expect(root.querySelector(".strike small")!.textContent).toMatch(/lost|beats them/); expect(root.querySelector("[data-do=guard]")).toBeTruthy(); const before = men(); root.querySelector<HTMLElement>(".strike")!.click(); expect(root.querySelector(".strike")).toBeNull(); expect(men()).toBeGreaterThan(before); vi.unstubAllGlobals();
   });
+  it("R-448: a city lost to its own people comes first in the news", () => {
+    document.body.innerHTML = `<div id="app"></div>`; const root = document.querySelector<HTMLElement>("#app")!, map = new Map<string, string>(), store = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as Storage;
+    const c = newCampaign(5, "england"); c.turn = 4; c.news = [{ title: "Something big elsewhere", text: "", big: true }, { title: "London throws you out", text: "No army was there to stop it.", big: true, at: "london" }]; saveCampaign(store, { campaign: c, battle: null }); play(root, store); root.querySelector<HTMLElement>("[data-do=resume]")!.click();
+    expect(root.querySelector("aside .item b")!.textContent).toBe("London throws you out");
+  });
 });
