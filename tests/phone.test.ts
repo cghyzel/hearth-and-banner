@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { newCampaign } from "../src/core/campaign";
+import { fightJourney, march, newCampaign } from "../src/core/campaign";
+import { begin } from "../src/core/journey";
+import { current } from "../src/core/battle";
+import { mount } from "../src/ui/app";
 import { saveCampaign } from "../src/storage";
 import { play } from "../src/ui/campaign";
 
@@ -23,5 +26,29 @@ describe("on a phone", () => {
     hit("aside [data-army]"); expect(at()).toBe(0); expect(root.querySelector(".realm")!.classList.contains("up")).toBe(false);
     hit(".land[data-at=york]"); expect(at()).toBe(200);
     root.querySelector(".realm")!.scrollTop = 700; hit("[data-tax]"); expect(at()).toBe(700);
+  });
+  it("R-442: a company chosen for hire goes straight into an empty place", () => {
+    const root = document.createElement("div"); mount(root, null); const hit = (q: string) => root.querySelector<HTMLElement>(q)!.click();
+    const empty = [...root.querySelectorAll<HTMLElement>("[data-slot]")].find((e) => /empty/.test(e.getAttribute("aria-label")!))!.dataset.slot!, before = root.querySelector(".purse")!.textContent;
+    hit("[data-hire=spearmen]"); hit(`[data-slot="${empty}"]`);
+    expect(root.querySelector(`[data-slot="${empty}"]`)!.getAttribute("aria-label")).toContain("Spearmen"); expect(root.querySelector(".purse")!.textContent).not.toBe(before);
+  });
+  it("R-443: a healer's order shows what it brings back on everyone it can reach", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true })); Element.prototype.animate = vi.fn() as never;
+    const c = newCampaign(5, "england"), a = c.armies.find((x) => x.companies.some((u) => u.type === "aumale"))!; c.truce = {} as never;
+    a.companies.push({ id: c.nextId++, type: "chaplain", men: 100, arms: 0, armour: 0 }); march(c, "england", a.id, "mercia");
+    const j = begin(fightJourney(c)), b = j.battle!, priest = b.units.find((u) => u.side === "player" && u.type === "chaplain")!, hurt = b.units.find((u) => u.side === "player" && u.type !== "chaplain")!;
+    hurt.troops = 40; b.order = [priest.id, ...b.order.filter((x) => x !== priest.id)]; expect(current(b).id).toBe(priest.id);
+    const root = document.createElement("div"); mount(root, null, { battle: j, keep: () => {}, done: () => {}, leave: () => {} } as never);
+    root.querySelector<HTMLElement>("[data-mode=skill]")!.click();
+    expect(root.querySelector(`[data-unit="${hurt.id}"] .heals`)!.textContent).toMatch(/^\+\d+$/); vi.unstubAllGlobals();
+  });
+  it("R-444: after a battle the news begins with the city it was fought over", () => {
+    document.body.innerHTML = `<div id="app"></div>`; const root = document.querySelector<HTMLElement>("#app")!, map = new Map<string, string>(), store = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as Storage;
+    const c = newCampaign(5, "england"), a = c.armies.find((x) => x.companies.some((u) => u.type === "aumale"))!; while (a.companies.length < 8) a.companies.push({ id: c.nextId++, type: "menatarms", men: 100, arms: 3, armour: 3 });
+    c.news.push({ title: "Something big elsewhere", text: "", big: true }); march(c, "england", a.id, "mercia");
+    saveCampaign(store, { campaign: c, battle: null }); play(root, store); const hit = (q: string) => root.querySelector<HTMLElement>(q)!.click();
+    hit("[data-do=resume]"); hit("[data-do=skip-battle]"); hit("[data-do=next]");
+    expect(root.querySelector("aside .item b")!.textContent).toMatch(/Chester/);
   });
 });

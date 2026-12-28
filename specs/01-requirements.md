@@ -453,3 +453,6 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-439** WHILE a phone is upright, the panel SHALL slide up over the map with a finger. Pages to read SHALL open in full with a Map button in the bar, a city SHALL open with its place on the map still in sight, and choosing an army SHALL show the whole map. A new page SHALL start at its top, and an order SHALL NOT move the page.
 - **R-440** On a phone the map SHALL show the whole island, with larger names and shields, and without goods and the names of seas.
 - **R-441** On a phone a battle SHALL fit one screen, with the orders under the field and the blow's forecast and its button always in sight once an enemy is chosen. The attack order SHALL be one line that slides sideways.
+- **R-442** WHEN a company for hire is chosen and an empty place in the line is tapped, THE GAME SHALL hire it into that place, if there is silver for it.
+- **R-443** WHILE a healer's order is chosen, every company it can heal SHALL show how many men it would bring back.
+- **R-444** After a battle, the news SHALL begin with the city it was fought over, until the turn ends.
