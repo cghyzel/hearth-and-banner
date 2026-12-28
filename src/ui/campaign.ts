@@ -3,6 +3,7 @@ import { map } from "../art/map";
 import { company, portrait, setColours, setEra } from "../art/figures";
 import { DRILL, STAR } from "../core/battle";
 import { RELEASES } from "../changes";
+import { canInstall, install, installed, listen, pack, steps, unpack } from "./install";
 import { camping, campLoss, draws, fleeTo, inTheWay, REAL, newIn, putAway, journalOf, write, yearOf, NOTE, type Entry, appoint, recall, decide, governorOf, governors, governing, wage, armyName, court, joined, joining, keeperIn, garrison, loyal, offerOf, supplies, refund, stopWork, sendHome, upkeep, watch, breakers, drilled, hire, join, joinBar, LEARNT, muster, raisePrice, rank, rest, shortName, split, toNextStar, campAt, relieve, relievers, CHASED, RING, WHOLE, ringers, siegeUnrest, hunger, starved, together, tooFew, reinforce, reinforceBar, pair, prospects, penned, leaving, shutIn, holding, placed, raising, FULL, MOST, armiesAt, armyOf, askOath, balance, besiege, buyTruce, callOff, callUp, citiesOf, dismiss, endTurn, equip, equipCost, feast, feastCost, fightJourney, fordAt, finish, generals, income, jobs, lordName, march,
   mood, newCampaign, oathChance, order, playOn, raise, raises, ransom, realmMight, refillOne, refillPrice, setTax, startWork, transfer, truceLeft, unrestCauses, unrestChange, wagesOf, walls, whenOf, isWinter, engines, marchLoss, siegeLoss, fame, yieldCity, letGo, exposed, brewing, militia, strain, MAX_RAISE, RAISE_MEN, GENERAL_MEN, RANSOM, feastCalm, RIOT, TRUCE_TURNS, trucePrice, truceBar, camped, keepOf,
   type Army, type Campaign, type Job, type News } from "../core/campaign";
@@ -25,7 +26,7 @@ const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and $
 export function play(root: HTMLElement, store: Store | null): void {
   const saved = loadCampaign(store);
   let c: Campaign | null = saved?.campaign ?? null, battle: Journey | null = saved?.battle ?? null;
-  let page: "title" | "changes" | "story" | "pick" | "map" | "battle" = "title", view: View = { at: "news" }, spot: ProvinceId | null = null, note = "", stop: (() => void) | null = null, sure: string | null = null;
+  let page: "title" | "changes" | "install" | "story" | "pick" | "map" | "battle" = "title", view: View = { at: "news" }, spot: ProvinceId | null = null, note = "", stop: (() => void) | null = null, sure: string | null = null, copied = "";
   /** Earlier states this turn, for Undo. A battle or a promise can't be undone. */
   let past: Campaign[] = [], /** How things stood before the attack now being mustered, so that turning back costs nothing. Saved too: a tablet may reload the page at any time. */ before: Campaign | null = saved?.before ?? null;
   const you = () => c!.you, keep = () => saveCampaign(store, c && { campaign: c, battle, ...(before && c.fight ? { before } : {}) });
@@ -354,8 +355,8 @@ export function play(root: HTMLElement, store: Store | null): void {
       + (bare.length ? todo(`No army in ${and(bare.map((p) => PROVINCES[p].city))}`, `Your truce with ${and(ended.map(the))} is over.`) : "") + mine.filter((m) => tooFew(c!, m)).map((m) => todo(`The siege of ${PROVINCES[m.at].city} will end`, `It takes ${tooFew(c!, m)} ${ofForty(m.at)}, and ${ringers(m.companies, c!.cities[m.at].siege)} are left.`, m.at)).join("") + (poor ? todo("You can't pay the army", "Men will leave. Send a company home, or raise taxes.") : "") + (mine.length ? "" : todo("You have no army", "Any of your cities can raise one."))
       + (idle.length ? part("Idle cities", `<div class="chips">${idle.map((p) => `<button data-at="${p}" data-tab="work">${PROVINCES[p].city}</button>`).join("")}</div>`) : "");
   }
-  const front = () => `<main class="page title"><h1>Hearth & Banner</h1><div class="heads">${MAP.art.heads.map((h) => portrait(h)).join("")}</div><p>${MAP.words.intro}</p>
-    ${c ? `<button class="${!c.over || c.over === "win" ? "big" : ""}" data-do="resume">${!c.over ? "Continue" : c.over === "win" ? "Back to your victory" : "How it ended"}: ${REALMS[you()].name}, ${whenOf(c)}</button>` : ""}<button class="${c && (!c.over || c.over === "win") ? "" : "big"}" data-do="${MAPS[on].story ? "story" : "pick"}">New campaign<small>${MAP.words.span}</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button><button data-do="changes">What's new<small>${esc(RELEASES[0].name)}</small></button></main>`;
+  const front = () => `<main class="page title"><h1>Hearth & Banner</h1><div class="heads">${MAP.art.heads.map((h) => portrait(h)).join("")}</div><p>${MAP.words.intro}</p>${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
+    ${c ? `<button class="${!c.over || c.over === "win" ? "big" : ""}" data-do="resume">${!c.over ? "Continue" : c.over === "win" ? "Back to your victory" : "How it ended"}: ${REALMS[you()].name}, ${whenOf(c)}</button>` : installed() ? `<button data-do="unpack">Bring your campaign<small>Copied from Safari</small></button>` : ""}<button class="${c && (!c.over || c.over === "win") ? "" : "big"}" data-do="${MAPS[on].story ? "story" : "pick"}">New campaign<small>${MAP.words.span}</small></button><button data-do="single">Single battles<small>Five set battles, from 1138 to 1464</small></button>${canInstall() ? `<button data-do="install">Install<small>Put the game on your Home Screen</small></button>` : ""}<button data-do="changes">What's new<small>${esc(RELEASES[0].name)}</small></button><a class="maker" href="https://cghyzel.github.io/" target="_blank" rel="noopener author">More by Chris Ghyzel</a></main>`;
   /** R-437: what changed, version by version. */
   const changes = () => `<main class="page title changes"><section class="chronicle"><h1>What's new</h1>${RELEASES.map((r) => `<h3>${esc(r.name)}</h3>${r.intro ? `<p>${esc(r.intro)}</p>` : ""}<ul>${r.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</section><div class="stay"><button data-do="title">Back</button></div></main>`;
   /** R-408: how it began. */
@@ -374,7 +375,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     // The choosing screen shows people as they are when a campaign begins.
     if (page === "pick") { useMap(on); rename(Object.fromEntries(HOUSE_IDS.map((h) => [h, [REAL[h], HOUSES[h].short]]))); }
     const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot, c?.turn]), slid = root.querySelector(".realm")?.scrollTop ?? 0, north = root.querySelector(".island")?.scrollTop;
-    root.innerHTML = page === "title" ? front() : page === "changes" ? changes() : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
+    root.innerHTML = page === "title" ? front() : page === "changes" ? changes() : page === "install" ? steps(!!c && !c.over, copied) : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
     if (page === "map") for (const e of root.querySelectorAll(".hire small, .flow p")) e.innerHTML = e.innerHTML.replace("axes and bills", "axes");
     const side = root.querySelector("aside"); if (side) { /* R-299: the choices sit under everything else, whichever way up. */ const stay = side.querySelector(".flow > .stay"); if (stay) side.append(stay); side.dataset.view = now; if (was === now) side.scrollTop = top;
 slide(slid, was, now); look(north, was === now); }
@@ -470,6 +471,13 @@ slide(slid, was, now); look(north, was === now); }
       case "write": give((x) => write(x, draft)); if (!note) { draft = ""; folds.set("write", false); folds.set(`year ${yearOf(c!)}`, true); wrote = true; } break;
       case "story": page = "story"; break;
       case "changes": page = "changes"; break;
+      case "install": copied = ""; if (install()) return; page = "install"; break;
+      case "pack": { const said = (t: string) => { copied = t; if (page === "install") draw(); }; if (!navigator.clipboard) return said("Can't copy"); navigator.clipboard.writeText(pack(store)).then(() => said("Copied"), () => said("Can't copy")); return; }
+      case "unpack": {
+        const none = () => { note = "No campaign to bring. In Safari, tap Install, then Copy."; if (page === "title") draw(); note = ""; };
+        if (!navigator.clipboard?.readText) return none();
+        navigator.clipboard.readText().then((t) => { if (c || page !== "title") return; if (!unpack(store, t)) return none(); const s = loadCampaign(store)!; c = s.campaign; battle = s.battle; before = s.before ?? null; past = []; draw(); }, none); return;
+      }
       case "pick": page = "pick"; break;
       case "normal": hard = false; break;
       case "hard": hard = true; break;
@@ -519,5 +527,6 @@ slide(slid, was, now); look(north, was === now); }
     if (el.dataset.draft !== undefined) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); press({ do: "write" }); } return; }
     if (page !== "battle" && ["Enter", " "].includes(e.key) && el.getAttribute("role") === "button") { e.preventDefault(); press(el.dataset); }
   });
+  listen(() => { if (page === "title") draw(); });
   try { draw(); } catch { c = null; battle = null; page = "title"; draw(); }
 }

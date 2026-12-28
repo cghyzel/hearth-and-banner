@@ -19,6 +19,8 @@ Play it at https://cghyzel.github.io/hearth-and-banner/. What changed in each ve
 
 The campaign's generals are based on real people where possible; those of the single battles are invented. Art, rules and text are original to this project. MIT licensed.
 
+Made by Chris Ghyzel. More projects and writing at [cghyzel.github.io](https://cghyzel.github.io/).
+
 ## Sounds
 
 Sounds are mixed from recordings their makers released as CC0, with thanks: weapons by Ben Jaszczak and Brian Nelson (Still North Media), and

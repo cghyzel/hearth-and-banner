@@ -460,3 +460,7 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-446** On a phone, WHEN an enemy is chosen, the order in hand SHALL show what the blow would do, and a tap on it SHALL strike, without covering any other order.
 - **R-447** WHEN the game asks whether to end the turn, it SHALL name the player's besieged and rioting cities first.
 - **R-448** WHEN the player loses a city, to an enemy or to its own people, the news SHALL begin with it, and on a phone the map SHALL show it.
+- **R-449** WHERE the game is open in a browser that can put it on a Home Screen, the title page SHALL offer Install. An iPad or iPhone is shown the steps, since Safari lets no page install itself; any other browser puts up its own question. Opened from its icon, the game offers no Install.
+- **R-450** WHERE a campaign is under way, the install steps SHALL begin by copying it, and the installed game, while it has no campaign, SHALL offer to bring it. Text that isn't a campaign this game can open changes nothing and says so.
+- **R-451** Installed, the game SHALL open full screen, under its own name and icon.
+- **R-452** The title page and the readme SHALL link to the maker's portfolio, https://cghyzel.github.io.

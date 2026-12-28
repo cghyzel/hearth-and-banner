@@ -2,6 +2,13 @@
 
 What changed for the player, newest first. The game shows this file under "What's new", so keep each line short: the effect, not the reason.
 
+## Version 1.3 · 28 December 2026
+
+- Install puts the game on an iPad or iPhone Home Screen, one step at a time.
+- A campaign begun in Safari can come along.
+- The game has its own icon.
+- The title page links to more by Chris Ghyzel.
+
 ## Version 1.2 · 27 December 2026
 
 - On a phone, the order button says what the blow would do. Tap it to strike.

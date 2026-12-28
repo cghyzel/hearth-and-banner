@@ -29,3 +29,6 @@
 - [ ] R-438 On an iPhone 13, upright and on its side: play a season, a line-up and a battle. Nothing is cut off, and everything can be tapped with a thumb.
 - [ ] R-440 On an iPhone 13, every city's name and every army's number can be read, and armies side by side can each be chosen.
 - [ ] R-441 On an iPhone 13, a whole battle can be fought without scrolling the field.
+- [ ] R-449 On the iPad, follow the install steps in Safari: each button is where the step says, under the name it gives.
+- [ ] R-450 On the iPad, copy a campaign in Safari and bring it into the installed game: it goes on from the same season.
+- [ ] R-451 On the iPad, the icon looks right on the Home Screen and the game opens without Safari's bars.

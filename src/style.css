@@ -226,6 +226,9 @@ small:empty { display: none; }
 .lack { color: #b3261e; white-space: nowrap; } button:disabled .lack { opacity: 1; } .taxes button { padding: 6px 4px; line-height: 1.15; } .taxes small { display: block; }
 /* R-437: what's new, newest first. */
 .page.changes { justify-content: flex-start; padding-bottom: 0; } .changes .chronicle { padding: 14px 24px; font-size: 18px; } .changes h3 { margin: 18px 0 4px; font-size: 21px; } .changes .chronicle p { margin: 0 0 4px; } .changes ul { margin: 0; padding-left: 22px; } .changes li { margin: 5px 0; } .changes .stay { position: sticky; bottom: 0; margin: auto -24px 0; padding: 8px 24px; background: var(--linen); border-top: 3px solid var(--ink); }
+/* R-452 */ .maker { display: inline-flex; align-items: center; justify-content: center; align-self: center; min-height: 48px; padding: 0 14px; font-size: 17px; color: #24557f; }
+/* R-449: installing, step by step. */
+.install ol { list-style: none; counter-reset: s; margin: 0 0 8px; padding: 0; width: 100%; display: grid; gap: 10px; } .install li { counter-increment: s; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 14px; background: #fff; border: 2.5px solid var(--ink); border-radius: 6px; font-size: 20px; line-height: 1.35; text-align: left; } .install li::before { content: counter(s); flex: none; width: 34px; font: 700 28px/1 Georgia, serif; color: #7a2a1c; text-align: center; } .install li span { flex: 1; } .install li button { flex: none; width: auto; min-width: 104px; } .share { width: 26px; height: 26px; vertical-align: -5px; color: #2b6cb5; }
 @supports (height: 100dvh) { html { height: 100dvh; } }
 .page > * { flex-shrink: 0; }
 
