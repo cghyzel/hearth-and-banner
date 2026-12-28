@@ -173,7 +173,7 @@ describe("round three", () => {
     shown(fought(start(), true), (el) => { expect(el.textContent).toMatch(/It's raining\. .*30% weaker/); el.querySelector<HTMLElement>('.slot.player[data-slot="10"]')!.click(); });
     shown(fought(start(), false), (el) => expect(el.textContent).not.toMatch(/raining/));
     const j = begin(fought(start(), true)), B = j.battle!; const bow = B.units.find((u) => u.side === "player" && typeOf(u).reach === "ranged")!, foot = B.units.find((u) => u.side === "player" && typeOf(u).reach === "melee")!;
-    for (const [u, says] of [[bow, true], [foot, false]] as const) { const k = structuredClone(j); k.battle!.order = [u.id, ...k.battle!.order.filter((i) => i !== u.id)]; shown(k, (el) => { expect(/Rain shots 30% weaker/.test(el.querySelector(".fx")?.textContent ?? "")).toBe(says); expect(el.querySelector("header")!.textContent).toMatch(/Rain: shots 30% weaker/); }); }
+    for (const [u, says] of [[bow, true], [foot, false]] as const) { const k = structuredClone(j); k.battle!.order = [u.id, ...k.battle!.order.filter((i) => i !== u.id)]; shown(k, (el) => { expect(/Rain shots 30% weaker/.test(el.querySelector(".fx")?.textContent ?? "")).toBe(says); expect(el.querySelector("header")!.textContent).toMatch(/rain, shots −30%/); }); }
   });
   it("R-293: when the enemy gives up, the result says so and lists all of them", () => {
     let seen = 0;

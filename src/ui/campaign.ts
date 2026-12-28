@@ -122,6 +122,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     return `<div class="item main dilemma"><div><b>${esc(e.title)}</b><p><em>In real history:</em> ${esc(e.real)}</p>${e.asks ? `<p>${esc(e.asks)}</p>` : ""}<div class="orders">${e.answers.map((o) => `<button data-decide="${id}" data-answer="${o.id}" ${(ANSWERS[o.id].cost ?? 0) > c!.silver[you()] || (o.id === "served" && (!at || c!.cities[at].siege)) ? "disabled" : ""}>${o.name} ${ANSWERS[o.id].cost ? cost(ANSWERS[o.id].cost!) : ""}<small>${o.id === "served" ? served : ANSWERS[o.id].text}</small></button>`).join("")}</div><p class="key">${left > 1 ? `They will wait ${seasons(left)}.` : "This is the last season they will wait."}</p></div></div>`; }).join("");
   /** R-397: what is being written, kept while the page is drawn again. */
   /** Where the player has just fought, until the turn ends. */ let fought: ProvinceId | null = null;
+  /** An order taken back leaves the panel where it was. */ let still = false;
   let wrote = false, draft = "", /** The journal, open over the last page. */ reading = false;
   /** R-396: the campaign so far, a year at a time. */
   function pages(newest: boolean): string {
@@ -180,7 +181,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     const list = (to: RealmId, from: RealmId) => { const l = wares(d, to, from), why = [...new Set(l.filter((w) => !w.road).map((w) => cutBy(d, w.p, to, from)))], one = why.length === 1 && l.every((w) => !w.road);
       return `${one ? `<p class="alarm"><b>Nothing gets through:</b> ${why[0]}</p>` : ""}<ul class="wares">${l.map(({ p, road }) => ware(p, road || one ? "" : `Cut off: ${cutBy(d, p, to, from)}`, road ? "" : "cut")).join("")}</ul>`; };
     const open = (to: RealmId, from: RealmId) => { const n = wares(d, to, from).filter((w) => w.road).length; return n ? `+${n * TOLL} silver a turn` : "nothing gets through"; };
-    const trade = `<button class="big" data-trade="${r}">Trade<small>free · one partner at a time · a season's warning before war</small></button>`, league = `<button class="big" data-league="${r}">League against ${the(foe)}<small>trade, peace, and both go for them</small></button>`;
+    const trade = `<button class="big" data-trade="${r}">Trade<small>free · one partner at a time</small></button>`, league = `<button class="big" data-league="${r}">League against ${the(foe)}<small>trade, peace, and both go for them</small></button>`;
     const truce = (cls = "") => `<button class="${cls}" data-truce="${r}" ${short > 0 ? "disabled" : ""}>Truce ${cost(price)}<small>${short > 0 ? `${short} silver short` : `${camp ? `they leave ${PROVINCES[camp].city}, and ` : ""}nobody attacks for ${seasons(TRUCE_TURNS)}`}</small></button>`;
     const main = pact || on ? "" : join ? league : !bar ? trade : no ? "" : truce("big"), line = (what: string, why: string) => `<p><b>${what}</b> ${why}</p>`, quiet = truceLeft(d, you(), r) > 0;
     const rest = pact ? `<p>The league holds until ${the(foe)} ${many(foe) ? "hold" : "holds"} fewer than ${BIG} provinces, or one of you is as big.</p>`
@@ -190,7 +191,7 @@ export function play(root: HTMLElement, store: Store | null): void {
     return `<div class="top"><h2>${owner(r)}</h2></div><p>${size(r)}<br><b>${terms(r)}</b></p><p class="says">“${envoy}”</p>
       ${rest ? `<div class="deals">${rest}</div>` : ""}
       ${goodsToo ? `${part(`They${would} send you`, `${wares(d, you(), r).some((w) => w.road) ? `<p class="key">${cap(open(you(), r))}</p>` : ""}${list(you(), r)}`)}${fold("send", `They${would} get`, open(r, you()).replace(" a turn", ""), list(r, you()))}` : ""}
-      ${fold("treaties", "How agreements work", "", `<p><b>Trade</b> goes by road: through your lands, theirs and independent ones. One partner at a time, for ${seasons(KEPT)} at least. Attack a partner, and nobody trades with you or sells you a truce for ${seasons(FAITHLESS)}.</p><p><b>A truce</b> costs more each time, and double when they are at your gates.</p><p><b>${BIG} provinces</b> and nobody trades with you, and cities pay ${LEAGUE.embargo.map((n) => `${Math.round(n * 100)}%`).join(", then ")} less with each province. The other two can swear <b>a league</b>. Each of their cities turns out ${LEAGUE.help} more company of townsfolk, and they march at the end of the next season.</p>`)}
+      ${fold("treaties", "How agreements work", "", `<p><b>Trade</b> goes by road: through your lands, theirs and independent ones. One partner at a time, for ${seasons(KEPT)} at least, with a season's warning before war. Attack a partner, and nobody trades with you or sells you a truce for ${seasons(FAITHLESS)}.</p><p><b>A truce</b> costs more each time, and double when they are at your gates.</p><p><b>${BIG} provinces</b> and nobody trades with you, and cities pay ${LEAGUE.embargo.map((n) => `${Math.round(n * 100)}%`).join(", then ")} less with each province. The other two can swear <b>a league</b>. Each of their cities turns out ${LEAGUE.help} more company of townsfolk, and they march at the end of the next season.</p>`)}
       <div class="stay">${main}${back("Back to your realm", "realm")}</div>`;
   }
   const title = (j: { kind: string; what?: string }, breach = false) => (j.kind === "develop" ? "Develop" : j.kind === "fortify" ? breach ? "Wall repairs" : "Fortify" : j.kind === "build" ? BUILDINGS[j.what as BuildingId].name : CRAFTS[j.what as CraftId].name);
@@ -354,7 +355,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   /** R-437: what changed, version by version. */
   const changes = () => `<main class="page title changes"><section class="chronicle"><h1>What's new</h1>${RELEASES.map((r) => `<h3>${esc(r.name)}</h3>${r.intro ? `<p>${esc(r.intro)}</p>` : ""}<ul>${r.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</section><div class="stay"><button data-do="title">Back</button></div></main>`;
   /** R-408: how it began. */
-  const story = () => { const m = MAPS[on], s = m.story!; return `<main class="page title story"><section class="chronicle"><h1>${s.title}</h1><div class="past">${s.past.map((x) => `<p><time>${esc(x.date)}</time><b>${esc(x.title)}</b> ${esc(x.text)}</p>`).join("")}</div><h3>${m.years[0]}: the three sides</h3><div class="sides">${Object.entries(s.sides).map(([r, x]) => `<p style="--o:${m.realms[r].colour}"><b>${esc(x.who)}</b> ${esc(x.text)}</p>`).join("")}</div></section><button class="big" data-do="pick">Choose your kingdom</button><button data-do="title">Back</button></main>`; };
+  const story = () => { const m = MAPS[on], s = m.story!; return `<main class="page title story"><section class="chronicle"><h1>${s.title}</h1><div class="past">${s.past.map((x) => `<p><time>${esc(x.date)}</time><b>${esc(x.title)}</b> ${esc(x.text)}</p>`).join("")}</div><h3>${m.years[0]}: the three sides</h3><div class="sides">${Object.entries(s.sides).map(([r, x]) => `<p style="--o:${m.realms[r].colour}"><b>${esc(x.who)}</b> ${esc(x.text)}</p>`).join("")}</div></section><div class="foot"><button class="big" data-do="pick">Choose your kingdom</button><button data-do="title">Back</button></div></main>`; };
   const WHO: Record<string, string> = { england: "Foot knights hold the line, and companies side by side are hard to hurt.", scotland: "The first blow hits hardest. Galwegians charge without armour.", anjou: "Special moves are ready sooner. Gwent bows pick off one company at a time." };
   /** "the summer of 1143", by the years of the campaign's own map. */
   const seasonOn = (k: Campaign) => `the ${k.turn % 2 ? "winter" : "summer"} of ${MAPS[k.map].years[0] + Math.floor(k.turn / 2)}`;
@@ -381,8 +382,8 @@ slide(slid, was, now); look(north, was === now); }
     const old = was ? (JSON.parse(was) as [View])[0] : null, part = Math.min(full, 200), city = view.at === "city" && view.tab === "city" ? spot : view.at === "news" ? fought : null;
     if (city) { const box = all.querySelector(".map")!.getBoundingClientRect(), [, top, , tall] = MAP.art.view.split(" ").map(Number); all.style.setProperty("--shift", `${Math.round(Math.max(0, Math.min(part, (MAP.art.at[city][1] - top) / tall * box.height - (all.clientHeight - (all.querySelector("header")!.offsetHeight)) * 0.3)))}px`); }
     const up = () => all.classList.toggle("up", all.scrollTop > 8);
-    all.scrollTop = was === now ? (note ? Math.min(slid, full) : slid) : view.at === "army" && view.tab === "army" && !view.company ? (old?.at === "army" && old.id === view.id ? Math.min(slid, full) : 0) : view.at === "news" || city ? Math.max(part, Math.min(slid, full)) : full;
-    all.onscroll = up; up();
+    all.scrollTop = still ? Math.min(slid, full) : sure === "end" ? Math.max(part, Math.min(slid, full)) : was === now ? (note ? Math.min(slid, full) : slid) : view.at === "army" && view.tab === "army" && !view.company ? (old?.at === "army" && old.id === view.id ? Math.min(slid, full) : 0) : view.at === "news" || city ? Math.max(part, Math.min(slid, full)) : full;
+    still = false; all.onscroll = up; up();
   }
   /** R-440: on a phone held sideways the map is taller than the screen. It stays where it was, and moves to a city opened out of sight. */
   function look(north: number | undefined, same: boolean) {
@@ -464,7 +465,7 @@ slide(slid, was, now); look(north, was === now); }
       case "hard": hard = true; break;
       case "single": return single();
       case "resume": page = "map"; view = { at: "news" }; if (c!.fight && !c!.over) return fight(); break;
-      case "undo": { const pen = c!.journal?.at(-1), was = sel === null ? null : armyOf(c!, sel)?.at; c = past.at(-1)!; past = past.slice(0, -1); keep(); if (pen?.by === "pen" && !c.journal?.some((k) => k.by === "pen" && k.title === pen.title && k.turn === pen.turn) && !draft) draft = pen.title; if (sel !== null && !armyOf(c, sel)) view = { at: "realm" }; if (view.at === "army") view = { at: "army", id: view.id, tab: view.tab }; else if (view.at === "target") view = { at: "army", id: view.id, tab: "army" }; /* A march taken back leaves nobody chosen, or the next tap would march them again. */ if (sel !== null && armyOf(c, sel)?.at !== was) view = { at: "realm" }; break; }
+      case "undo": { still = true; const pen = c!.journal?.at(-1), was = sel === null ? null : armyOf(c!, sel)?.at; c = past.at(-1)!; past = past.slice(0, -1); keep(); if (pen?.by === "pen" && !c.journal?.some((k) => k.by === "pen" && k.title === pen.title && k.turn === pen.turn) && !draft) draft = pen.title; if (sel !== null && !armyOf(c, sel)) view = { at: "realm" }; if (view.at === "army") view = { at: "army", id: view.id, tab: view.tab }; else if (view.at === "target") view = { at: "army", id: view.id, tab: "army" }; /* A march taken back leaves nobody chosen, or the next tap would march them again. */ if (sel !== null && armyOf(c, sel)?.at !== was) view = { at: "realm" }; break; }
       case "stay": break;
       case "end-trade": { const o = (view as { with: RealmId }).with; give((x) => endTrade(x, r, o)); if (!note) note = "The trade is over."; break; }
       case "recall": give((x) => recall(x, r, spot!)); break;
@@ -498,7 +499,7 @@ slide(slid, was, now); look(north, was === now); }
     const el = (e.target as Element).closest<HTMLElement>("button, [data-army], [data-at]");
     // R-439: a tap on the sea lowers the panel.
     if (!el && (e.target as Element).closest(".island")) root.querySelector(".realm")!.scrollTo?.({ top: 0, behavior: "smooth" });
-    if (el?.dataset.do === "slide") { const all = root.querySelector<HTMLElement>(".realm")!; all.scrollTo({ top: all.scrollTop > 8 ? 0 : all.scrollHeight - all.clientHeight > 0 ? all.querySelector("aside")!.offsetTop - all.querySelector("header")!.offsetHeight : 0, behavior: "smooth" }); return; }
+    if (el?.dataset.do === "slide") { if (el.matches(".tomap") && !root.querySelector(".realm.up")) return; const all = root.querySelector<HTMLElement>(".realm")!; all.scrollTo({ top: all.scrollTop > 8 ? 0 : all.scrollHeight - all.clientHeight > 0 ? all.querySelector("aside")!.offsetTop - all.querySelector("header")!.offsetHeight : 0, behavior: "smooth" }); return; }
     if (el && !(el as HTMLButtonElement).disabled) press(el.dataset);
   });
   root.addEventListener("input", (e) => { const el = e.target as HTMLTextAreaElement; if (el.dataset.draft !== undefined) draft = el.value; });
