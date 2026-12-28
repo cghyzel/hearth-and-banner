@@ -51,4 +51,10 @@ describe("on a phone", () => {
     hit("[data-do=resume]"); hit("[data-do=skip-battle]"); hit("[data-do=next]");
     expect(root.querySelector("aside .item b")!.textContent).toMatch(/Chester/);
   });
+  it("R-445: a new campaign asks before it ends one that is under way", () => {
+    document.body.innerHTML = `<div id="app"></div>`; const root = document.querySelector<HTMLElement>("#app")!, map = new Map<string, string>(), store = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as Storage;
+    const c = newCampaign(5, "england"); c.turn = 4; saveCampaign(store, { campaign: c, battle: null }); play(root, store); const hit = (q: string) => root.querySelector<HTMLElement>(q)!.click(), begin = () => { hit("[data-do=story]"); hit("[data-do=pick]"); hit("[data-side=scotland]"); };
+    begin(); expect(root.textContent).toMatch(/Start again\?.*campaign as England in the summer of 1140/s); hit("[data-do=title]"); expect(root.querySelector("[data-do=resume]")!.textContent).toMatch(/England/);
+    begin(); hit("[data-side=scotland]"); expect(root.querySelector("header")!.textContent).toMatch(/Scotland/);
+  });
 });

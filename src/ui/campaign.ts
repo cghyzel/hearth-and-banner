@@ -359,7 +359,7 @@ export function play(root: HTMLElement, store: Store | null): void {
   const WHO: Record<string, string> = { england: "Foot knights hold the line, and companies side by side are hard to hurt.", scotland: "The first blow hits hardest. Galwegians charge without armour.", anjou: "Special moves are ready sooner. Gwent bows pick off one company at a time." };
   /** "the summer of 1143", by the years of the campaign's own map. */
   const seasonOn = (k: Campaign) => `the ${k.turn % 2 ? "winter" : "summer"} of ${MAPS[k.map].years[0] + Math.floor(k.turn / 2)}`;
-  const pick = () => `<main class="page title pick">${Object.keys(MAPS).length > 1 ? `<div class="three two" role="group" aria-label="Map">${Object.values(MAPS).map((m) => `<button data-map="${m.id}" aria-pressed="${on === m.id}">${m.name}<small>${m.years.join(" to ")}</small></button>`).join("")}</div>` : ""}<div class="choose"><h1>Who are you?</h1><div class="three two" role="group" aria-label="Difficulty"><button data-do="normal" aria-pressed="${!hard}">Normal</button><button data-do="hard" aria-pressed="${hard}">Hard</button></div></div>${hard ? `<p>The other realms earn a quarter more than you would. Your armies and feasts calm a city less.</p>` : `<p>The other realms earn 15% less than you would.</p>`}${c && !c.over ? `<p>Starting again ends your campaign as ${MAPS[c.map].realms[you()].name} in ${seasonOn(c)}.</p>` : ""}${REALM_IDS.map((r) => { const l = HOUSE_IDS.filter((h) => HOUSES[h].realm === r); return `<button class="side" data-side="${r}" style="--o:${REALMS[r].colour}"><span class="heads">${l.map((h) => portrait(h as TypeId)).join("")}</span><span><b>${REALMS[r].name}</b>${REALMS[r].harder ? ` <em class="harder">Harder start</em>` : ""}<small>${REALMS[r].pitch}</small><small><b class="fights">${WAYS[folkIn(r)].name}.</b> ${WHO[folkIn(r)]}</small><small>${and(l.map((h) => UNITS[h].name))} · ${PROVINCE_IDS.filter((p) => PROVINCES[p].owner === r).map((p) => PROVINCES[p].city).join(", ")}</small></span></button>`; }).join("")}<button data-do="title">Back</button></main>`;
+  const pick = () => sure?.startsWith("side ") && c ? `<main class="page title"><h1>Start again?</h1><p>This ends your campaign as ${MAPS[c.map].realms[you()].name.replace(/^The /, "the ")} in ${seasonOn(c)}.</p><button class="big" data-do="title">Keep playing it</button><button class="risk" data-side="${sure.slice(5)}">Start again as ${REALMS[sure.slice(5) as RealmId].name}</button></main>` : `<main class="page title pick">${Object.keys(MAPS).length > 1 ? `<div class="three two" role="group" aria-label="Map">${Object.values(MAPS).map((m) => `<button data-map="${m.id}" aria-pressed="${on === m.id}">${m.name}<small>${m.years.join(" to ")}</small></button>`).join("")}</div>` : ""}<div class="choose"><h1>Who are you?</h1><div class="three two" role="group" aria-label="Difficulty"><button data-do="normal" aria-pressed="${!hard}">Normal</button><button data-do="hard" aria-pressed="${hard}">Hard</button></div></div>${hard ? `<p>The other realms earn a quarter more than you would. Your armies and feasts calm a city less.</p>` : `<p>The other realms earn 15% less than you would.</p>`}${c && !c.over ? `<p>Starting again ends your campaign as ${MAPS[c.map].realms[you()].name} in ${seasonOn(c)}.</p>` : ""}${REALM_IDS.map((r) => { const l = HOUSE_IDS.filter((h) => HOUSES[h].realm === r); return `<button class="side" data-side="${r}" style="--o:${REALMS[r].colour}"><span class="heads">${l.map((h) => portrait(h as TypeId)).join("")}</span><span><b>${REALMS[r].name}</b>${REALMS[r].harder ? ` <em class="harder">Harder start</em>` : ""}<small>${REALMS[r].pitch}</small><small><b class="fights">${WAYS[folkIn(r)].name}.</b> ${WHO[folkIn(r)]}</small><small>${and(l.map((h) => UNITS[h].name))} · ${PROVINCE_IDS.filter((p) => PROVINCES[p].owner === r).map((p) => PROVINCES[p].city).join(", ")}</small></span></button>`; }).join("")}<button data-do="title">Back</button></main>`;
 
   /** R-344: battles and pages call each house by whoever leads it now. */
   const names = () => { if (c) rename(Object.fromEntries(HOUSE_IDS.map((h) => [h, [lordName(c!, h), shortName(c!, h)]]))); };
@@ -369,28 +369,33 @@ export function play(root: HTMLElement, store: Store | null): void {
     useMap(c?.map); setEra(0); names();
     // The choosing screen shows people as they are when a campaign begins.
     if (page === "pick") { useMap(on); rename(Object.fromEntries(HOUSE_IDS.map((h) => [h, [REAL[h], HOUSES[h].short]]))); }
-    const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot]), slid = root.querySelector(".realm")?.scrollTop ?? 0, north = root.querySelector(".island")?.scrollTop;
+    const old = root.querySelector("aside"), top = old?.scrollTop ?? 0, was = old?.dataset.view, now = JSON.stringify([view, spot, c?.turn]), slid = root.querySelector(".realm")?.scrollTop ?? 0, north = root.querySelector(".island")?.scrollTop;
     root.innerHTML = page === "title" ? front() : page === "changes" ? changes() : page === "story" ? story() : page === "pick" ? pick() : c!.over ? over() : screen();
     if (page === "map") for (const e of root.querySelectorAll(".hire small, .flow p")) e.innerHTML = e.innerHTML.replace("axes and bills", "axes");
     const side = root.querySelector("aside"); if (side) { /* R-299: the choices sit under everything else, whichever way up. */ const stay = side.querySelector(".flow > .stay"); if (stay) side.append(stay); side.dataset.view = now; if (was === now) side.scrollTop = top;
 slide(slid, was, now); look(north, was === now); }
     if (wrote) { wrote = false; [...root.querySelectorAll(".pen")].filter((e) => e.textContent === (c!.journal ?? []).filter((k) => k.by === "pen").at(-1)?.title).at(-1)?.scrollIntoView?.({ block: "center" }); }
   }
+  /** How far down the map to look, from 0 to 1: at a city, or with the news, at the player's own land. */
+  function toward(city: ProvinceId | null): number | null {
+    const l = city ? [city] : view.at === "news" ? citiesOf(c!, you()) : []; if (!l.length) return null;
+    const [, top, , tall] = MAP.art.view.split(" ").map(Number); return (l.reduce((n, p) => n + MAP.art.at[p][1], 0) / l.length - top) / tall;
+  }
   /** R-439: on a phone the panel slides up over the map. Pages to read open in full, a city opens beside its place on the map, and choosing an army brings the whole map back. */
   function slide(slid: number, was: string | undefined, now: string) {
     const all = root.querySelector<HTMLElement>(".realm")!, full = all.querySelector("aside")!.offsetTop - all.querySelector("header")!.offsetHeight; if (all.scrollHeight <= all.clientHeight || full <= 0) return;
     const old = was ? (JSON.parse(was) as [View])[0] : null, part = Math.min(full, 200), city = view.at === "city" && view.tab === "city" ? spot : view.at === "news" ? fought : null;
-    if (city) { const box = all.querySelector(".map")!.getBoundingClientRect(), [, top, , tall] = MAP.art.view.split(" ").map(Number); all.style.setProperty("--shift", `${Math.round(Math.max(0, Math.min(part, (MAP.art.at[city][1] - top) / tall * box.height - (all.clientHeight - (all.querySelector("header")!.offsetHeight)) * 0.3)))}px`); }
+    const y = toward(city); if (y !== null) { const box = all.querySelector(".map")!.getBoundingClientRect(); all.style.setProperty("--shift", `${Math.round(Math.max(0, Math.min(part, y * box.height - (all.clientHeight - (all.querySelector("header")!.offsetHeight)) * 0.3)))}px`); }
     const up = () => all.classList.toggle("up", all.scrollTop > 8);
-    all.scrollTop = still ? Math.min(slid, full) : sure === "end" ? Math.max(part, Math.min(slid, full)) : was === now ? (note ? Math.min(slid, full) : slid) : view.at === "army" && view.tab === "army" && !view.company ? (old?.at === "army" && old.id === view.id ? Math.min(slid, full) : 0) : view.at === "news" || city ? Math.max(part, Math.min(slid, full)) : full;
+    all.scrollTop = still ? Math.min(slid, full) : sure === "end" ? part : was === now ? (note ? Math.min(slid, full) : slid) : view.at === "army" && view.tab === "army" && !view.company ? (old?.at === "army" && old.id === view.id ? Math.min(slid, full) : 0) : view.at === "news" ? part : city ? Math.max(part, Math.min(slid, full)) : full;
     still = false; all.onscroll = up; up();
   }
   /** R-440: on a phone held sideways the map is taller than the screen. It stays where it was, and moves to a city opened out of sight. */
   function look(north: number | undefined, same: boolean) {
     const isle = root.querySelector<HTMLElement>(".island")!; if (isle.scrollHeight <= isle.clientHeight + 4) return;
     if (north !== undefined) isle.scrollTop = north;
-    const at = view.at === "city" ? spot : view.at === "army" ? armyOf(c!, view.id)?.at : view.at === "news" ? fought : null; if (!at || same) return;
-    const [, top, , tall] = MAP.art.view.split(" ").map(Number), y = (MAP.art.at[at][1] - top) / tall * isle.scrollHeight;
+    const at = view.at === "city" ? spot : view.at === "army" ? armyOf(c!, view.id)?.at : view.at === "news" ? fought : null, far = toward(at ?? null); if (far === null || same) return;
+    const y = far * isle.scrollHeight;
     if (y < isle.scrollTop + 30 || y > isle.scrollTop + isle.clientHeight - 40) isle.scrollTop = y - isle.clientHeight / 2;
   }
   /** Hands the screen to the battle, and takes it back after. */
@@ -417,11 +422,12 @@ slide(slid, was, now); look(north, was === now); }
   function tap(d: DOMStringMap) {
     if (d.go === "split") parting = [];
     note = ""; const wanted = sure; sure = null; const r = c?.you as RealmId, sel = view.at === "army" || view.at === "target" ? view.id : view.at === "city" ? view.march ?? null : null;
-    if (d.side) { draft = ""; reading = false; c = newCampaign(newSeed(), d.side, hard, on); battle = null; past = []; page = "map"; view = { at: "news" }; spot = null; keep(); }
+    if (d.side && c && !c.over && c.turn && wanted !== `side ${d.side}`) sure = `side ${d.side}`;
+    else if (d.side) { draft = ""; reading = false; c = newCampaign(newSeed(), d.side, hard, on); battle = null; past = []; page = "map"; view = { at: "news" }; spot = null; keep(); }
     else if (d.map) on = d.map;
     else if (d.sure) sure = d.sure;
     else if (d.relieve) { const id = Number(d.relieve); view = { at: "target", id, to: view.at === "city" ? spot! : armyOf(c!, id)!.at }; }
-    else if (d.army) { const id = Number(d.army); view = view.at === "army" && view.id === id && !view.company && view.tab === "army" ? { at: "realm" } : { at: "army", id, tab: "army" }; spot = null; }
+    else if (d.army) { const id = Number(d.army); view = view.at === "army" && view.id === id && !view.company && view.tab === "army" ? (still = true, { at: "realm" }) : { at: "army", id, tab: "army" }; spot = null; }
     else if (d.at) {
       const p = d.at as ProvinceId, a = sel === null ? undefined : armyOf(c!, sel);
       if (a && (p !== a.at || a.base) && !d.tab && reach(a).includes(p)) {

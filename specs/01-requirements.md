@@ -456,3 +456,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-442** WHEN a company for hire is chosen and an empty place in the line is tapped, THE GAME SHALL hire it into that place, if there is silver for it.
 - **R-443** WHILE a healer's order is chosen, every company it can heal SHALL show how many men it would bring back.
 - **R-444** After a battle, the news SHALL begin with the city it was fought over, until the turn ends.
+- **R-445** WHERE a campaign is under way, choosing a kingdom for a new one SHALL ask before the old one ends, and offer to keep playing it.

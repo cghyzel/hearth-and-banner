@@ -2,6 +2,17 @@
 
 What changed for the player, newest first. The game shows this file under "What's new", so keep each line short: the effect, not the reason.
 
+## Version 1.1 · 27 December 2026
+
+The game now fits a phone.
+
+- On an iPhone, slide the panel up over the map. Tap Map to bring the map back.
+- Whole battles fit on a phone screen, upright or on its side.
+- A healer shows how many men each company would get back.
+- Tap a company for hire, then an empty place, to hire it there.
+- After a battle, the news starts with the city you fought over.
+- Starting a new campaign asks before it ends the old one.
+
 ## Version 1.0 · 27 December 2026
 
 The campaign is complete: eleven provinces, three kingdoms, 1138 to 1170.
