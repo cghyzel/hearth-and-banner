@@ -5,7 +5,11 @@ import { type TypeId, unitOf } from "../../data/units";
 import { loadCampaign, saveCampaign, type Store } from "../../storage";
 import { player, REALM_CLIPS, type Player } from "../sounds";
 
-export type View = { at: "realm" } | { at: "journal" } | { at: "talk"; with: RealmId } | { at: "news" } | { at: "city"; tab: "city" | "work" | "muster" | "govern"; /** R-379: the army that was chosen when this city was tapped. */ march?: number } | { at: "army"; id: number; tab: "army" | "raise" | "split"; company?: number } | { at: "target"; id: number; to: ProvinceId };
+export type View = { at: "realm" } | { at: "journal" } | { at: "talk"; with: RealmId } | { at: "news" } | {
+  at: "city";
+  tab: "city" | "work" | "muster" | "govern";
+/** R-379: the army that was chosen when this city was tapped. */ march?: number
+} | { at: "army"; id: number; tab: "army" | "raise" | "split"; company?: number } | { at: "target"; id: number; to: ProvinceId };
 export type Page = "title" | "changes" | "install" | "story" | "pick" | "map" | "battle";
 
 /** Everything the campaign's pages share. There is one, and `open` begins it afresh. */
@@ -73,4 +77,5 @@ export const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`.replace("-", "−"));
 export const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l.join(""));
 export const you = () => game.campaign!.you;
-export const keep = () => saveCampaign(game.store, game.campaign && { campaign: game.campaign, battle: game.battle, ...(game.before && game.campaign.fight ? { before: game.before } : {}) });
+export const keep = () => saveCampaign(game.store, game.campaign
+  && { campaign: game.campaign, battle: game.battle, ...(game.before && game.campaign.fight ? { before: game.before } : {}) });

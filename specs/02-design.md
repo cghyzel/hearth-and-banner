@@ -7,10 +7,13 @@ Vite, TypeScript and Vitest, no framework, no runtime dependencies, no server.
 |---|---|
 | `src/core/battle.ts` | Pure, seeded rules: turns, reach, damage, morale, endings |
 | `src/core/tactics.ts` | Scores actions; drives the enemy and auto-resolve |
-| `src/core/journey.ts` | Muster, three battles, recruiting, feedback |
+| `src/core/journey.ts` | Muster, the five set battles, recruiting, feedback |
 | `src/data/` | Units and generals, battles, story choices |
 | `src/art/figures.ts` | Companies and portraits, drawn in code |
-| `src/ui/app.ts`, `src/style.css` | The iPad screen |
+| `src/ui/app.ts` | The muster and battle screens |
+| `src/style.css` | Every screen, on an iPad first; the phone's rules are at the end |
+| `src/ui/install.ts` | Putting the game on a Home Screen, and taking a campaign along |
+| `scripts/offline.ts` | Writes the worker that keeps a copy of each build for playing offline |
 | `scripts/playtest.ts` | Text version |
 | `scripts/simulate.ts`, `simulate-all.sh` | Win rates by habit and line-up, one process per battle |
 
@@ -44,13 +47,9 @@ close by shield them, so the way in is to clear a neighbour or two first, but no
   damage, and half as much to the company behind. Both fire, then reload for a turn. Guarding while reloading readies a harder shot.
 - By ranks: 55% damage, no reloading. Hail shot: the whole front row at 80%. Hook: full damage, ends the target's cover, no strike back.
 
-## Planned: how guns are earned (campaign, not built yet)
-Owner's decision: gunpowder and cannon come from a **tech system inside city management**, not from the calendar alone.
-- Each city can learn crafts, one at a time, for silver and seasons. A craft needs a year, a level of development, and often a building.
-- Butts on the green -> longbowmen. Smithy + bill drill -> billmen. Development 2 + black powder (from the 1320s) -> handgunners,
-  and Maud Ashlock's story. Smithy + bell founding + black powder + development 3 -> cannon.
-- Troops can be raised only in a city that knows the craft, and a city in revolt teaches nobody.
-- The campaign was planned to end in 1153. Reaching guns needs a longer timeline: later wars, fought by the heirs of the same houses.
+## Guns and the campaign
+Guns, bills and longbows are in the later set battles only. They were planned as crafts a city learns, and the campaign once ran to 1463 to
+reach them. Since it became 1138 to 1170, crafts are those of the time, and guns wait for a map set later.
 
 ## Look
 A comic book page: cream paper, inked panels, flat printer's colours, dots for shade, speech balloons, and
@@ -62,8 +61,12 @@ Gear follows the date: kite shields and nasal helms in 1138, bascinets in 1432, 
 Shields carry a plain wavy band, no real family's arms. One badge is worded, the rest are icons; words are in the side panel.
 
 ## Known simplifications
-No income from land yet: silver comes only from battles and ransoms, standing in for the campaign map. No veterans. All characters in the set battles are invented. Most companies are 100 troops; a few enemy ones are
+In the set battles silver comes only from battles and ransoms, and no company gains experience; the campaign has both. All characters in the set battles are invented. Most companies are 100 troops; a few enemy ones are
 larger or smaller, and say so at the muster.
+
+## Playing offline
+Each build writes `sw.js`, which lists every file and carries a version made from their contents. The page comes from the internet when it answers within
+three seconds, so an update is seen at once, and from the copy when it doesn't. A new copy replaces the old one whole, and only once every file has arrived.
 
 ## Campaign
 | Path | Purpose |
@@ -73,7 +76,7 @@ larger or smaller, and say so at the muster.
 | `src/core/rivals.ts` | What the other realms do |
 | `src/core/trade.ts` | Goods, the roads they travel, trade, and leagues |
 | `src/art/goods.ts` | A picture for each province's good |
-| `src/ui/campaign.ts` | Title, map and city screens |
+| `src/ui/campaign/` | The campaign's screens, a file for each: `news`, `realm`, `city`, `army`, `target` (an attack), `pages` (title, choosing, the end). `screen` draws them, `orders` answers taps, `pieces` holds the small parts, and `shared` holds the one `game` they all read |
 | `src/art/map.ts` | The map, drawn in code |
 | `scripts/simulate-campaign.ts` | Whole campaigns played by the computer |
 | `scripts/simulate-snowball.ts` | Whether whoever gets ahead stays ahead |

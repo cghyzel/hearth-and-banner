@@ -4,7 +4,10 @@ import { KEY, load } from "../src/storage";
 import { autoBattle, begin, newJourney, startAt } from "../src/core/journey";
 import { mount } from "../src/ui/app";
 
-const shelf = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+const shelf = () => {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+};
 let root: HTMLElement, store: ReturnType<typeof shelf>;
 const tap = (q: string) => root.querySelector<HTMLElement>(q)!.click();
 const has = (q: string) => !!root.querySelector(q);
@@ -25,11 +28,19 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe("the screen", () => {
   it("R-146: the first battle brings in orders over three rounds", () => {
     open(); tap("[data-do=fight]"); until(myTurn);
-    expect([has("[data-do=guard]"), has("[data-mode=skill]"), has("[data-mode=rally]"), has("[data-do=wait]")]).toEqual([true, false, false, false]);
+    expect([
+      has("[data-do=guard]"), has("[data-mode=skill]"), has("[data-mode=rally]"), has("[data-do=wait]")
+    ]).toEqual([true, false, false, false]);
     const seen: Record<number, boolean[]> = {};
     until(() => {
       if (saved().battle!.outcome || saved().battle!.round > 3) return true;
-      if (myTurn()) { const r = saved().battle!.round, s = (seen[r] ??= [false, false]); s[0] ||= has("[data-mode=skill]"); s[1] ||= has("[data-mode=rally]"); vi.advanceTimersByTime(400); tap("[data-do=guard]"); }
+      if (myTurn()) {
+        const r = saved().battle!.round, s = (seen[r] ??= [false, false]);
+        s[0] ||= has("[data-mode=skill]");
+        s[1] ||= has("[data-mode=rally]");
+        vi.advanceTimersByTime(400);
+        tap("[data-do=guard]");
+      }
       return false;
     });
     expect([seen[1], seen[2], seen[3]]).toEqual([[false, false], [true, false], [true, true]]);
@@ -63,7 +74,10 @@ describe("the screen", () => {
     vi.advanceTimersByTime(20000); expect(has(".page")).toBe(true);
   });
   it("R-144, R-145: taking a general stops for them, and losses keep the old number until the blow lands", () => {
-    const j = begin(startAt(3, 4)), b = j.battle!, shooter = b.units.find((u) => u.side === "player" && u.type === "longbowmen")!, voss = b.units.find((u) => u.type === "voss")!;
+    const j = begin(startAt(3, 4)),
+      b = j.battle!,
+      shooter = b.units.find((u) => u.side === "player" && u.type === "longbowmen")!,
+      voss = b.units.find((u) => u.type === "voss")!;
     b.order = [shooter.id, ...b.order.filter((x) => x !== shooter.id)];
     const near = structuredClone(j); near.battle!.units.find((u) => u.id === voss.id)!.troops = 2;
     store.setItem(KEY, JSON.stringify(near)); open(); tap(`[data-unit=${voss.id}]`); tap("[data-do=commit]");

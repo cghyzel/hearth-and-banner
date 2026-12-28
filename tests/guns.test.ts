@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type Action, type Battle, type Placement, type Unit, alive, canSwap, createBattle, current, damage, forced, loadState, forecast, legalActions, perform, reachable, reloading, targets, unit } from "../src/core/battle";
+import {
+  type Action, type Battle, type Placement, type Unit, alive, canSwap, createBattle, current, damage, forced, loadState, forecast,
+  legalActions, perform, reachable, reloading, targets, unit
+} from "../src/core/battle";
 import { arrange, begin, hire, improve, kitCost, lineProblem, newJourney, next, startAt, type Journey } from "../src/core/journey";
 import { decide } from "../src/core/tactics";
 import { BATTLES, LATER } from "../src/data/battles";
@@ -12,7 +15,11 @@ const NEW: TypeId[] = ["billmen", "longbowmen", "handgunners", "cannon"];
 const dry = { ford: false, rain: false };
 const at = (type: TypeId, row: 0 | 1, col: number, more: Partial<Placement> = {}): Placement => ({ type, row, col, ...more });
 /** Puts one unit to act now, in round 2, so the closing rule stays out of the way. */
-const turn = (b: Battle, id: string): Battle => ({ ...structuredClone(b), round: 2, order: [id, ...b.units.map((u) => u.id).filter((x) => x !== id)] });
+const turn = (b: Battle, id: string): Battle => ({
+  ...structuredClone(b),
+  round: 2,
+  order: [id, ...b.units.map((u) => u.id).filter((x) => x !== id)]
+});
 const does = (b: Battle, a: Action) => perform(b, a).battle;
 const field = () => createBattle([at("handgunners", 1, 0), at("cannon", 1, 1), at("maud", 1, 2), at("billmen", 0, 1), at("aldith", 0, 2)],
   [at("menatarms", 0, 0), at("archers", 1, 0), at("knights", 0, 1), at("spearmen", 0, 2)], dry, 5);
@@ -44,13 +51,16 @@ describe("later wars", () => {
     let k = w; while (current(k).id !== "p4") k = does(k, { kind: "guard" });
     const g = turn(createBattle([at("menatarms", 0, 0), at("archers", 1, 0)], [at("axemen", 0, 0)], dry, 1), "p2");
     const held = does(does(g, { kind: "guard" }), { kind: "wait" });
-    expect(held.units.filter((u) => u.kept?.guard && !u.guard)).toHaveLength(current(held).kept?.guard ? 1 : 0); // cover is kept while waiting
+    expect(held.units.filter((u) => u.kept?.guard
+      && !u.guard)).toHaveLength(current(held).kept?.guard ? 1 : 0); // cover is kept while waiting
     expect([k.round, unit(k, "p4").rest.skill, legalActions(k).some((a) => a.kind === "wait")]).toEqual([2, 1, false]);
   });
   it("R-18: shields locked in a middle slot cover all four", () => {
     const b = turn(createBattle([0, 1, 2, 3].map((c) => at(c === 1 ? "menatarms" : "billmen", 0, c)), [at("axemen", 0, 0)], dry, 1), "p2");
     expect(does(b, { kind: "skill", target: "p2" }).units.filter((u) => u.wall === "p2")).toHaveLength(4);
-    const end = turn(createBattle([0, 1, 2, 3].map((c) => at(c === 0 ? "menatarms" : "billmen", 0, c)), [at("axemen", 0, 0)], dry, 1), "p1");
+    const end = turn(createBattle([
+      0, 1, 2, 3
+    ].map((c) => at(c === 0 ? "menatarms" : "billmen", 0, c)), [at("axemen", 0, 0)], dry, 1), "p1");
     expect(does(end, { kind: "skill", target: "p1" }).units.filter((u) => u.wall === "p1")).toHaveLength(3);
   });
   it("R-122: the years between the later wars fill the companies up again", () => {
@@ -62,7 +72,9 @@ describe("later wars", () => {
     expect(lost.army.find((c) => c.id === id)).toMatchObject({ men: 60, arms: 0, armour: 0 });
   });
   it("R-123: Voss is taken when his side yields in 1464", () => {
-    const b = turn(createBattle([at("cannon", 1, 0), at("aldith", 0, 0), at("knights", 0, 1)], [at("voss", 0, 0), at("archers", 1, 1), ...([1, 2, 3] as const).map((c) => at("axemen", 0, c))], { ...dry, corner: true }, 1), "p1");
+    const b = turn(createBattle([
+      at("cannon", 1, 0), at("aldith", 0, 0), at("knights", 0, 1)
+    ], [at("voss", 0, 0), at("archers", 1, 1), ...([1, 2, 3] as const).map((c) => at("axemen", 0, c))], { ...dry, corner: true }, 1), "p1");
     b.units.filter((u) => u.type === "axemen").forEach((u) => { u.gone = "fallen"; });
     unit(b, "e1").troops = 30; unit(b, "e2").troops = 1; b.order = b.order.filter((id) => !unit(b, id).gone);
     expect(unit(does(b, { kind: "attack", target: "e2" }), "e1").gone).toBe("captured");
@@ -131,7 +143,8 @@ describe("later wars", () => {
     expect(unit(does(next, { kind: "attack", target: "p4" }), "e4").dragged).toBe(false);
   });
   it("R-118: longbows lose nothing at the back row, and archers do", () => {
-    const b = field(), shot = (type: TypeId, row: 0 | 1) => damage(b, { from: { ...unit(b, "p1"), type }, to: { ...unit(b, "e2"), row }, power: 1 });
+    const b = field(),
+      shot = (type: TypeId, row: 0 | 1) => damage(b, { from: { ...unit(b, "p1"), type }, to: { ...unit(b, "e2"), row }, power: 1 });
     expect(shot("longbowmen", 1)).toBeCloseTo(shot("longbowmen", 0));
     expect(shot("archers", 1)).toBeLessThan(shot("archers", 0));
   });
@@ -152,7 +165,7 @@ describe("later wars", () => {
       while (!b.outcome) { b = perform(b, decide(b, 0.5)).battle; expect(b.units.every((u) => u.col < 3)).toBe(true); }
     }
     expect(lineProblem(startAt(1, 3, true), [{ ...startAt(1, 3, true).line[0], col: 3 }])).toMatch(/3 wide/);
-    const memory = { getItem: () => JSON.stringify(startAt(1, 4, true)), setItem: () => {} };
+    const memory = { getItem: () => JSON.stringify(startAt(1, 4, true)), setItem: () => { } };
     expect(load(memory)).toMatchObject({ index: 4, narrow: true });
     expect(KEY).toBeTruthy();
     expect(newJourney(1).narrow).toBeUndefined();
@@ -173,9 +186,12 @@ describe("later wars", () => {
 });
 describe("later balance", () => {
   const F: TypeId[] = ["aldith", "menatarms", "billmen", "spearmen"];
-  const line = (...back: TypeId[]): Placement[] => [...F.map((t, c) => at(t, 0, [1, 2, 0, 3][c], { troops: 85 })), ...back.map((t, c) => at(t, 1, c, { troops: 85 }))];
+  const line = (...back: TypeId[]): Placement[] => [...F.map((t, c) => at(t, 0, [
+    1, 2, 0, 3
+  ][c], { troops: 85 })), ...back.map((t, c) => at(t, 1, c, { troops: 85 }))];
   it("R-71: no one kind of company is the answer to both later battles", () => {
-    const wins = (i: number, l: Placement[]) => Array.from({ length: 50 }, (_, s) => +(play(i, PLAYERS.sensible, s * 31 + 7, l).outcome === "win")).reduce((a, b) => a + b);
+    const wins = (i: number, l: Placement[]) => Array.from({ length: 50 }, (_, s) => +(play(i, PLAYERS.sensible, s * 31
+      + 7, l).outcome === "win")).reduce((a, b) => a + b);
     const mixed = [3, 4].map((i) => wins(i, line("maud", "handgunners", "longbowmen", "cannon")));
     // Cannon can't be had in 1432 at all, so it can't be the answer to both.
     for (const t of ["handgunners", "longbowmen"] as TypeId[]) {
@@ -191,14 +207,19 @@ describe("later balance", () => {
 describe("jobs", () => {
   it("R-133: foot reach only what is near, and riders reach any company with nobody in front of it", () => {
     const foes = [at("spearmen", 0, 0), at("chaplain", 1, 0), at("archers", 1, 3), at("menatarms", 0, 2)];
-    const sees = (type: TypeId, col: number, f = foes) => { const b = turn(createBattle([at(type, 0, col)], f, dry, 1), "p1"); return reachable(b, current(b)).map((u) => u.id); };
+    const sees = (type: TypeId, col: number, f = foes) => {
+      const b = turn(createBattle([at(type, 0, col)], f, dry, 1), "p1");
+      return reachable(b, current(b)).map((u) => u.id);
+    };
     for (const t of ["knights", "wymond"] as TypeId[]) for (const c of [0, 3]) expect(sees(t, c)).toEqual(["e1", "e3", "e4"]);
     expect(sees("axemen", 0)).toEqual(["e1"]);
     expect(sees("axemen", 3)).toEqual(["e3", "e4"]);
     expect(sees("axemen", 0, [at("spearmen", 0, 3)])).toEqual(["e1"]); // nobody near: they go to the nearest
   });
   it("R-133: a mounted general's own order can't pass a standing company either", () => {
-    const foe: Placement[] = [{ type: "spearmen", row: 0, col: 0 }, { type: "archers", row: 1, col: 0 }, { type: "archers", row: 1, col: 1 }];
+    const foe: Placement[] = [
+      { type: "spearmen", row: 0, col: 0 }, { type: "archers", row: 1, col: 0 }, { type: "archers", row: 1, col: 1 }
+    ];
     for (const type of ["wymond", "henry", "ypres", "miles"] as const) {
       const b = createBattle([{ type, row: 0, col: 0 }], foe, dry, 1), me = alive(b, "player")[0];
       expect(targets(b, "command", me).map((u) => `${u.row}${u.col}`).sort()).toEqual(["00", "11"]);
@@ -217,7 +238,9 @@ describe("jobs", () => {
     expect(["fled", "fallen"]).toContain(unit(does(b, { kind: "attack", target: "e1" }), "e1").gone);
   });
   it("R-136, R-137: Aldith takes half the blows meant for one neighbour, until she acts again", () => {
-    const b = turn(createBattle([at("aldith", 0, 1), at("archers", 0, 0), at("spearmen", 0, 3)], [at("axemen", 0, 0), at("archers", 1, 0)], dry, 1), "p1");
+    const b = turn(createBattle([
+      at("aldith", 0, 1), at("archers", 0, 0), at("spearmen", 0, 3)
+    ], [at("axemen", 0, 0), at("archers", 1, 0)], dry, 1), "p1");
     expect(legalActions(b).flatMap((a) => (a.kind === "skill" ? [a.target] : []))).toEqual(["p2"]); // only somebody beside or behind her
     const a = does(b, { kind: "skill", target: "p2" });
     expect([unit(a, "p2").ward, unit(a, "p1").guard, unit(a, "p1").ready]).toEqual(["p1", true, true]);
@@ -243,7 +266,8 @@ describe("jobs", () => {
     expect(unit(does(fallen, { kind: "attack", target: "p2" }), "p2").ward).toBeNull();
   });
   it("R-12: guarding and locked shields don't add together", () => {
-    const b = turn(createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1), "p1"), low = () => forecast(b, { kind: "attack", target: "e1" })[0].max;
+    const b = turn(createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1), "p1"),
+      low = () => forecast(b, { kind: "attack", target: "e1" })[0].max;
     unit(b, "e1").guard = true; const guarded = low();
     unit(b, "e1").wall = "e1";
     expect(low()).toBe(guarded);
@@ -258,10 +282,15 @@ describe("jobs", () => {
     expect(forecast(turn(a, "e2"), { kind: "skill", target: "p2" })).toHaveLength(1); // aimed bolts ignore cover
   });
   it("R-137: a company covered by another shares arrows, but no blows hand to hand", () => {
-    const b = createBattle([at("menatarms", 1, 1), at("spearmen", 0, 1), at("archers", 0, 2)], [at("knights", 0, 2), at("archers", 1, 0)], dry, 1); unit(b, "p3").wall = "p1";
+    const b = createBattle([
+      at("menatarms", 1, 1), at("spearmen", 0, 1), at("archers", 0, 2)
+    ], [at("knights", 0, 2), at("archers", 1, 0)], dry, 1);
+    unit(b, "p3").wall = "p1";
     const hit = (who: string) => forecast(turn(structuredClone(b), who), { kind: "attack", target: "p3" }).map((f) => f.target);
     expect(hit("e1")).toEqual(["p3"]); expect(hit("e2")).toEqual(["p3", "p1"]);
-    const open = structuredClone(b); open.units = open.units.filter((u) => u.id !== "p2"); expect(forecast(turn(open, "e1"), { kind: "attack", target: "p3" }).map((f) => f.target)).toEqual(["p3", "p1"]);
+    const open = structuredClone(b);
+    open.units = open.units.filter((u) => u.id !== "p2");
+    expect(forecast(turn(open, "e1"), { kind: "attack", target: "p3" }).map((f) => f.target)).toEqual(["p3", "p1"]);
   });
   it("R-136: Aldith cannot stand in front of a company from behind it", () => {
     const b = turn(createBattle([at("aldith", 1, 1), at("spearmen", 0, 1), at("archers", 1, 0)], [at("axemen", 0, 0)], dry, 1), "p1");
@@ -278,16 +307,35 @@ describe("jobs", () => {
     expect(events.flatMap((e) => (e.kind === "hit" && !e.counter ? [[e.to, !!e.shared]] : []))).toEqual([["p2", false], ["p1", true]]);
   });
   it("R-409: every soldier and general has two whole arms, of one length", () => {
-    for (const battle of [0, 3, 4]) { setEra(battle); for (const people of battle ? [null] : [null, "england", "scotland", "anjou", "free"]) for (const u of Object.values(UNITS)) {
-      const one = company(u.id, "player", 1, 100, !!u.general, 1, people), upper = [...one.matchAll(/<path d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L[-\d. ]+" fill="none" stroke="#[0-9a-f]+" stroke-width="4.3"/g)].map((m) => m.slice(1).map(Number));
-      expect(upper, `${people} ${u.id}`).toHaveLength(one.includes('class="raised"') ? 6 : /M-7.8-8.2L[^"]+"[^>]+"4.2"/.test(one) ? 1 : 2); for (const [a, b, x, y] of upper) { const long = Math.hypot(x - a, y - b); expect(long).toBeGreaterThan(5.5); expect(long).toBeLessThan(10); expect(Math.abs(a)).toBeGreaterThan(6.5); }
-    } } setEra(0);
+    for (const battle of [
+      0, 3, 4
+    ]) {
+      setEra(battle);
+      for (const people of battle ? [null] : [null, "england", "scotland", "anjou", "free"]) for (const u of Object.values(UNITS)) {
+        const one = company(u.id, "player", 1, 100, !!u.general, 1, people),
+          upper = [...one.matchAll(/<path d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L[-\d. ]+" fill="none" stroke="#[0-9a-f]+" stroke-width="4.3"/g)].map((m) => m.slice(1).map(Number));
+        expect(upper, `${people} ${u.id}`).toHaveLength(one.includes('class="raised"')
+          ? 6
+          : /M-7.8-8.2L[^"]+"[^>]+"4.2"/.test(one)
+            ? 1
+            : 2);
+        for (const [a, b, x, y] of upper) {
+          const long = Math.hypot(x - a, y - b);
+          expect(long).toBeGreaterThan(5.5);
+          expect(long).toBeLessThan(10);
+          expect(Math.abs(a)).toBeGreaterThan(6.5);
+        }
+      }
+    } setEra(0);
   });
   it("R-412: every effect has a picture of its own", () => {
     const all = Object.keys(EFFECTS).filter((k) => k !== "No general").map((k) => icon(k)); expect(new Set(all).size).toBe(all.length);
   });
   it("R-141, R-143: every company and general has a drawing, and gear follows the date", () => {
-    const draw = (battle: number) => { setEra(battle); return Object.fromEntries(Object.values(UNITS).map((u) => [u.id, company(u.id, "player", 100, 100, !!u.general)])); };
+    const draw = (battle: number) => {
+      setEra(battle);
+      return Object.fromEntries(Object.values(UNITS).map((u) => [u.id, company(u.id, "player", 100, 100, !!u.general)]));
+    };
     const [early, late, last] = [draw(0), draw(3), draw(4)];
     for (const u of Object.values(UNITS)) {
       expect(early[u.id]).not.toMatch(/undefined|NaN/);
@@ -298,15 +346,24 @@ describe("jobs", () => {
     expect(company("archers", "enemy", 10, 100, false).length).toBeLessThan(company("archers", "enemy", 100, 100, false).length);
   });
   it("R-134: locked shields shelter whoever stands behind the caller", () => {
-    const b = turn(createBattle([at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)], [at("archers", 0, 0)], dry, 1), "p1");
+    const b = turn(createBattle([
+      at("menatarms", 0, 1), at("handgunners", 1, 1), at("archers", 1, 2)
+    ], [at("archers", 0, 0)], dry, 1), "p1");
     const a = does(b, { kind: "skill", target: "p1" });
     expect([unit(a, "p2").wall, unit(a, "p3").wall]).toEqual(["p1", null]);
   });
   it("R-130: every kind beats the next one round the ring, by the same edge", () => {
     const b = createBattle([at("axemen", 0, 0)], [at("axemen", 0, 0)], dry, 1);
-    const hit = (from: TypeId, to: TypeId) => damage(b, { from: { ...unit(b, "p1"), type: from }, to: { ...unit(b, "e1"), type: to } as Unit, power: 1 });
+    const hit = (from: TypeId, to: TypeId) => damage(b, {
+      from: { ...unit(b, "p1"), type: from },
+      to: { ...unit(b, "e1"), type: to } as Unit,
+      power: 1
+    });
     const plain = (from: TypeId, to: TypeId) => hit(from, to) * (100 + UNITS[to].armour * 4) / UNITS[from].attack;
-    for (const [from, prey, other] of [["spearmen", "knights", "axemen"], ["knights", "archers", "axemen"], ["archers", "axemen", "menatarms"], ["axemen", "menatarms", "knights"], ["menatarms", "spearmen", "knights"]] as [TypeId, TypeId, TypeId][])
+    for (const [from, prey, other] of [
+      ["spearmen", "knights", "axemen"], ["knights", "archers", "axemen"], ["archers", "axemen", "menatarms"],
+      ["axemen", "menatarms", "knights"], ["menatarms", "spearmen", "knights"]
+    ] as [TypeId, TypeId, TypeId][])
       expect(plain(from, prey) / plain(from, other)).toBeCloseTo(1 + EDGE);
   });
   it("R-131: everyone's job is told in words, and the first war never mentions bills or guns", () => {

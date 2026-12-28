@@ -8,10 +8,16 @@ export function listen(changed: () => void): void {
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ask = e as Ask; changed(); });
   window.addEventListener("appinstalled", () => { ask = null; changed(); });
 }
+
 /** Opened from its icon, not in a browser tab. */
-export const installed = (): boolean => (navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.("(display-mode: standalone)").matches;
+export const installed = (): boolean => (navigator as { standalone?: boolean }).standalone === true
+  || !!window.matchMedia?.("(display-mode: standalone)").matches;
 /** An iPad calls itself a Mac. No Mac has a touch screen. */
-export const tablet = (): "iPad" | "iPhone" | null => /iPhone|iPod/.test(navigator.userAgent) ? "iPhone" : /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "iPad" : null;
+export const tablet = (): "iPad" | "iPhone" | null => /iPhone|iPod/.test(navigator.userAgent)
+  ? "iPhone"
+  : /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    ? "iPad"
+    : null;
 export const canInstall = (): boolean => !installed() && (!!ask || !!tablet());
 /** True if the browser put up its own question. */
 export function install(): boolean {
@@ -26,7 +32,7 @@ export const pack = (store: Store | null): string => MARK + (store?.getItem(`${K
 export function unpack(store: Store | null, text: string): boolean {
   const t = text.trim(); if (!t.startsWith(MARK)) return false;
   const body = t.slice(MARK.length);
-  if (!loadCampaign({ getItem: (k) => (k === `${KEY}-campaign` ? body : null), setItem: () => {} })) return false;
+  if (!loadCampaign({ getItem: (k) => (k === `${KEY}-campaign` ? body : null), setItem: () => { } })) return false;
   try { store!.setItem(`${KEY}-campaign`, body); return true; } catch { return false; }
 }
 

@@ -1,4 +1,4 @@
-# 00 — Vision: Hearth & Banner (working title)
+# 00 — Vision: Hearth & Banner
 
 ## Problem
 Big medieval strategy games need a computer. This one should feel at home on a tablet.
@@ -8,9 +8,10 @@ An original medieval strategy RPG for the browser: lead generals, build a kingdo
 companies a side, four in front and four behind. The setting is the real English succession war that began in the 1130s.
 
 ## Milestones
-1. The battle prototype, done and approved by the owner.
-2. **Now: a small, complete campaign.** Three kingdoms, 11 provinces, 1138 to 1170, in summer and winter turns.
-3. A bigger map, more story, offline install.
+1. The battle prototype. Done, 22 December 2026.
+2. A small, complete campaign: three kingdoms, 11 provinces, 1138 to 1170, in summer and winter turns. Done as version 1.0, 27 December 2026.
+3. On a phone, on the Home Screen, and without the internet. Built in versions 1.1 to 1.4. The checks on real devices are still to do.
+4. **Next: a long play by the person it was made for.** What to add is decided after that.
 
 ## Goals
 1. Every turn poses a real choice; no one action or line-up wins everywhere.
@@ -21,7 +22,7 @@ companies a side, four in front and four behind. The setting is the real English
 
 ## Originality
 Name, characters, art, rules, interface and text are this game's own. Nothing is copied from another game.
-All people in the prototype are invented; the 1138 border war is real.
+The campaign's generals are based on real people where possible. Those of the set battles are invented. The wars are real.
 
 ## Not yet
-Sound, offline install, the full map, chapters of story for each realm.
+A second map, chapters of story for each realm, guns in the campaign, music, playing against other people.

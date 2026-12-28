@@ -13,7 +13,7 @@ sh scripts/simulate-all.sh     # win rates of the set battles
 npx vite-node scripts/simulate-campaign.ts -- 1 60   # whole campaigns, first seed and how many
 ```
 
-Play it at https://cghyzel.github.io/hearth-and-banner/. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), which the game also shows under "What's new".
+Play it at https://cghyzel.github.io/hearth-and-banner/. It can be put on an iPad or iPhone Home Screen, and plays offline after the first visit. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), which the game also shows under "What's new".
 
 The campaign's generals are based on real people where possible; those of the single battles are invented. Art, rules and text are original to this project. MIT licensed.
 
@@ -44,6 +44,19 @@ agent's score is an opinion, not proof that people have fun.
 findings came from that play and not from the agents: units that felt alike, a victory that didn't trigger, soldiers with odd arms.
 
 **6. Keep the reasons.** Decisions are logged with who asked and why, including ideas that were turned down.
+
+### What we would do differently
+
+- **Test with real people sooner.** Agents are quick and thorough, but the person playing found what they missed. Most of the checks that need a real device are
+  still open.
+- **Fewer AI playtests, each with one question.** "Can a new player break a siege?" teaches more than another general review, and scores shouldn't decide when
+  to publish.
+- **Settle the art early.** The soldiers were redrawn several times. One finished figure, approved first, would have saved most of that.
+- **Change one or two rules at a time.** Some updates changed many at once, which hid which one helped.
+- **Tidy as you go.** The campaign screen grew into one file of 100,000 characters before it was split up for version 1.4.
+- **Keep the specs current.** The vision still listed sound as "not yet" days after it was in the game.
+
+### Where to look
 
 | Read | For |
 |---|---|

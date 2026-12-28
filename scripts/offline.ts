@@ -4,7 +4,9 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const list = (dir: string, at = ""): string[] =>
-  readdirSync(join(dir, at), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(dir, `${at}${e.name}/`) : [`${at}${e.name}`])).filter((f) => f !== "sw.js").sort();
+  readdirSync(join(dir, at), { withFileTypes: true }).flatMap((e) => (e.isDirectory()
+    ? list(dir, `${at}${e.name}/`)
+    : [`${at}${e.name}`])).filter((f) => f !== "sw.js").sort();
 
 /** The worker for one build. Its version comes from what is in the files, so any change makes a new copy. */
 export function worker(files: string[], version: string): string {

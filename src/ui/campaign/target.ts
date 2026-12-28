@@ -1,34 +1,103 @@
-import { armyOf, breakers, campAt, campLoss, citiesOf, engines, fordAt, garrison, generals, hunger, keeperIn, marchLoss, MOST, order, placed, prospects, reinforceBar, RING, ringers, shortName, shutIn, siegeLoss, starved, strain, together, unrestChange, walls } from "../../core/campaign";
+import {
+  armyOf, breakers, campAt, campLoss, citiesOf, engines, fordAt, garrison, generals, hunger, keeperIn, marchLoss, MOST, order,
+  placed, prospects, reinforceBar, RING, ringers, shortName, shutIn, siegeLoss, starved, strain, together, unrestChange, walls
+} from "../../core/campaign";
 import { gain, shunBy, stakes, trading } from "../../core/trade";
-import { ANGER, BIG, BUILDINGS, FAITHLESS, GOODS, PARTED, type ProvinceId, PROVINCES, REALM_IDS, type RealmId, seasons, TOLL_OF_WAR } from "../../data/realm";
+import {
+  ANGER, BIG, BUILDINGS, FAITHLESS, GOODS, PARTED, type ProvinceId, PROVINCES, REALM_IDS, type RealmId, seasons, TOLL_OF_WAR
+} from "../../data/realm";
 import { UNITS } from "../../data/units";
 import { campOf, ofForty, spareIn } from "./army";
 import { the } from "./news";
 import { back, fold, fort, key, men, owner, part, roster, wayOf } from "./pieces";
 import { and, esc, game, signed, View, you } from "./shared";
 
-export const chance = (id: number, p: ProvinceId) => { const key = `${id} ${p}`; if (game.asked?.c !== game.campaign || game.asked!.key !== key) game.asked = { c: game.campaign!, key, n: prospects(game.campaign!, id, p) }; return game.asked!.n; };
+export const chance = (id: number, p: ProvinceId) => {
+  const key = `${id} ${p}`;
+  if (game.asked?.c !== game.campaign || game.asked!.key !== key)
+    game.asked = { c: game.campaign!, key, n: prospects(game.campaign!, id, p) };
+  return game.asked!.n;
+};
 /** R-263: everybody's next step of arms or armour. */
-export const verdictOf = (odds: number) => (odds >= 0.9 ? "You look much stronger" : odds >= 0.7 ? "You look stronger" : odds >= 0.55 ? "Slightly in your favour" : odds >= 0.45 ? "It looks even" : odds >= 0.3 ? "Slightly against you" : odds >= 0.1 ? "They look stronger" : "They look much stronger");
-export const guess = (odds: number) => (odds < 0.1 ? "Your captains see no way to win." : `Your captains win about ${Math.min(9, Math.round(odds * 10))} in 10.${odds < 0.3 ? "" : ""}`);
+export const verdictOf = (odds: number) => (odds >= 0.9
+  ? "You look much stronger"
+  : odds >= 0.7
+    ? "You look stronger"
+    : odds >= 0.55
+      ? "Slightly in your favour"
+      : odds >= 0.45
+        ? "It looks even"
+        : odds >= 0.3
+          ? "Slightly against you"
+          : odds >= 0.1
+            ? "They look stronger"
+            : "They look much stronger");
+export const guess = (odds: number) => (odds < 0.1
+  ? "Your captains see no way to win."
+  : `Your captains win about ${Math.min(9, Math.round(odds * 10))} in 10.${odds < 0.3 ? "" : ""}`);
 /** R-334: the page for attacking a camp outside one of the player's own cities. */
 export function tents(v: View & { at: "target" }): string {
-  const a = armyOf(game.campaign!, v.id)!, p = v.to, k = campAt(game.campaign!, you(), p)!, inside = a.at === p, ours = game.campaign!.cities[p].owner === you(), thin = inside ? shutIn(game.campaign!, a) : marchLoss(game.campaign!, a), city = PROVINCES[p].city, { odds, cost: price } = chance(a.id, p);
+  const a = armyOf(game.campaign!, v.id)!,
+    p = v.to,
+    k = campAt(game.campaign!, you(), p)!,
+    inside = a.at === p,
+    ours = game.campaign!.cities[p].owner === you(),
+    thin = inside ? shutIn(game.campaign!, a) : marchLoss(game.campaign!, a),
+    city = PROVINCES[p].city,
+    { odds, cost: price } = chance(a.id, p);
   return `<div class="top"><h2>${ours ? `Break the siege of ${city}?` : `Attack the camp outside ${city}?`}</h2><p class="whose">${owner(k.owner)}</p></div>
     <div class="odds ${odds >= 0.65 ? "good" : odds <= 0.35 ? "bad" : ""}"><b>${verdictOf(odds)}</b><table class="versus"><tr><td></td><th>You</th><th>They</th></tr><tr><th>Companies</th><td>${placed(a.companies)}</td><td>${placed(k.companies)}</td></tr><tr><th>Men</th><td>${Math.round(men(a.companies) * (1 - thin))}</td><td>${men(k.companies)}</td></tr></table>${odds >= 0.3 ? `<p>A win costs about <b>${Math.max(10, Math.round(price / 10) * 10)} men</b> for good.</p>` : ""}<small>${guess(odds)}</small></div>
     <ul class="effects">${trading(game.campaign!, you(), k.owner as RealmId) ? `<li class="bad"><b>Breaks your trade</b> No trade or truces for ${seasons(FAITHLESS)}, and unrest +${ANGER} in your cities</li>` : ""}${generals(a.companies).length ? "" : `<li class="bad"><b>No general</b> your men hit 10% less hard, and lose 25% more morale. <b>If beaten, the army is gone</b></li>`}<li class="good"><b>In the open</b> no walls and no townsfolk on either side</li><li class="good"><b>If you win</b> the siege is over${inside ? "" : ours ? `, and your army moves into ${city}` : ``}</li>${thin ? `<li class="bad"><b>${inside ? "Shut in" : "Winter"}</b> ${Math.round(thin * 100)}% ${inside ? "fewer of your men are fit to fight" : "of your men lost on the way"}</li>` : ""}</ul>
     ${part("Their camp", roster(k.companies, false, undefined, k.owner) + key(k.companies) + wayOf(k.owner))}
     <div class="stay pair"><button class="${odds < 0.3 ? "" : "big"}" data-do="relieve">Attack the camp</button>${inside || !ours ? "" : `<button data-do="march-in">March into ${city}<small>leave the camp alone</small></button>`}${back("Not now", "army")}</div>`;
 }
+
 export function target(v: View & { at: "target" }): string {
   if (campAt(game.campaign!, you(), v.to)) return tents(v);
-  const a = armyOf(game.campaign!, v.id)!, p = v.to, x = game.campaign!.cities[p], engine = engines(game.campaign!, you()), guns = breakers(game.campaign!, a), led = generals(a.companies).length > 0, cold = a.at === p ? 0 : marchLoss(game.campaign!, a), def = garrison(game.campaign!, p, guns), { odds, cost: price } = chance(a.id, p), w = walls(game.campaign!, p, guns), done = x.siege?.turns ?? 0, other = !!x.siege && x.siege.army !== a.id, shut = a.at !== p && !!game.campaign!.cities[a.at].siege, held = citiesOf(game.campaign!, you()).length, more = strain(held + 1) - strain(held);
-  const risk = stakes(game.campaign!, you(), p), camp = stakes(game.campaign!, you(), p, true), partner = x.owner !== "free" && trading(game.campaign!, you(), x.owner), less = (s: typeof risk) => [and(s.lost.map((g) => GOODS[g].name.toLowerCase())), s.silver && `${s.silver} silver a turn`].filter(Boolean).join(", and ");
-  const own = x.siege && armyOf(game.campaign!, x.siege.army), camped = own && own !== a && own.owner === you() ? own : undefined, full = camped ? reinforceBar(game.campaign!, you(), a.id, p) : null;
+  const a = armyOf(game.campaign!, v.id)!,
+    p = v.to,
+    x = game.campaign!.cities[p],
+    engine = engines(game.campaign!, you()),
+    guns = breakers(game.campaign!, a),
+    led = generals(a.companies).length > 0,
+    cold = a.at === p ? 0 : marchLoss(game.campaign!, a),
+    def = garrison(game.campaign!, p, guns),
+    { odds, cost: price } = chance(a.id, p),
+    w = walls(game.campaign!, p, guns),
+    done = x.siege?.turns ?? 0,
+    other = !!x.siege && x.siege.army !== a.id,
+    shut = a.at !== p && !!game.campaign!.cities[a.at].siege,
+    held = citiesOf(game.campaign!, you()).length,
+    more = strain(held + 1) - strain(held);
+  const risk = stakes(game.campaign!, you(), p),
+    camp = stakes(game.campaign!, you(), p, true),
+    partner = x.owner !== "free" && trading(game.campaign!, you(), x.owner),
+    less = (s: typeof risk) => [and(s.lost.map((g) => GOODS[g].name.toLowerCase())), s.silver
+      && `${s.silver} silver a turn`].filter(Boolean).join(", and ");
+  const own = x.siege && armyOf(game.campaign!, x.siege.army),
+    camped = own && own !== a && own.owner === you() ? own : undefined,
+    full = camped ? reinforceBar(game.campaign!, you(), a.id, p) : null;
   // R-416: how the city would take it, and who could come for it.
-  const won = order(game.campaign!, (d) => { Object.assign(d.cities[p], { owner: you(), held: 0, worn: 0, unrest: Math.min(70, Math.max(35, x.unrest + 15)), tax: 1, raised: 0, siege: null }); d.armies = d.armies.filter((k) => k.at !== p || k.id === a.id); Object.assign(armyOf(d, a.id)!, { at: p, base: undefined }); }), rise = Math.round(unrestChange(won, p)), beside = game.campaign!.armies.filter((k) => k.owner !== you() && k.owner !== "free" && k.at !== p && PROVINCES[p].near.includes(k.at));
+  const won = order(game.campaign!, (d) => {
+    Object.assign(d.cities[p], {
+      owner: you(),
+      held: 0,
+      worn: 0,
+      unrest: Math.min(70, Math.max(35, x.unrest + 15)),
+      tax: 1,
+      raised: 0,
+      siege: null
+    });
+    d.armies = d.armies.filter((k) => k.at !== p || k.id === a.id);
+    Object.assign(armyOf(d, a.id)!, { at: p, base: undefined });
+  }),
+    rise = Math.round(unrestChange(won, p)),
+    beside = game.campaign!.armies.filter((k) => k.owner !== you() && k.owner !== "free" && k.at !== p && PROVINCES[p].near.includes(k.at));
   const after = `<li class="bad"><b>Unrest there</b> starts at ${Math.round(won.cities[p].unrest)}, ${rise ? `${signed(rise)} a turn with your army inside` : "steady with your army inside"}</li>${beside.length ? `<li class="bad"><b>Next door</b> ${and(beside.map((k) => `${k.companies.length} at ${PROVINCES[k.at].city}`))}</li>` : ""}${x.owner !== "free" && !partner ? `<li class="bad"><b>No trade</b> with ${the(x.owner)} for ${seasons(PARTED)}</li>` : ""}`;
-  const pays = camped ? together(game.campaign!, a.id, p) : a, now = Math.round(siegeLoss(game.campaign!, pays) * 100), next = Math.round(campLoss(game.campaign!, pays, p) * 100), wear = `you ${now}%${next !== now ? ` this season and ${next}% next` : ""}`;
+  const pays = camped ? together(game.campaign!, a.id, p) : a,
+    now = Math.round(siegeLoss(game.campaign!, pays) * 100),
+    next = Math.round(campLoss(game.campaign!, pays, p) * 100),
+    wear = `you ${now}%${next !== now ? ` this season and ${next}% next` : ""}`;
   const ford = fordAt({ at: p, from: a.at, army: a.id, side: "att", seed: 0, rain: false });
   return `<div class="top"><h2>Attack ${PROVINCES[p].city}?</h2><p class="whose">${owner(x.owner)}</p></div>
     <div class="odds ${odds >= 0.65 ? "good" : odds <= 0.35 ? "bad" : ""}"><b>${verdictOf(odds)}</b><table class="versus"><tr><td></td><th>You</th><th>They</th></tr><tr><th>Companies</th><td>${a.companies.length}</td><td>${def.length}</td></tr><tr><th>Men</th><td>${Math.round(men(a.companies) * (1 - cold))}</td><td>${men(def)}</td></tr></table>${odds >= 0.3 ? `<p>A win costs about <b>${Math.max(10, Math.round(price / 10) * 10)} men</b> for good.</p>` : ""}<small>${guess(odds)}</small></div>

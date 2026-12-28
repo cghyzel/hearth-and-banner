@@ -28,7 +28,9 @@ export type Cue = { clip: Clip; at: number };
 /** R-304: what a turn sounds like. The times follow the drawing: shots leave at .26 s and blows land at .52 s, or .1 and .24 when fast. */
 export function cues(b: Battle, events: Event[], fast: boolean, fallen: boolean): Cue[] {
   const out: Cue[] = [], word = events.find((e) => e.kind === "word"), said = word?.kind === "word" ? word.text : "";
-  const loosed = fast ? 0.1 : 0.26, lands = fast ? 0.24 : 0.52, add = (clip: Clip, at: number) => { if (!out.some((c) => c.clip === clip)) out.push({ clip, at }); };
+  const loosed = fast ? 0.1 : 0.26,
+    lands = fast ? 0.24 : 0.52,
+    add = (clip: Clip, at: number) => { if (!out.some((c) => c.clip === clip)) out.push({ clip, at }); };
   if (Object.values(COMMANDS).some((c) => c.name === said)) add("order", 0);
   for (const e of events) {
     if (e.kind === "heal") add("heal", 0);
@@ -45,16 +47,38 @@ export function cues(b: Battle, events: Event[], fast: boolean, fallen: boolean)
   return out;
 }
 
-export type Player = { /** Call from a tap: a tablet only lets sound start there. */ wake: () => Promise<void>; play: (list: Cue[]) => void; hush: () => void; close: () => void };
+export type Player = {
+/** Call from a tap: a tablet only lets sound start there. */ wake: () => Promise<void>;
+  play: (list: Cue[]) => void;
+  hush: () => void;
+  close: () => void
+};
 /** Plays the clips, or does nothing where the browser has no sound. */
 export function player(wanted = BATTLE_CLIPS): Player {
-  let ctx: AudioContext | null = null, out: GainNode, live: { src: AudioBufferSourceNode; gain: GainNode }[] = [], turn = 0; const ready = new Map<Clip, Promise<AudioBuffer | null>>();
-  const get = (c: Clip) => { let p = ready.get(c); if (!p) ready.set(c, (p = fetch(CLIPS[c]).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((d) => ctx!.decodeAudioData(d)).catch(() => { ready.delete(c); return null; }))); return p; };
+  let ctx: AudioContext | null = null, out: GainNode, live: { src: AudioBufferSourceNode; gain: GainNode }[] = [], turn = 0;
+  const ready = new Map<Clip, Promise<AudioBuffer | null>>();
+  const get = (c: Clip) => {
+    let p = ready.get(c);
+    if (!p)
+      ready.set(c, (p = fetch(CLIPS[c]).then((r) => (r.ok
+        ? r.arrayBuffer()
+        : Promise.reject(new Error(String(r.status))))).then((d) => ctx!.decodeAudioData(d)).catch(() => {
+          ready.delete(c);
+          return null;
+        })));
+    return p;
+  };
   async function wake() {
     if (typeof AudioContext === "undefined") return;
     if (!ctx) {
       ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = 0.94;
-      const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -4; cap.ratio.value = 20; cap.knee.value = 0; cap.attack.value = 0.002; cap.release.value = 0.12; out.connect(cap).connect(ctx.destination);
+      const cap = ctx.createDynamicsCompressor();
+      cap.threshold.value = -4;
+      cap.ratio.value = 20;
+      cap.knee.value = 0;
+      cap.attack.value = 0.002;
+      cap.release.value = 0.12;
+      out.connect(cap).connect(ctx.destination);
       for (const c of wanted) void get(c);
     }
     if (ctx.state !== "running" && !document.hidden) await ctx.resume().catch(() => { /* the next tap tries again */ });
@@ -71,10 +95,28 @@ export function player(wanted = BATTLE_CLIPS): Player {
     for (const { clip, at } of list) void get(clip).then((buf) => {
       // Too late to match what is on screen: better silent than wrong.
       if (!buf || !ctx || mine !== turn || ctx.currentTime > start + at + 0.25) return;
-      const src = ctx.createBufferSource(), gain = ctx.createGain(); src.buffer = buf; src.connect(gain).connect(out); src.start(Math.max(ctx.currentTime, start + at)); live.push({ src, gain });
+      const src = ctx.createBufferSource(), gain = ctx.createGain();
+      src.buffer = buf;
+      src.connect(gain).connect(out);
+      src.start(Math.max(ctx.currentTime, start + at));
+      live.push({ src, gain });
     });
   }
-  const seen = () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else void ctx.resume().catch(() => { /* the next tap tries again */ }); };
+  const seen = () => {
+    if (!ctx) return;
+    if (document.hidden) void ctx.suspend(); else void ctx.resume().catch(() => { /* the next tap tries again */ });
+  };
   document.addEventListener("visibilitychange", seen);
-  return { wake, play, hush, close: () => { document.removeEventListener("visibilitychange", seen); hush(); const old = ctx; ctx = null; if (old) window.setTimeout(() => void old.close().catch(() => { /* closed already */ }), 600); } };
+  return {
+    wake,
+    play,
+    hush,
+    close: () => {
+      document.removeEventListener("visibilitychange", seen);
+      hush();
+      const old = ctx;
+      ctx = null;
+      if (old) window.setTimeout(() => void old.close().catch(() => { /* closed already */ }), 600);
+    }
+  };
 }

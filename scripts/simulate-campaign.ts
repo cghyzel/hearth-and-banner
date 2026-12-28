@@ -16,12 +16,27 @@ for (let s = first; s < first + many; s++) {
     endTurn(d);
     for (let n = 0; d.fight && n < 50; n++) { fights++; autoFight(d); run(d); }
     revolts += d.news.filter((n) => /throws/.test(n.title)).length; turns++;
-    if (d.turn % 10 === 0) track.push(`${yearOf(d)} ${REALM_IDS.map((r) => `${r[0]}${citiesOf(d, r).length}/${d.armies.filter((a) => a.owner === r).reduce((n, a) => n + a.companies.length, 0)}/${d.silver[r]}`).join(" ")}`);
+    if (d.turn % 10 === 0)
+      track.push(`${yearOf(d)} ${REALM_IDS.map((r) => `${r[0]}${citiesOf(d, r).length}/${d.armies.filter((a) => a.owner === r).reduce((n, a) => n + a.companies.length, 0)}/${d.silver[r]}`).join(" ")}`);
   }
   if (!d.over && !lead()) stuck++;
   const best = [...REALM_IDS].sort((a, b) => citiesOf(d, b).length - citiesOf(d, a).length)[0];
   wins[best] = (wins[best] ?? 0) + 1; years.push(yearOf(d)); crafts += REALM_IDS.reduce((n, r) => n + d.crafts[r].length, 0);
-  if (many <= 4) console.log(s, d.over, best, yearOf(d), "\n  " + track.join("\n  "), "\n  pop", PROVINCE_IDS.map((p) => `${p} ${d.cities[p].owner[0]} p${d.cities[p].pop} d${d.cities[p].dev} f${d.cities[p].fort} u${d.cities[p].unrest} b${d.cities[p].buildings.length}`).join("; "));
+  if (many <= 4)
+    console.log(s, d.over, best, yearOf(d), "\n  "
+      + track.join("\n  "), "\n  pop", PROVINCE_IDS.map((p) => `${p} ${d.cities[p].owner[0]} p${d.cities[p].pop} d${d.cities[p].dev} f${d.cities[p].fort} u${d.cities[p].unrest} b${d.cities[p].buildings.length}`).join("; "));
 }
 years.sort((a, b) => a - b);
-console.log(JSON.stringify({ many, wins, medianEnd: years[many >> 1], early: years.filter((y) => y < 1300).length, full: years.filter((y) => y >= 1463).length, fightsEach: +(fights / many).toFixed(1), revoltsEach: +(revolts / many).toFixed(1), turnsEach: turns / many, craftsEach: crafts / many, stuck, ms: Math.round((Date.now() - began) / many) }));
+console.log(JSON.stringify({
+  many,
+  wins,
+  medianEnd: years[many >> 1],
+  early: years.filter((y) => y < 1300).length,
+  full: years.filter((y) => y >= 1463).length,
+  fightsEach: +(fights / many).toFixed(1),
+  revoltsEach: +(revolts / many).toFixed(1),
+  turnsEach: turns / many,
+  craftsEach: crafts / many,
+  stuck,
+  ms: Math.round((Date.now() - began) / many)
+}));

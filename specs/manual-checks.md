@@ -32,3 +32,4 @@
 - [ ] R-449 On the iPad, follow the install steps in Safari: each button is where the step says, under the name it gives.
 - [ ] R-450 On the iPad, copy a campaign in Safari and bring it into the installed game: it goes on from the same season.
 - [ ] R-451 On the iPad, the icon looks right on the Home Screen and the game opens without Safari's bars.
+- [ ] R-453 On the iPad, open the installed game once online, wait a minute, turn on airplane mode and open it again: it plays, with sound.

@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { type Action, type Battle, type Placement, MAX_ROUNDS, alive, createBattle, current, exposed, forecast, legalActions, perform, reachable, speed, spearCover, unit } from "../src/core/battle";
+import {
+  type Action, type Battle, type Placement, MAX_ROUNDS, alive, createBattle, current, exposed, forecast, legalActions, perform,
+  reachable, speed, spearCover, unit
+} from "../src/core/battle";
 import { autoResolve, decide } from "../src/core/tactics";
 import type { TypeId } from "../src/data/units";
 
 const open = { ford: false, rain: false };
 const p = (type: TypeId, row: 0 | 1, col: number): Placement => ({ type, row, col });
 /** Puts one unit at the head of the order, so a test can use it straight away. */
-const turn = (b: Battle, id: string): Battle => { const c = structuredClone(b); c.order = [id, ...c.order.filter((x) => x !== id)]; return c; };
+const turn = (b: Battle, id: string): Battle => {
+  const c = structuredClone(b);
+  c.order = [id, ...c.order.filter((x) => x !== id)];
+  return c;
+};
 const hit = (b: Battle, a: Action) => forecast(b, a)[0].max;
 const attack = (target: string): Action => ({ kind: "attack", target });
 
@@ -90,7 +97,9 @@ describe("fighting", () => {
   it("R-13: every result falls inside its forecast", () => {
     for (let seed = 0; seed < 40; seed++) {
       let b = createBattle([p("aldith", 0, 0), p("knights", 0, 1), p("hild", 1, 0), p("crossbows", 1, 1)],
-        [p("axemen", 0, 0), p("spearmen", 0, 1), p("archers", 1, 0), p("chaplain", 1, 1)], { ford: seed % 2 === 0, rain: seed % 3 === 0 }, seed);
+        [
+          p("axemen", 0, 0), p("spearmen", 0, 1), p("archers", 1, 0), p("chaplain", 1, 1)
+        ], { ford: seed % 2 === 0, rain: seed % 3 === 0 }, seed);
       while (!b.outcome) {
         const a = decide(b, 0.4);
         const f = forecast(b, a);
@@ -131,7 +140,8 @@ describe("fighting", () => {
   it("R-18: locked shields last until their caller acts again, and not twice running", () => {
     let b = turn(createBattle([p("menatarms", 0, 0), p("spearmen", 0, 1)], [p("axemen", 0, 0)], open, 5), "p1");
     b = perform(b, { kind: "skill", target: "p1" }).battle;
-    for (let i = 0; i < 6 && current(b).id !== "p1"; i++) { expect(unit(b, "p2").wall).toBe("p1"); b = perform(b, { kind: "guard" }).battle; }
+    for (let i = 0; i < 6
+      && current(b).id !== "p1"; i++) { expect(unit(b, "p2").wall).toBe("p1"); b = perform(b, { kind: "guard" }).battle; }
     expect(unit(b, "p2").wall).toBeNull();
     expect(legalActions(b).some((a) => a.kind === "skill")).toBe(false);
     b = perform(b, { kind: "guard" }).battle;
@@ -236,7 +246,9 @@ describe("morale and ending", () => {
     expect(start(220).outcome).toBeNull();
   });
   it("R-98: a side that yields sees its general ride away", () => {
-    const b = turn(createBattle([p("axemen", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2)], [p("voss", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2), p("axemen", 0, 3), p("chaplain", 1, 0), p("axemen", 1, 1)], open, 3), "p3");
+    const b = turn(createBattle([
+      p("axemen", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2)
+    ], [p("voss", 0, 0), p("axemen", 0, 1), p("axemen", 0, 2), p("axemen", 0, 3), p("chaplain", 1, 0), p("axemen", 1, 1)], open, 3), "p3");
     for (const id of ["e2", "e3", "e6"]) unit(b, id).gone = "fallen";
     unit(b, "e4").troops = 1; unit(b, "e1").troops = 30; unit(b, "e1").morale = 100;
     const after = perform(b, attack("e4")).battle;
@@ -292,8 +304,15 @@ describe("morale and ending", () => {
   });
   it("R-406: set spears cover nobody once they are beaten, or routed", () => {
     for (const end of ["troops", "morale"] as const) {
-      let b = createBattle([p("axemen", 0, 0), p("menatarms", 0, 1)], [p("spearmen", 0, 0), p("archers", 0, 1), p("axemen", 0, 3), p("axemen", 1, 3)], open, 3); b.units.find((u) => u.id === "e1")!.brace = true; expect(spearCover(b, b.units.find((u) => u.id === "e2")!)?.id).toBe("e1");
-      b.units.find((u) => u.id === "e1")![end] = 1; b = perform(turn(b, "p1"), attack("e1")).battle; expect(b.units.find((u) => u.id === "e1")!.gone).toBeTruthy(); expect(spearCover(b, b.units.find((u) => u.id === "e2")!)).toBeUndefined();
+      let b = createBattle([p("axemen", 0, 0), p("menatarms", 0, 1)], [
+        p("spearmen", 0, 0), p("archers", 0, 1), p("axemen", 0, 3), p("axemen", 1, 3)
+      ], open, 3);
+      b.units.find((u) => u.id === "e1")!.brace = true;
+      expect(spearCover(b, b.units.find((u) => u.id === "e2")!)?.id).toBe("e1");
+      b.units.find((u) => u.id === "e1")![end] = 1;
+      b = perform(turn(b, "p1"), attack("e1")).battle;
+      expect(b.units.find((u) => u.id === "e1")!.gone).toBeTruthy();
+      expect(spearCover(b, b.units.find((u) => u.id === "e2")!)).toBeUndefined();
       const x = perform(turn(b, "p2"), attack("e2")).events; expect(x.some((e) => e.kind === "hit" && e.from === "e1")).toBe(false);
     }
   });
@@ -302,12 +321,16 @@ describe("morale and ending", () => {
       let b = createBattle([p("aldith", 0, 0), p("chaplain", 1, 0)], [p("axemen", 0, 0)], { ...open, folk: { player: folk, enemy: "england" } }, 3);
       for (let i = 0; i < 3; i++) {
         while (current(b).id !== "p2") b = perform(b, { kind: "guard" }).battle;
-        b.units.find((u) => u.id === "p1")!.troops = 60; b = perform(b, { kind: "skill", target: "p1" }).battle; expect(b.units.find((u) => u.id === "p1")!.troops).toBe(85);
+        b.units.find((u) => u.id === "p1")!.troops = 60;
+        b = perform(b, { kind: "skill", target: "p1" }).battle;
+        expect(b.units.find((u) => u.id === "p1")!.troops).toBe(85);
       }
     }
   });
   it("R-34: healing stops at the starting size", () => {
-    const b = turn(createBattle([p("aldith", 0, 0), p("chaplain", 1, 1), { ...p("spearmen", 1, 0), troops: 60 }], [p("axemen", 0, 0)], open, 3), "p2");
+    const b = turn(createBattle([
+      p("aldith", 0, 0), p("chaplain", 1, 1), { ...p("spearmen", 1, 0), troops: 60 }
+    ], [p("axemen", 0, 0)], open, 3), "p2");
     unit(b, "p3").troops = 50;
     expect(unit(perform(b, { kind: "skill", target: "p3" }).battle, "p3").troops).toBe(60);
   });

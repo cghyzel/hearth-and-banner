@@ -5,7 +5,8 @@ import { rival } from "../src/core/rivals";
 import { REALM_IDS, TO_WIN, type RealmId } from "../src/data/realm";
 const [first, many] = process.argv.slice(-2).map(Number), n = (d: Campaign, r: RealmId) => citiesOf(d, r).length;
 const lead = (d: Campaign) => { const l = [...REALM_IDS].sort((a, b) => n(d, b) - n(d, a)); return n(d, l[0]) > n(d, l[1]) ? l[0] : null; };
-const t = { led: 0, kept: 0, five: 0, won: 0, changes: 0, eight: 0, gone: 0, fights: 0, gap: 0, meanGap: 0, turns: 0 }, ends: Record<string, number> = {};
+const t = { led: 0, kept: 0, five: 0, won: 0, changes: 0, eight: 0, gone: 0, fights: 0, gap: 0, meanGap: 0, turns: 0 },
+  ends: Record<string, number> = {};
 for (let s = first; s < first + many; s++) {
   const d = newCampaign(s, REALM_IDS[s % 3]); d.crowned = true;
   let early: RealmId | null = null, five: RealmId | null = null, was: RealmId | null = null, eight = false;

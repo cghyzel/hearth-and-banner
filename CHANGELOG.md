@@ -2,6 +2,10 @@
 
 What changed for the player, newest first. The game shows this file under "What's new", so keep each line short: the effect, not the reason.
 
+## Version 1.4 · 28 December 2026
+
+- The game plays without the internet, once it has been opened online.
+
 ## Version 1.3 · 28 December 2026
 
 - Install puts the game on an iPad or iPhone Home Screen, one step at a time.

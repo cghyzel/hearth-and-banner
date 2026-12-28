@@ -8,7 +8,11 @@ describe("what's new", () => {
   it("R-437: the title page names the newest version and shows every change in the changelog", () => {
     document.body.innerHTML = `<div id="app"></div>`;
     const root = document.querySelector<HTMLElement>("#app")!, map = new Map<string, string>();
-    play(root, { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as Storage);
+    play(root, {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k)
+    } as Storage);
     const hit = (s: string) => root.querySelector<HTMLElement>(s)!.click();
     expect(root.querySelector("[data-do=changes]")!.textContent).toContain(RELEASES[0].name);
     hit("[data-do=changes]");

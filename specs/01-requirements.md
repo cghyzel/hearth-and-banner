@@ -464,3 +464,4 @@ EARS form. IDs are stable: do not renumber or reuse. Tests are named `R-xx: …`
 - **R-450** WHERE a campaign is under way, the install steps SHALL begin by copying it, and the installed game, while it has no campaign, SHALL offer to bring it. Text that isn't a campaign this game can open changes nothing and says so.
 - **R-451** Installed, the game SHALL open full screen, under its own name and icon.
 - **R-452** The title page and the readme SHALL link to the maker's portfolio, https://cghyzel.github.io.
+- **R-453** Once the game has been opened online and has copied itself, it SHALL open and play without the internet. Online, a new version SHALL be seen the next time the game is opened. A copy that didn't finish SHALL never be used.

@@ -1,7 +1,10 @@
 // Plays many battles with simple habits, to spot anything that always wins (R-70).
 import { type Action, type Battle, type Placement, createBattle, current, legalActions, perform } from "../src/core/battle";
 import { decide } from "../src/core/tactics";
-import { scenario, startAt, width, arrange, choose, begin, captured, hire, improve, kitCost, newJourney, next, refillAll, scene, type Journey, type Kit } from "../src/core/journey";
+import {
+  scenario, startAt, width, arrange, choose, begin, captured, hire, improve, kitCost, newJourney, next, refillAll, scene,
+  type Journey, type Kit
+} from "../src/core/journey";
 import { BATTLES } from "../src/data/battles";
 import { UNITS, type TypeId } from "../src/data/units";
 
@@ -12,7 +15,10 @@ const only = (kinds: string[]): Player => (b) => {
 };
 export const PLAYERS: Record<string, Player> = {
   sensible: (b) => decide(b, 0.95), careless: (b) => decide(b, 0.2), attackFirst: only(["attack"]), guardOnly: only(["guard"]),
-  skillFirst: (b) => { const l = legalActions(b); return l.find((a) => a.kind === "command") ?? l.find((a) => a.kind === "skill") ?? l.find((a) => a.kind === "attack") ?? { kind: "guard" }; },
+  skillFirst: (b) => {
+    const l = legalActions(b);
+    return l.find((a) => a.kind === "command") ?? l.find((a) => a.kind === "skill") ?? l.find((a) => a.kind === "attack") ?? { kind: "guard" };
+  },
 };
 /** An ordinary army for each battle, for tests that need a fixed one. */
 const at = (row: 0 | 1, ...l: (TypeId | null)[]): Placement[] => l.flatMap((type, col) => (type ? [{ type, row, col }] : []));
@@ -40,7 +46,11 @@ export const LINES: Record<string, Placement[]> = {
 // ---- Whole campaigns, by spending habit (R-87) ----
 type Habit = (j: Journey) => Journey;
 const tryTo = (f: () => Journey, j: Journey) => { try { return f(); } catch { return j; } };
-const hireAll = (want: TypeId[], most = 9): Habit => (j) => { let left = most; for (const t of want) if (left > 0) { const k = tryTo(() => hire(j, t), j); if (k !== j) left--; j = k; } return j; };
+const hireAll = (want: TypeId[], most = 9): Habit => (j) => {
+  let left = most;
+  for (const t of want) if (left > 0) { const k = tryTo(() => hire(j, t), j); if (k !== j) left--; j = k; }
+  return j;
+};
 const kitOut = (kits: Kit[]): Habit => (j) => {
   const lined = new Set(arrange(j.army, undefined, width(j)).map((p) => p.id));
   for (let level = 0; level < 2; level++) for (const c of j.army) for (const kit of kits) {
@@ -61,7 +71,8 @@ export const HABITS: Record<string, Habit> = {
   "one hire, then arms": chain(refillAll, hireAll(BODIES, 1), kitOut(["arms", "armour"]), hireAll(BODIES)),
   targeted: chain(refillAll, hireAll(BODIES, 1), (j) => {
     // Armour for whoever takes the blows, arms for whoever shoots.
-    for (const p of arrange(j.army, undefined, width(j))) if (p.type !== "chaplain") j = tryTo(() => improve(j, p.id!, UNITS[p.type].reach === "ranged" ? "arms" : "armour"), j);
+    for (const p of arrange(j.army, undefined, width(j))) if (p.type !== "chaplain")
+      j = tryTo(() => improve(j, p.id!, UNITS[p.type].reach === "ranged" ? "arms" : "armour"), j);
     return j;
   }, hireAll(BODIES), kitOut(["arms", "armour"])),
   guns: chain(refillAll, hireAll(["handgunners", "cannon", "handgunners", ...BODIES]), kitOut(["arms", "armour"])),
@@ -89,28 +100,46 @@ if (process.argv[1]?.includes("vite-node") && !process.argv.at(-1)!.startsWith("
   const part = process.argv.at(-1), N = 100, avg = (l: number[]) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN);
   const row = (name: string, habit: Habit, grain: "hild" | "horses", singer: "duncan" | "ransom", player: Player) => {
     const runs = Array.from({ length: N }, (_, s) => campaign(habit, s * 7919 + 3, grain, singer, player));
-    const cell = (i: number) => { const f = runs.flatMap((r) => r.log.filter((x) => x.index === i && !x.tries)); return `${String(Math.round(100 * avg(f.map((x) => +x.win)))).padStart(3)}% with ${avg(f.map((x) => x.fielded)).toFixed(1)}`; };
+    const cell = (i: number) => {
+      const f = runs.flatMap((r) => r.log.filter((x) => x.index === i && !x.tries));
+      return `${String(Math.round(100 * avg(f.map((x) => +x.win)))).padStart(3)}% with ${avg(f.map((x) => x.fielded)).toFixed(1)}`;
+    };
     console.log(`${name.padEnd(34)} | ${[0, 1, 2].map(cell).join(" | ")} | finished ${Math.round(100 * avg(runs.map((r) => +r.finished)))}% | battles ${avg(runs.map((r) => r.log.length)).toFixed(1)}`);
   };
   if (part === "kit") { // what each improvement is worth to each kind of company, everything else equal
-    const wins = (i: number, line: Placement[]) => { let w = 0; for (let s = 0; s < 250; s++) w += +(play(i, PLAYERS.sensible, s * 31 + 7, line).outcome === "win"); return w / 2.5; };
-    const i = 2, base: Placement[] = [...at(0, "menatarms", "aldith", "axemen", "spearmen"), ...at(1, "crossbows", "hild", "archers")], none = wins(i, base);
+    const wins = (i: number, line: Placement[]) => {
+      let w = 0;
+      for (let s = 0; s < 250; s++) w += +(play(i, PLAYERS.sensible, s * 31 + 7, line).outcome === "win");
+      return w / 2.5;
+    };
+    const i = 2,
+      base: Placement[] = [...at(0, "menatarms", "aldith", "axemen", "spearmen"), ...at(1, "crossbows", "hild", "archers")],
+      none = wins(i, base);
     console.log(`Points of win rate over ${none.toFixed(0)}% for a plain line of seven, ${BATTLES[i].name}, 250 battles each (about ±8)`);
     base.forEach((p, k) => console.log(`  ${p.type.padEnd(10)} ${([[1, 0], [2, 0], [0, 1], [0, 2]] as const).map(([arms, armour]) => `${arms ? `arms ${arms}` : `armour ${armour}`}: ${(wins(i, base.map((x, m) => (m === k ? { ...x, arms, armour } : x))) - none).toFixed(0).padStart(3)}`).join("   ")}`));
-    for (const t of ["spearmen", "archers", "crossbows"] as const) console.log(`  one more company, ${t} at 80 (${UNITS[t].price} silver): ${(wins(i, [...base, { type: t, row: 1, col: 3, troops: 80 }]) - none).toFixed(0)}`);
+    for (const t of [
+      "spearmen", "archers", "crossbows"
+    ] as const) console.log(`  one more company, ${t} at 80 (${UNITS[t].price} silver): ${(wins(i, [...base, { type: t, row: 1, col: 3, troops: 80 }]) - none).toFixed(0)}`);
     console.log(`  arms 1 for all but one, armour 1 for the front (110 silver): ${(wins(i, base.map((x) => (x.row ? { ...x, arms: 1 } : { ...x, arms: 1, armour: 1 }))) - none).toFixed(0)}`);
     process.exit();
   }
   console.log(`First-try wins, with companies fielded; ${N} campaigns a row`);
-  if (!["2", "3", "late3", "late4"].includes(part!)) for (const [n, h] of Object.entries(HABITS).slice(0, 5)) row(`hild, ${n}`, h, "hild", "duncan", PLAYERS.sensible);
+  if (!["2", "3", "late3", "late4"].includes(part!))
+    for (const [n, h] of Object.entries(HABITS).slice(0, 5)) row(`hild, ${n}`, h, "hild", "duncan", PLAYERS.sensible);
   if (part === "late3" || part === "late4") {
-    for (const narrow of [part === "late3"]) for (const n of ["one hire, then arms", "armour first", "bows", "mixed", "guns", "knights"]) for (const who of ["sensible", "careless"]) {
-      const f = [3, 4].map((i) => Math.round(avg(Array.from({ length: 60 }, (_, s) => +campaign(HABITS[n], s * 7919 + 3, "hild", "duncan", PLAYERS[who], i, narrow).log[0].win)) * 100));
+    for (const narrow of [part === "late3"]) for (const n of [
+      "one hire, then arms", "armour first", "bows", "mixed", "guns", "knights"
+    ]) for (const who of ["sensible", "careless"]) {
+      const f = [3, 4].map((i) => Math.round(avg(Array.from({ length: 60 }, (_, s) => +campaign(HABITS[n], s * 7919
+        + 3, "hild", "duncan", PLAYERS[who], i, narrow).log[0].win)) * 100));
       console.log(`${narrow ? 3 : 4} wide ${n.padEnd(20)} ${who.padEnd(8)} | 1432 ${f[0]}% | 1464 ${f[1]}%`);
     }
     process.exit();
   }
-  if (part !== "1" && part !== "3") for (const [n, h] of Object.entries(HABITS).slice(5).filter(([n]) => !["guns", "bows", "mixed"].includes(n))) row(`hild, ${n}`, h, "hild", "duncan", PLAYERS.sensible);
+  if (part !== "1" && part !== "3")
+    for (const [n, h] of Object.entries(HABITS).slice(5).filter(([n]) => ![
+      "guns", "bows", "mixed"
+    ].includes(n))) row(`hild, ${n}`, h, "hild", "duncan", PLAYERS.sensible);
   if (part !== "1" && part !== "2") {
     for (const g of ["hild", "horses"] as const) for (const d of ["duncan", "ransom"] as const) row(`${g}+${d}, one hire then arms`, HABITS["one hire, then arms"], g, d, PLAYERS.sensible);
     row("careless, one hire then arms", HABITS["one hire, then arms"], "hild", "duncan", PLAYERS.careless);

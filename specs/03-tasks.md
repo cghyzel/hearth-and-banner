@@ -6,8 +6,14 @@
 - [x] T-04 Text version and simulations — R-53, R-70
 - [x] T-05 iPad screen — R-60 – R-64
 - [x] T-06 AI playtests: armchair strategist, min-maxer, scrub, and from round 14 a game critic
-- [ ] T-08 Army building: silver, hiring, losses, arms and armour — R-80 – R-88
-- [ ] T-07 Playtest on a real iPad
+- [x] T-08 Army building: silver, hiring, losses, arms and armour — R-80 – R-88
+- [x] T-09 The campaign: map, cities, sieges, generals, rivals, trade — R-200 – R-436
+- [x] T-10 Sounds, picked by ear — R-303, R-304, R-371
+- [x] T-11 Changelog, and version 1.0 — R-437
+- [x] T-12 The game on a phone — R-438 – R-448
+- [x] T-13 Installing, playing offline, links to the portfolio — R-449 – R-453
+- [x] T-14 The campaign screen split into a file for each page, and tests named for what they test
+- [ ] T-07 Playtest on a real iPad: the open lines in `manual-checks.md`
 
 ## Decisions log
 | Area | Decision | Why |
@@ -67,3 +73,5 @@
 | A changelog | Version 1.0, and "What's new" on the title page, read from `CHANGELOG.md` (R-437) | Owner: the campaign is ready for v1; keep a changelog from now on. Add its lines, and raise the version in `package.json`, with every publish. |
 | Phones | One stylesheet section for a phone upright, one for a phone on its side; the panel slides over the map (R-438 to R-441) | Owner: playable on mobile, like an iPhone 13. The iPad layout is untouched. |
 | Installing | Steps on screen, a copied campaign, an icon and a manifest (R-449 to R-452) | Owner: an install button for the iPad, and links back to the portfolio. Safari has no install prompt, and a Home Screen app doesn't share Safari's saves. Offline play is still later. |
+| Offline | A worker written with each build, and no library for it (R-453) | Owner's request. The page is asked for online first, so nobody is left on an old version. |
+| Tidying | The campaign screen, one file of 100,000 characters, became twelve; long lines were broken; five test files were renamed | Owner's request, from the review of how the game was made. 31 saved games were played with random taps on the old and new screens, and every page matched. Reformatting left the built game byte for byte the same. |
